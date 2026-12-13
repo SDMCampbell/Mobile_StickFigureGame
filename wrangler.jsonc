@@ -1,0 +1,10 @@
+{
+  // Cloudflare Worker that serves the game as static files.
+  // "name" must match the Worker's name in the Cloudflare dashboard.
+  "name": "mobile-stickfiguregame",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    // Only this folder is uploaded. history/ stays in the repo and is never served.
+    "directory": "./public"
+  }
+}

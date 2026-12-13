@@ -25,6 +25,7 @@ Settings (O on the title or pause screen): reduced motion, screen shake, blood, 
 
 ## What's in the repo
 
+- `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
 - `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v115).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
   - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v115.
