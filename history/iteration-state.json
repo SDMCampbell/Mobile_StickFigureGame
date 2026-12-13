@@ -8,10 +8,10 @@
  "run_number": 3,
  "run_start_version": 73,
  "target_version": 109,
- "last_completed_version": 113,
- "strongest_version": 113,
+ "last_completed_version": 114,
+ "strongest_version": 114,
  "in_progress_round": null,
- "next_round_brief": "History only from here on.",
+ "next_round_brief": "Air moves removed; enemy launch states remain only for knock-ups from other draws.",
  "last_cycle_review": {
   "cycle": "run3-5",
   "versions": "v98-v103",
@@ -37,6 +37,6 @@
   "v61 stingers and silences verified by offline render levels and code path, not heard."
  ],
  "next_run_starting_brief": "Strongest: v109. The game is now a battle that scales: field scale grows 0.22 a wave (3.0 by wave 10, 2.2 on phones), bands march in close order with depth, a tap carries the flash step through the ranks and they fall in a ripple, steps in rhythm chain (Shukuchi), every draw scales with the field, waves join from wave 3, every fifth wave is a close-up duel with the Ronin, and the counter (gold ring) belongs to Oni and Ronin only. Protect: the time budget governor (~22% slowed/frozen at battle scale), the swath ripple and shot, joined waves + duel contrast, the frozen-victim safety, meter and rank scaling. Open questions: (1) nobody has heard the audio or played on a real phone; (2) difficulty is tuned against a bot that never loses a duel and always picks the thicker flank - human survival will be lower, the curve may need easing around waves 8-12; (3) fodder still can't threaten a steady tapper - is that the right fantasy, or should formations (spear walls that must be flanked, shield lines) ask for direction choices? Ambitious direction: formations as puzzles for the flash step - walls that block one side, gaps to step into, officers whose death routs a band - so the battle asks where to step, not just when.",
- "updated": "2026-12-13T18:05:39-05:00",
+ "updated": "2026-12-13T18:13:15-05:00",
  "run_focus": "Horde scaling: difficulty scales by enemy count; the camera pulls out as the horde grows; each tap cuts through swaths; parry/counter becomes a boss-duel mechanic; flash steps (dash-through draws) carry crowd play."
 }

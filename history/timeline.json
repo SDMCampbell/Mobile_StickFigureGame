@@ -1,5 +1,5 @@
 {
- "current_best": 113,
+ "current_best": 114,
  "versions": [
   {
    "version": 0,
@@ -1367,6 +1367,18 @@
    "featured": false,
    "note": "Removed the in-game version timeline (button on the title and pause screens, V key, overlay, and the code that linked snapshots to each other). Snapshots and their notes are still recorded for history but are no longer served or reachable from the game.",
    "path": "versions/v113/index.html",
+   "date": "2026-12-13"
+  },
+  {
+   "version": 114,
+   "cycle": 19,
+   "title": "Tsuiraku replaces the launcher; air combat is gone",
+   "direction": "core-interaction",
+   "hypothesis": "The second hold is now a vanish: he crouches, is gone, appears in the air above the thickest knot of enemies on that side, and plummets, killing everyone under him. There is no more juggling in the air.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Hold-2 (was Tsukiage, the launcher) is now Tsuiraku: 45ms crouch, ~110ms unseen (an afterimage stays behind and the camera travels ahead to where he will land), a beat visible above the densest group within view, then a fall with a column of afterimages and a ground impact of radius 115 x scale dealing 2 damage with armour break (Oni lose their armour; a guarding Ronin still parries; on a gold ring it counters). Kills land as one beat. Removed: the launcher, the sky cut and the old air plunge, the air-kill hang, the air hint and the 'IN AIR' title row. Bot using only this move: about 2 / 10 / 22 kills per use at waves 3 / 8 / 13.",
+   "path": "versions/v114/index.html",
    "date": "2026-12-13"
   }
  ]
