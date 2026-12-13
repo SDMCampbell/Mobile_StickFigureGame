@@ -1,5 +1,5 @@
 {
- "current_best": 112,
+ "current_best": 113,
  "versions": [
   {
    "version": 0,
@@ -1355,6 +1355,18 @@
    "featured": true,
    "note": "Six uses, all off under reduced motion: (1) counter: a ghost where he stood with the enemy's stroke through it; (2) near miss: a swing or arrow arriving within 0.48s of a flash step finds a ghost at the spot he left (one per step; the arrow is spent on it); (3) Kazekiri: nine ghosts along the crossing that go out back down the line as the bodies fall; (4) chain: each link leaves a standing ghost that lasts longer the higher the chain; (5) Midare: each cut is also seen a pace or two ahead; (6) Kamaitachi, Kasumi and Senba: a ghost at each place a blade appears. Title move list: the single 'both sides' row became three (tap = Kamaitachi, hold = Kasumi, long hold = Senba), labelled BOTH SIDES on touch screens; checked on desktop, phone portrait and phone landscape.",
    "path": "versions/v112/index.html",
+   "date": "2026-12-13"
+  },
+  {
+   "version": 113,
+   "cycle": 19,
+   "title": "No version browser in the game",
+   "direction": "navigation",
+   "hypothesis": "The game is just the game: the VERSIONS button, the V key and the timeline overlay are gone. Earlier versions are kept as an archive, not something players open.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Removed the in-game version timeline (button on the title and pause screens, V key, overlay, and the code that linked snapshots to each other). Snapshots and their notes are still recorded for history but are no longer served or reachable from the game.",
+   "path": "versions/v113/index.html",
    "date": "2026-12-13"
   }
  ]

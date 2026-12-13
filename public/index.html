@@ -543,7 +543,6 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') touchSeen = true;
   const x = e.clientX * DPR, y = e.clientY * DPR;
   if (G.mode === 'play' && x > W - 64 * DPR && y < 64 * DPR) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }
-  if ((G.mode === 'title' || G.mode === 'pause') && x < 150 * DPR && y > H - 64 * DPR) { vOpen(); return; }
   if ((G.mode === 'title' || G.mode === 'pause') && x > W - 150 * DPR && y > H - 64 * DPR) { stOpen(); return; }
   const side = x < playerScreenX() ? 'L' : 'R';
   ptrSide[e.pointerId] = sidePress(side);
@@ -2958,7 +2957,7 @@ function drawTitle() {
   const ctrl = coarse ? 'Touch LEFT or RIGHT of the samurai' : '◀ A / ← / J      ▶ D / → / K      (Space = facing side)';
   const lh = 17 * FS, by = Math.max(top + 92 * FS, GY - (H > W ? 82 * S : 0) - lh * 13.6);
   const pw = Math.min(W - 20 * DPR, 470 * FS), un = easeOut(clamp((t - 1.4) / 0.6, 0, 1));
-  if (un <= 0) { versionsBtn(); return; }
+  if (un <= 0) { settingsBtn(); return; }
   // the move list unrolls like a hanging scroll
   ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2 - 8, by - lh * 0.9 - 4, pw + 16, (lh * 13.2 + 8) * un); ctx.clip();
   ctx.fillStyle = 'rgba(20,16,14,.78)'; ctx.fillRect(cx - pw / 2, by - lh * 0.9, pw, lh * 13.2);
@@ -2987,7 +2986,7 @@ function drawTitle() {
   const a = 0.5 + 0.5 * Math.sin(T.real / 300);
   txt(coarse ? 'TAP TO BEGIN' : 'PRESS ANY DIRECTION TO BEGIN', cx, GY + (H - GY) * 0.5, 13, COL.bone, 'center', 700, a);
   if (G.best) txt('BEST ' + G.best, cx, top + 72 * FS, 10, 'rgba(11,9,9,.5)', 'center', 600, clamp((t - 1.2) / 0.5, 0, 1));
-  versionsBtn();
+  settingsBtn();
 }
 function drawOver() {
   const t = G.modeT / 1000;
@@ -3021,8 +3020,7 @@ function drawOver() {
   if (t > 1.7) { const k = clamp((t - 1.7) / 0.18, 0, 1); hanko(cx + pw / 2 - 26 * FS, py + 30 * FS, 22 * FS * (1.7 - 0.7 * easeOut(k)), rk, rk.startsWith('S')); }
   if (t > 1.6) txt(touchSeen ? 'TAP TO RETURN' : 'PRESS TO RETURN', cx, Math.min(H - 24 * FS, py + ph + 34 * FS), 12, COL.gold, 'center', 700, 0.5 + 0.5 * Math.sin(T.real / 300));
 }
-function versionsBtn() {
-  txt('◆ VERSIONS (V)', 14 * DPR, H - 30 * DPR, 11, 'rgba(239,230,210,.75)', 'left', 700);
+function settingsBtn() {
   txt('SETTINGS (O) ◆', W - 14 * DPR, H - 30 * DPR, 11, 'rgba(239,230,210,.75)', 'right', 700);
 }
 function drawPause() {
@@ -3034,7 +3032,7 @@ function drawPause() {
   txt('止', cx, cy + r * 0.04, Math.round(r / FS * 0.95), COL.bone, 'center', 800);
   txt('PAUSED', cx, cy + r + 26 * FS, 16, COL.bone, 'center', 800);
   txt((touchSeen ? 'tap' : 'press any direction') + ' to resume · M to mute', cx, cy + r + 48 * FS, 11, 'rgba(239,230,210,.7)', 'center', 600);
-  versionsBtn();
+  settingsBtn();
 }
 
 /* ---------- settings (accessibility) ---------- */
@@ -3071,63 +3069,9 @@ function stRender(focusK) {
 function stClose() { ST.open = false; if (ST.el) ST.el.style.display = 'none'; cv.focus(); }
 addEventListener('keydown', e => {
   if (ST.open) { if (e.code === 'Escape') { stClose(); e.preventDefault(); } else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { const bs = [...ST.el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + (e.code === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); e.preventDefault(); } e.stopImmediatePropagation(); return; }
-  if (e.code === 'KeyO' && G.mode !== 'play' && !VT.open) { stOpen(); e.preventDefault(); e.stopImmediatePropagation(); }
+  if (e.code === 'KeyO' && G.mode !== 'play') { stOpen(); e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 applySettings();
-
-/* ---------- versions timeline overlay ---------- */
-const VBASE = /\/versions\/v\d+\//.test(location.pathname) ? '../../' : '';
-const VCUR = (location.pathname.match(/\/versions\/v(\d+)\//) || [])[1];
-const VT = { open: false, data: null, sel: 0, el: null };
-function vEsc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function vOpen() {
-  if (VT.open) return; VT.open = true;
-  if (G.mode === 'play') G.mode = 'pause';
-  if (!VT.el) {
-    const st = document.createElement('style');
-    st.textContent = `#vt{position:fixed;inset:0;background:rgba(11,9,9,.86);color:#efe6d2;font:15px/1.45 ${FONT};display:flex;flex-direction:column;align-items:center;padding:max(16px,3vh) 12px;box-sizing:border-box;z-index:9;overflow:auto}
-#vt h2{margin:0 0 4px;font-size:26px;letter-spacing:.04em}#vt .sub{color:#8a8178;font-size:13px;margin:0 0 14px;text-align:center}
-#vt .bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
-#vt button,#vt a.btn{background:#2a2522;color:#efe6d2;border:1px solid #5a514a;border-radius:4px;min-height:44px;padding:0 14px;font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-#vt button:focus-visible,#vt a:focus-visible,#vt li:focus-visible{outline:2px solid #d9b45c;outline-offset:2px}
-#vt a.best{background:#9e0f18;border-color:#c8171f}
-#vt ol{list-style:none;margin:0;padding:0;width:min(640px,100%)}
-#vt li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #2e2926;border-radius:4px}
-#vt li.sel{background:#231e1c}#vt li .v{font-size:20px;color:#d9b45c;text-align:right}
-#vt li .t{font-weight:700}#vt li .n{color:#bfb5a4;font-size:13px}#vt li .tag{font-size:11px;color:#8a8178}
-#vt li.disc .v{color:#8a8178}#vt li.here{box-shadow:inset 3px 0 #c8171f}`;
-    document.head.appendChild(st);
-    VT.el = document.createElement('div'); VT.el.id = 'vt'; VT.el.setAttribute('role', 'dialog'); VT.el.setAttribute('aria-label', 'Version timeline');
-    document.body.appendChild(VT.el);
-    VT.el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act; if (a === 'close') vClose(); else if (a === 'prev') vMove(-1); else if (a === 'next') vMove(1); else if (a === 'sel') { VT.sel = +b.dataset.i; vRender(); } });
-    ['pointerdown', 'touchstart'].forEach(ev => VT.el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
-  }
-  VT.el.style.display = 'flex';
-  vRender();
-  if (!VT.data) fetch(VBASE + 'versions/timeline.json').then(r => r.json()).then(d => { VT.data = d; const L0 = d.versions.filter(v => v.featured || v.outcome === 'discarded'); const i = L0.findIndex(v => String(v.version) === (VCUR || String(d.current_best))); VT.sel = Math.max(0, i); vRender(); }).catch(() => { VT.data = { versions: [], err: 1 }; vRender(); });
-}
-function vClose() { VT.open = false; if (VT.el) VT.el.style.display = 'none'; cv.focus(); }
-function vList() { return VT.data ? VT.data.versions.filter(v => v.featured || v.outcome === 'discarded') : []; }
-function vMove(d) { const L2 = vList(); if (!L2.length) return; VT.sel = clamp(VT.sel + d, 0, L2.length - 1); vRender(); const li = VT.el.querySelector('li.sel'); if (li) li.scrollIntoView({ block: 'nearest' }); }
-function vRender() {
-  const d = VT.data, L2 = vList();
-  const best = d ? d.current_best : 0;
-  let h = `<h2>居合 — Versions</h2><p class="sub">How the game evolved, round by round. Open any milestone and play it.${VCUR !== undefined ? ' You are viewing v' + vEsc(VCUR) + '.' : ''}</p>`;
-  h += `<div class="bar"><button data-act="prev" aria-label="Previous milestone">◀ Prev</button><button data-act="next" aria-label="Next milestone">Next ▶</button><a class="btn best" href="${VBASE}index.html">Return to best (v${vEsc(best)})</a><button data-act="close">Close (Esc)</button></div>`;
-  if (!d) h += '<p class="sub">Loading…</p>';
-  else if (d.err) h += '<p class="sub">Timeline unavailable when opened as a single file.</p>';
-  h += '<ol>' + L2.map((v, i) => `<li data-act="sel" data-i="${i}" class="${i === VT.sel ? 'sel' : ''} ${v.outcome === 'discarded' ? 'disc' : ''} ${String(v.version) === VCUR ? 'here' : ''}"><span class="v">v${vEsc(v.version)}</span><span><span class="t">${vEsc(v.title)}</span><br><span class="n">${vEsc(v.note || '')}</span><br><span class="tag">${v.outcome === 'discarded' ? 'Experiment — not kept' : v.version === best ? 'Current best' : vEsc(v.direction)}</span></span><a class="btn" href="${VBASE}${vEsc(v.path)}" ${i === VT.sel ? '' : 'tabindex="-1"'}>Play</a></li>`).join('') + '</ol>';
-  VT.el.innerHTML = h;
-}
-addEventListener('keydown', e => {
-  if (!VT.open) { if (e.code === 'KeyV' && G.mode !== 'play') { vOpen(); e.preventDefault(); e.stopImmediatePropagation(); } return; }
-  e.stopImmediatePropagation();
-  if (e.code === 'Escape') { vClose(); e.preventDefault(); }
-  else if (e.code === 'ArrowDown' || e.code === 'ArrowRight') { vMove(1); e.preventDefault(); }
-  else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') { vMove(-1); e.preventDefault(); }
-  else if (e.code === 'KeyB') { location.href = VBASE + 'index.html'; }
-  else if (e.code === 'Enter' && document.activeElement === document.body || e.code === 'Enter' && document.activeElement === cv) { const v = vList()[VT.sel]; if (v) location.href = VBASE + v.path; }
-}, true);
 
 /* ---------- loop ---------- */
 function frame() {
