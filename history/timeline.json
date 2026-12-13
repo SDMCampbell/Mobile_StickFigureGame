@@ -1,5 +1,5 @@
 {
- "current_best": 112,
+ "current_best": 115,
  "versions": [
   {
    "version": 0,
@@ -1355,6 +1355,42 @@
    "featured": true,
    "note": "Six uses, all off under reduced motion: (1) counter: a ghost where he stood with the enemy's stroke through it; (2) near miss: a swing or arrow arriving within 0.48s of a flash step finds a ghost at the spot he left (one per step; the arrow is spent on it); (3) Kazekiri: nine ghosts along the crossing that go out back down the line as the bodies fall; (4) chain: each link leaves a standing ghost that lasts longer the higher the chain; (5) Midare: each cut is also seen a pace or two ahead; (6) Kamaitachi, Kasumi and Senba: a ghost at each place a blade appears. Title move list: the single 'both sides' row became three (tap = Kamaitachi, hold = Kasumi, long hold = Senba), labelled BOTH SIDES on touch screens; checked on desktop, phone portrait and phone landscape.",
    "path": "versions/v112/index.html",
+   "date": "2026-12-13"
+  },
+  {
+   "version": 113,
+   "cycle": 19,
+   "title": "No version browser in the game",
+   "direction": "navigation",
+   "hypothesis": "The game is just the game: the VERSIONS button, the V key and the timeline overlay are gone. Earlier versions are kept as an archive, not something players open.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Removed the in-game version timeline (button on the title and pause screens, V key, overlay, and the code that linked snapshots to each other). Snapshots and their notes are still recorded for history but are no longer served or reachable from the game.",
+   "path": "versions/v113/index.html",
+   "date": "2026-12-13"
+  },
+  {
+   "version": 114,
+   "cycle": 19,
+   "title": "Tsuiraku replaces the launcher; air combat is gone",
+   "direction": "core-interaction",
+   "hypothesis": "The second hold is now a vanish: he crouches, is gone, appears in the air above the thickest knot of enemies on that side, and plummets, killing everyone under him. There is no more juggling in the air.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Hold-2 (was Tsukiage, the launcher) is now Tsuiraku: 45ms crouch, ~110ms unseen (an afterimage stays behind and the camera travels ahead to where he will land), a beat visible above the densest group within view, then a fall with a column of afterimages and a ground impact of radius 115 x scale dealing 2 damage with armour break (Oni lose their armour; a guarding Ronin still parries; on a gold ring it counters). Kills land as one beat. Removed: the launcher, the sky cut and the old air plunge, the air-kill hang, the air hint and the 'IN AIR' title row. Bot using only this move: about 2 / 10 / 22 kills per use at waves 3 / 8 / 13.",
+   "path": "versions/v114/index.html",
+   "date": "2026-12-13"
+  },
+  {
+   "version": 115,
+   "cycle": 20,
+   "title": "Setsuna: sometimes the flash step stops time",
+   "direction": "visual-style",
+   "hypothesis": "If, on a fifth to a third of the steps that kill, the world stops while the cut crosses the rank and then lands on everyone at once, the step will read as both faster and heavier.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "New swath variation 'stop' (SETSUNA). World frozen via G.ts (scale 0, ash and afterimages hang, pale wash); he alone moves, a line is drawn through the rank with a tick on each victim; on release an impact frame dragged along the blade (G.impLine), bodies thrown ('blast' style), red stroke, shake. Odds weighted to ranks, never twice running, 800ms apart; measured 17-29% of targeted steps. Held time +1 to +3 points (budget governor absorbs the rest); 200s soak reaches wave 13 (was 14). Kill cam Off: never. Reduced motion: no impact frame. Checked as stills and bot runs only.",
+   "path": "versions/v115/index.html",
    "date": "2026-12-13"
   }
  ]
