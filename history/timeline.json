@@ -1,5 +1,5 @@
 {
- "current_best": 114,
+ "current_best": 115,
  "versions": [
   {
    "version": 0,
@@ -1379,6 +1379,18 @@
    "featured": true,
    "note": "Hold-2 (was Tsukiage, the launcher) is now Tsuiraku: 45ms crouch, ~110ms unseen (an afterimage stays behind and the camera travels ahead to where he will land), a beat visible above the densest group within view, then a fall with a column of afterimages and a ground impact of radius 115 x scale dealing 2 damage with armour break (Oni lose their armour; a guarding Ronin still parries; on a gold ring it counters). Kills land as one beat. Removed: the launcher, the sky cut and the old air plunge, the air-kill hang, the air hint and the 'IN AIR' title row. Bot using only this move: about 2 / 10 / 22 kills per use at waves 3 / 8 / 13.",
    "path": "versions/v114/index.html",
+   "date": "2026-12-13"
+  },
+  {
+   "version": 115,
+   "cycle": 20,
+   "title": "Setsuna: sometimes the flash step stops time",
+   "direction": "visual-style",
+   "hypothesis": "If, on a fifth to a third of the steps that kill, the world stops while the cut crosses the rank and then lands on everyone at once, the step will read as both faster and heavier.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "New swath variation 'stop' (SETSUNA). World frozen via G.ts (scale 0, ash and afterimages hang, pale wash); he alone moves, a line is drawn through the rank with a tick on each victim; on release an impact frame dragged along the blade (G.impLine), bodies thrown ('blast' style), red stroke, shake. Odds weighted to ranks, never twice running, 800ms apart; measured 17-29% of targeted steps. Held time +1 to +3 points (budget governor absorbs the rest); 200s soak reaches wave 13 (was 14). Kill cam Off: never. Reduced motion: no impact frame. Checked as stills and bot runs only.",
+   "path": "versions/v115/index.html",
    "date": "2026-12-13"
   }
  ]

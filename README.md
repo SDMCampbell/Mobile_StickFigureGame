@@ -14,7 +14,7 @@ python3 -m http.server 8000 --directory public
 
 | Input | Move |
 |---|---|
-| Tap ◀ / ▶ (A, ←, J / D, →, K; or touch either side) | Senkō: flash-step through the ranks |
+| Tap ◀ / ▶ (A, ←, J / D, →, K; or touch either side) | Senkō: flash-step through the ranks. Now and then the step stops time (Setsuna) |
 | Tap in rhythm | Shukuchi: chained steps, faster and further |
 | Hold ● / ●● / ●●● | Midare flurry / Tsuiraku (vanish, then fall on the thickest group) / Kazekiri line cut |
 | Both sides: tap / hold / long hold | Kamaitachi / Kasumi / Senba (stationary draws) |
@@ -25,9 +25,9 @@ Settings (O on the title or pause screen): reduced motion, screen shake, blood, 
 
 ## What's in the repo
 
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v114).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v115).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v114.
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v115.
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
 

@@ -1012,7 +1012,8 @@ function killCam(e, o) {
     w = Math.max(w, Math.min(3.4, 1 + 0.7 * (nb - 1) / Math.pow(R, 1.5)));
     if (!(P.act && P.act.id === 'kasumi')) caption((nb <= 10 ? kanjiNum(nb) : nb) + '人斬り', nb + ' AT ONCE', 2);
   } else if (nb >= 2) { w = Math.max(Math.min(w, 0.6), 0.6); if (o.swath && !(P.act && P.act.vr === 'moon')) popText(P.x, P.y + 84, '×' + nb, COL.bone, 13); }
-  if (big && w < 4) w = Math.min(w, P.act.id === 'kasumi' ? 0.9 : nb >= 2 ? 1.2 : 0.6);   // Kasumi saves its weight for the sheathe
+  if (big && w < 4) w = Math.min(w, P.act.id === 'kasumi' ? 0.9 : nb >= 2 ? 1.2 : 0.6);
+  const stp = P.act && P.act.vr === 'stop'; if (stp && w < 4) w = Math.min(w, 0.9);   // Setsuna has already held the world still: its kills land at speed   // Kasumi saves its weight for the sheathe
   const red = SET.reduce ? 0.5 : lite ? 0.55 : 1;
   cam.fz = 1 + Math.min(0.32, 0.07 * w) * red;           // zoom punch
   cam.fx = (e.x - P.x) * Math.min(0.6, 0.18 * w);        // lean the frame toward the victim
@@ -1039,7 +1040,7 @@ function killCam(e, o) {
     const boss = !!e.d.boss, head = pieces.filter(p => p.kind === (boss ? 'upper' : 'head')).pop() || pieces.filter(p => p.kind === 'head').pop();
     G.finale = { t0: T.real, until: T.real + (SET.reduce ? 900 : boss ? 2900 : 1500), head, x: e.x, boss };
     slowmo(boss ? 0.12 : 0.22, SET.reduce ? 500 : boss ? 2300 : 1000); G.letterT = 1;
-    if (!boss && !SET.reduce && SET.kcam === 'cine') { hitstop(420); G.mono = T.real + 420; G.finale.until += 420; duck(0.04, 40); setTimeout(() => { duck(0.55, 30); SFX.taiko(e.x, true); metal(440, 2.2, 0.08, 0.02, 0.6); }, 420); }
+    if (!boss && !SET.reduce && SET.kcam === 'cine' && !stp) { hitstop(420); G.mono = T.real + 420; G.finale.until += 420; duck(0.04, 40); setTimeout(() => { duck(0.55, 30); SFX.taiko(e.x, true); metal(440, 2.2, 0.08, 0.02, 0.6); }, 420); }
     if (!boss) {   // the deciding blow: a held still, named for how it ended
       let big = '斬', sub = 'THE DECIDING BLOW';
       if (nb >= 2) { big = (nb <= 10 ? kanjiNum(nb) : nb) + '人斬り'; sub = nb + ' WITH ONE DRAW'; }
@@ -1176,20 +1177,24 @@ function mvSenko(dir) {
     }
   } else x1 = P.x + dir * 115 * R * (1 + 0.1 * f);
   // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
-  const sw = swath >= 2 && !ct && SET.kcam !== 'off', lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= (e.sen && G.gtime - e.sen < 600 ? 3 : 1);
+  const sw1 = !!tgt && !blocked && !ct && SET.kcam !== 'off', sw = sw1 && swath >= 2, lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= (e.sen && G.gtime - e.sen < 600 ? 3 : 1);
   let vr = 'ripple';
-  if (sw) {
+  if (sw1) {
     const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
     const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b).sort((p, q) => (p.x - q.x) * dir);
     const nL = path.filter(lethal).length;
+    const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
     if (G.forceVar) vr = G.forceVar;
-    else if (nL >= 3) {
+    else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
+    else if (sw && nL >= 3) {
       if (SET.reduce) vr = Math.random() < 0.3 ? 'click' : 'ripple';
       else if (nL >= Math.max(5, swathThr()) && T.real - (G.moonT || -1e9) > 7000 && Math.random() < 0.5) vr = 'moon';
       else { const r = Math.random(); vr = r < 0.4 ? 'blink' : r < 0.55 ? 'click' : 'ripple'; }
     }
-    if (nL < 3 && vr !== 'ripple') vr = 'ripple';
+    if (vr === 'stop' ? nL < 1 : nL < 3 || !sw) vr = 'ripple';
+    G.stopGap = vr === 'stop' ? 0 : gap + 1;
     (G.varN = G.varN || {})[vr] = (G.varN[vr] || 0) + 1;
+    if (vr === 'stop') { G.stopT = T.real; return senkoStop(dir, f, x1, path, lethal); }
     if (vr === 'blink') return senkoBlink(dir, f, x1, path, lethal);
     if (vr === 'moon') return senkoMoon(dir, f, x1, path, lethal);
   }
@@ -1223,6 +1228,62 @@ function mvSenko(dir) {
       if (m.t > (m.fin === 'kneel' ? 205 : 170)) setPose('sheathe', m.fin === 'kneel' ? 11 : 14);
       if (m.t > m.dt + 45) m.inv = false;   // untouchable only while he is the blur; landing in a crowd and lingering is the risk
       if (m.t > 240 && !m.clk) { m.clk = 1; SFX.click(); if (m.late) { SFX.sever(P.x); shake(0.3, 0, -1); } }   // zanshin: the blade clicks home and the whole rank comes apart at once
+    }
+  };
+}
+/* SETSUNA — a swath variation: the world stops. Only he moves; one line crosses the rank, and when time returns the cut lands on every one of them at once */
+function senkoStop(dir, f, x1, path, lethal) {
+  const x0 = P.x, n = path.length, lite = SET.kcam === 'light', Y = 42, len = Math.abs(x1 - x0);
+  const pre = 34, trav = clamp(120 + 6 * n, 130, 195) * (f ? 0.9 : 1), hold = lite || f || (n < 2 && R >= 1.3) ? 66 : 84, gs = Math.max(34 * Math.sqrt(R), len / 7);
+  const end = m => { const ts = G.ts; if (ts && ts.m === m) G.ts = null; for (const e of path) if (e.cutMark) e.cutMark = 0; };
+  return {
+    id: 'senko', name: f ? 'SHUKUCHI ×' + (f + 1) : 'SETSUNA', sub: f ? 'Setsuna · Time stops' : 'Time stops', t: 0, dt: 0, dur: 230, cancelAt: 60, inv: true, flow: f, c0: G.combo, vr: 'stop',
+    dir, x0, x1, hit: new Set(), cut: [], sw: true, rt: 0, stage: 0, pi: 0, gx: x0 - dir * 1e6, mk: 0,
+    upd(m) {
+      if (m.stage === 0) {   // the world stops between one heartbeat and the next
+        m.stage = 1; G.ts = { m, age: 0, rt: 0, x0, hx: x0, y: Y, dir, marks: [], arr: null };
+        setPose('dash', Infinity); P.face = dir; P.ss = 0.3; P.ssV = 0;
+        duck(0.3, 25); at(P.x); metal(1568, 0.5, 0.05, 0, 0.5); tone(74, 46, 0.22, 0.22, 'sine'); noise((pre + trav + hold) / 1000, 900, 6200, 0.05, 'bandpass', 2.2, 0, 0, (pre + trav + hold) / 1000 * 0.9);
+      } else if (m.stage < 3) m.rt += T.rdt || 0;
+      if (m.stage < 3) {
+        const ts = G.ts;
+        if (!ts || ts.m !== m) { P.x = x1; P.face = dir; setPose('follow', Infinity); m.stage = 2; m.rt = 1e9; }   // if the stillness is ever broken from outside, the cut still lands
+        else ts.rt = m.rt;
+        if (m.stage === 1) {   // he alone moves: through all of them, the blade never seen
+          const k = clamp((m.rt - pre) / trav, 0, 1);
+          P.x = lerp(x0, x1, 1 - Math.pow(1 - k, 3)); P.face = dir; setPose('dash', Infinity);
+          if ((P.x - m.gx) * dir >= gs && k < 1) { m.gx = P.x; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: dir, sc: 1, life: 340, max: 340, c: '#3a3431' }); }
+          while (m.pi < n && (path[m.pi].x - P.x) * dir <= 4) {   // the line has passed through him; he does not know it yet
+            const e = path[m.pi++]; if (e.dead) continue;
+            m.hit.add(e.id); e.cutMark = 1; ts.marks.push({ x: e.x, y: e.y + (e.dy || 0) + 40 * e.d.sc, sc: e.d.sc, t: m.rt, L: lethal(e), tilt: 0.5 });
+            if (m.rt - m.mk > 24) { m.mk = m.rt; at(e.x); metal(1320 + 70 * Math.min(12, ts.marks.length), 0.1, 0.028); }
+          }
+          ts.hx = P.x;
+          if (k >= 1) { m.stage = 2; ts.arr = m.rt; P.x = x1; setPose('follow', Infinity); P.ss = -0.16; P.ssV = 0; at(P.x); metal(2093, 0.3, 0.05, 0, 0.3); }
+        }
+        if (m.stage === 2 && m.rt >= pre + trav + hold) {   // and time returns: one blow, all of them
+          m.stage = 3; end(m);
+          const live = path.filter(e => !e.dead && lethal(e)), nl = live.length, mid = (x0 + x1) / 2; let i = 0;
+          for (const e of path) {
+            if (e.dead) continue;
+            if (live.includes(e)) { i++; hitEnemy(e, 1, { dir, kx: 170, stun: 500, big: true, style: Math.random() < 0.72 ? 'blast' : 'decap', quiet: i % 4 !== 0 && i !== nl, swath: { n: nl, i: i - 1, last: i === nl, all: live } }); }
+            else hitEnemy(e, 1, { dir, kx: 60, stun: 450, armor: 0, style: 'decap' });
+          }
+          fx.push({ k: 'rstroke', x: mid, y: Y, a: 0.012 * dir, len: len + 40 * R, w: 6.5 * Math.sqrt(R), life: 0.5, max: 0.5, born: T.real, bleed: 1 });
+          streak(x0, x1, Y, COL.ink, 8);
+          for (let q = 0; q <= 6; q++) dust0(lerp(x0, x1, q / 6), 2);
+          gust(mid, dir, len * 0.6);
+          shake(0.7, dir, 0); G.flash = SET.reduce ? 0.12 : 0.36; G.flashC = '#fffaf0';
+          G.impLine = { x0, x1, y: Y, dir }; impact(mid, Y, lite ? 55 : 80);   // one struck frame: the whole picture dragged along the blade
+          duck(0.55, 15); SFX.sever(mid); SFX.taiko(mid, true); thump(64, 0.4, 0.5); if (nl) SFX.ripple(mid, 9, Math.max(14, nl), true);
+          arrive(dir, 150); if (nl >= 3) showHint('swath'); if (m.flow === 1 && nl) showHint('chain');
+          if (G.combo > m.c0) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; }
+        }
+        return;
+      }
+      if (m.t > 70) setPose('sheathe', 14);
+      if (m.t > 45) m.inv = false;
+      if (m.t > 150 && !m.clk) { m.clk = 1; SFX.click(); }
     }
   };
 }
@@ -1595,7 +1656,7 @@ function mvMugen(dir) {
 /* =========================================================================
    FX
    ========================================================================= */
-function impact(x, y, ms) { if (SET.reduce) { hitstop((ms || 90) * 0.6); return; } G.impact = ms || 90; G.impX = x; G.impY = y; G.impSeed = Math.random() * 100; hitstop((ms || 90) * 0.8); }
+function impact(x, y, ms) { if (SET.reduce) { G.impLine = null; hitstop((ms || 90) * 0.6); return; } G.impact = ms || 90; G.impX = x; G.impY = y; G.impSeed = Math.random() * 100; hitstop((ms || 90) * 0.8); }
 function shake(a, dx, dy) {   // a kick along the blow's direction, settled by a damped spring
   if (!SET.shake) return; if (SET.reduce) a *= 0.35; G.shake = Math.max(G.shake, a);
   const ang = dx === undefined ? (Math.random() < 0.5 ? 0 : Math.PI) + rnd(-0.5, 0.5) : Math.atan2(-(dy || 0) * 0.6, dx || 0.001), v = a * a * 950 * DPR;
@@ -1687,13 +1748,14 @@ function dismember(prims, x, y, face, sc, style, dir, rot) {
     pieces.push(pc);
     return pc;
   };
-  if (style === 'halve') {
-    const up = make(groups.upper.concat(groups.head), dir * rnd(140, 260), rnd(120, 260), dir * face * rnd(3, 7), 'upper');
+  if (style === 'halve' || style === 'blast') {
+    const bl = style === 'blast';   // blast: no slow slide - the top half is thrown down the line of the cut
+    const up = make(groups.upper.concat(groups.head), dir * (bl ? rnd(300, 540) : rnd(140, 260)), bl ? rnd(150, 340) : rnd(120, 260), dir * face * (bl ? rnd(6, 11) : rnd(3, 7)), 'upper');
     const lo = make(groups.lower, dir * 20, 0, 0, 'lower', true);
-    if (lo) { lo.topple = -dir * face; lo.fountain = 0.9; lo.neck = [0, 40]; lo.delay = 260; }
-    if (up) { up.fountain = 0.5; up.slide = 170; up.vx = dir * 70; up.vy = -10; up.vr = 0; up.vr2 = dir * face * rnd(3, 6); }
-    make(groups.weapon, dir * rnd(60, 200), rnd(200, 420), rnd(-12, 12), 'weapon');
-    bleed(x, y + 34 * sc, dir, 22);
+    if (lo) { lo.topple = -dir * face; lo.fountain = 0.9; lo.neck = [0, 40]; lo.delay = bl ? rnd(30, 110) : 260; }
+    if (up) { up.fountain = 0.5; if (!bl) { up.slide = 170; up.vx = dir * 70; up.vy = -10; up.vr = 0; up.vr2 = dir * face * rnd(3, 6); } }
+    make(groups.weapon, dir * (bl ? rnd(160, 420) : rnd(60, 200)), rnd(200, 420), rnd(-12, 12), 'weapon');
+    bleed(x, y + 34 * sc, dir, bl ? 30 : 22);
   } else {
     const hd = make(groups.head, dir * rnd(90, 220), rnd(380, 560), -dir * face * rnd(6, 9), 'head');   // spins with its flight
     if (hd) hd.trail = [];
@@ -1780,7 +1842,7 @@ function startWave(n, joined) {   // joined: the next host arrives while the las
 function startGame() {
   erupts = []; enemies = []; arrows = []; fx = []; parts = []; pieces = []; decals = []; afters = []; texts = []; lumps = [];
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
-  G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
+  G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.ts = null; G.stopGap = undefined; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
   startWave(1);
   setTimeout(() => showHint('start'), 900);
@@ -1791,8 +1853,13 @@ function startGame() {
    ========================================================================= */
 let last = performance.now();
 function update(rdt) {
-  T.real += rdt; G.modeT += rdt;
-  if (T.stop > 0) { T.stop -= rdt; T.scale = 0; }
+  T.real += rdt; G.modeT += rdt; T.rdt = rdt;
+  if (G.ts) {   // stopped time belongs to the step that stopped it: it can never outlive it
+    const ts = G.ts; if (G.mode === 'play') ts.age += rdt;
+    if ((G.mode !== 'play' && G.mode !== 'pause') || P.act !== ts.m || P.dead || ts.age > 1500) { G.ts = null; for (const e of enemies) if (e.cutMark === 1 && !e.frozen) e.cutMark = 0; }
+  }
+  if (G.ts) T.scale = 0;
+  else if (T.stop > 0) { T.stop -= rdt; T.scale = 0; }
   else {   // speed ramp: ease into slow-mo quickly, ramp back out like a film speed-ramp
     const tgt = T.real < T.slowUntil ? T.slowF : 1;
     T.sm = T.sm === undefined ? 1 : T.sm + (tgt - T.sm) * (1 - Math.exp(-rdt / (tgt < T.sm ? 22 : 50)));
@@ -1808,7 +1875,7 @@ function update(rdt) {
   G.shake = Math.max(0, G.shake - rdt / 380);
   G.flash = Math.max(0, G.flash - rdt / 260);
   G.red = Math.max(0, G.red - rdt / 500);
-  G.invert = Math.max(0, G.invert - rdt); G.impact = Math.max(0, (G.impact || 0) - rdt);
+  G.invert = Math.max(0, G.invert - rdt); G.impact = Math.max(0, (G.impact || 0) - rdt); if (G.impact <= 0) G.impLine = null;
   if (!G.superFreeze) G.dim = Math.max(0, G.dim - rdt / 300);
   if (P.dead && G.deathT && G.mode !== 'title') {   // follow his kasa down into the water, then pull back over the field
     const hd = G.deathHead, t = T.real - G.deathT, follow = hd && hd.life > 0 && t < 1900;
@@ -2091,7 +2158,7 @@ function simWorld(dt, gms, rdt) {
   updateErupts(gms);
   for (const f of fx) f.life -= f.k === 'ink' || f.k === 'sline' || f.k === 'rstroke' || f.k === 'vslash' ? rdt / 1000 : dt;
   fx = fx.filter(f => f.life > 0);
-  for (const a of afters) a.life -= rdt;
+  if (!G.ts) for (const a of afters) a.life -= rdt;   // in stopped time his afterimages stand
   afters = afters.filter(a => a.life > 0);
   for (const t of texts) { t.life -= rdt / 1000; t.y += rdt / 1000 * 22; }
   texts = texts.filter(t => t.life > 0);
@@ -2161,7 +2228,7 @@ function drawBG() {
   const mx = W * 0.72 - cam.x * S * 0.03, my = GY * 0.3, mr = Math.min(W, H) * 0.09;
   ctx.fillStyle = G.boss ? 'rgba(158,15,24,.55)' : PL.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
   ctx.fillStyle = PL.moonHi; ctx.beginPath(); ctx.arc(mx - mr * 0.25, my - mr * 0.15, mr * 0.85, 0, TAU); ctx.fill();
-  const drain = G.mode === 'play' ? Math.max(G.mono && T.real < G.mono ? 1 : 0, 0.75 * (G.focus || 0)) : 0;   // the sun is the only colour back here: drain it directly (cheap stand-in for a full-screen saturation blend)
+  const drain = G.mode === 'play' ? Math.max((G.mono && T.real < G.mono) || G.ts ? 1 : 0, 0.75 * (G.focus || 0)) : 0;   // the sun is the only colour back here: drain it directly (cheap stand-in for a full-screen saturation blend)
   if (drain > 0.02) { ctx.globalAlpha = drain; ctx.fillStyle = '#8f8a84'; ctx.beginPath(); ctx.arc(mx, my, mr + 1, 0, TAU); ctx.fill(); ctx.fillStyle = '#a5a09a'; ctx.beginPath(); ctx.arc(mx - mr * 0.25, my - mr * 0.15, mr * 0.85, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
   // mountains
   const cols = PL.mtn;
@@ -2228,7 +2295,7 @@ function drawBG() {
   // ash
   ctx.fillStyle = PL.fleck;
   for (const a of ASH) {
-    a.y += a.v * 0.016 * (PL.snow ? 1.3 : 1); a.x += Math.sin(T.real / 2000 + a.y * 9) * 0.0004 * (PL.snow ? 3 : 1) - 0.0003;
+    if (!G.ts) { a.y += a.v * 0.016 * (PL.snow ? 1.3 : 1); a.x += Math.sin(T.real / 2000 + a.y * 9) * 0.0004 * (PL.snow ? 3 : 1) - 0.0003; }   // in stopped time the ash hangs where it is
     if (a.y > 1) { a.y = 0; a.x = Math.random(); }
     const sx = (((a.x * W - cam.x * S * 0.5) % W) + W) % W, z = a.s * DPR * (PL.snow ? 3 : 1.5);
     if (PL.snow) { ctx.beginPath(); ctx.arc(sx, a.y * H, z / 2, 0, TAU); ctx.fill(); } else ctx.fillRect(sx, a.y * GY, z, z);
@@ -2279,8 +2346,16 @@ function drawImpact() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#efe6d2'; ctx.fillRect(0, 0, W, H);
   // radial speed lines converging on the cut
-  const c = screenOf(G.impX, G.impY), R = Math.hypot(W, H);
+  const c = screenOf(G.impX, G.impY), R = Math.hypot(W, H), L = G.impLine;
   ctx.fillStyle = '#0b0909';
+  if (L) {   // a cut along a line: no burst from a point - the whole frame is dragged along the blade
+    const k = S * cam.z, top = c[1] - 44 * k, bot = c[1] + 50 * k;
+    for (let i = 0; i < 46; i++) {
+      const up = i % 2, h1 = hash(i * 1.7 + G.impSeed), h2 = hash(i * 5.1 + G.impSeed), h3 = hash(i * 9.3 + G.impSeed);
+      const yy = up ? top - h1 * h1 * top : bot + h1 * h1 * (H - bot), len = W * (0.25 + 0.75 * h2), xs = (h3 * 1.6 - 0.3) * W, th = (0.7 + 3.3 * h2 * h2) * Math.sqrt(DPR);
+      ctx.beginPath(); ctx.moveTo(xs, yy - th); ctx.lineTo(xs + L.dir * len, yy); ctx.lineTo(xs, yy + th); ctx.fill();
+    }
+  } else
   for (let i = 0; i < 46; i++) {
     const a = hash(i + G.impSeed) * TAU, r0 = R * (0.16 + hash(i * 3 + G.impSeed) * 0.22), w = 0.012 + hash(i * 7) * 0.02;
     ctx.beginPath(); ctx.moveTo(c[0] + Math.cos(a) * r0, c[1] + Math.sin(a) * r0);
@@ -2293,6 +2368,11 @@ function drawImpact() {
   for (const e of enemies) drawEnemy(e, COL.ink);
   if (!P.dead) drawPrims(P.prims, P.x, P.y, P.face, 1, 0, COL.ink);
   for (const f of fx) if (f.k === 'arc' || f.k === 'moon') { const keep = fx; fx = [f]; drawFX(false); fx = keep; }
+  if (L) {   // the cut itself, the only colour in the frame
+    const u = Math.pow(1 / cam.bz, 0.8), a = L.x0 - L.dir * 26 / cam.bz, b = L.x1 + L.dir * 70 / cam.bz, m = lerp(a, b, 0.62), w = 4.6 * u;
+    ctx.fillStyle = COL.red; ctx.beginPath(); ctx.moveTo(a, L.y); ctx.quadraticCurveTo(m, L.y + w, b, L.y); ctx.quadraticCurveTo(m, L.y - w, a, L.y); ctx.fill();
+    ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.moveTo(lerp(a, b, 0.12), L.y); ctx.quadraticCurveTo(m, L.y + w * 0.3, b, L.y); ctx.quadraticCurveTo(m, L.y - w * 0.3, lerp(a, b, 0.12), L.y); ctx.fill();
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function draw() {
@@ -2303,6 +2383,9 @@ function draw() {
   drawBG();
   if (G.mono && T.real < G.mono && G.mode === 'play') {   // deciding-blow still: paper-white world, ink figures, only blood keeps its red
     ctx.fillStyle = 'rgba(236,235,233,.68)'; ctx.fillRect(-W, -H, W * 3, H * 3);
+  }
+  if (G.ts && G.mode !== 'title') {   // stopped time: the colour goes out of the world, and only ink is left standing on the paper
+    ctx.fillStyle = `rgba(232,233,231,${0.7 * clamp(G.ts.age / 45, 0, 1)})`; ctx.fillRect(-W, -H, W * 3, H * 3);
   }
   if (G.focus > 0.02 && G.mode === 'play') {   // focus pull: the world behind the cut drains and recedes into fog
     ctx.fillStyle = `rgba(${pal().fog},${0.38 * G.focus})`; ctx.fillRect(-W, -H, W * 3, H * 3);
@@ -2387,6 +2470,7 @@ function draw() {
     ctx.fillStyle = '#8e1a1f'; for (const sy2 of [1, -1]) { ctx.beginPath(); ctx.moveTo(tail + d * 6 * hk, r.y); ctx.lineTo(tail - d * 1 * hk, r.y + sy2 * 3.4 * hk); ctx.lineTo(tail + d * 1 * hk, r.y); ctx.fill(); }
   }
   for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, (a.life / a.max) * 0.55);
+  if (G.ts && G.mode !== 'title') drawTS();
   // player
   if (!P.dead && G.mode !== 'over' && !P.hide) drawPlayer(figC);
   drawReeds(true);
@@ -2575,6 +2659,24 @@ function star(x, y, r, c) {
   ctx.fillStyle = c; ctx.beginPath();
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.22 : r * 1.5; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
   ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function drawTS() {   // stopped time: the one line of the cut, and the places where it has already gone through them
+  const ts = G.ts, u = Math.pow(R, 0.8), d = ts.dir, a = ts.x0, b = ts.hx + d * 12, y = ts.y, len = Math.abs(b - a);
+  const pk = ts.arr === null ? 0 : Math.exp(-(ts.rt - ts.arr) / 70);   // the line swells as he arrives
+  for (const mk of ts.marks) {   // a slit of light where each of them was opened
+    const g = clamp((ts.rt - mk.t) / 70, 0, 1), sz = (g < 0.6 ? g / 0.6 * 1.25 : 1.25 - 0.25 * (g - 0.6) / 0.4) * (1 + 0.5 * pk);
+    const h = 9 * mk.sc * sz * Math.max(1, u * 0.75), w = 0.8 * u * sz;
+    ctx.save(); ctx.translate(mk.x, mk.y); ctx.rotate(-d * mk.tilt);
+    ctx.fillStyle = mk.L ? COL.red : COL.ink; ctx.beginPath(); ctx.moveTo(0, h * 1.25); ctx.lineTo(w * 2, 0); ctx.lineTo(0, -h * 1.25); ctx.lineTo(-w * 2, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(w * 0.8, 0); ctx.lineTo(0, -h); ctx.lineTo(-w * 0.8, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  if (len > 3) {
+    const w = (2.1 + 2.6 * pk) * u;
+    ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y + w); ctx.lineTo(b + d * 6 * u, y); ctx.lineTo(b, y - w); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = (0.8 + 1.2 * pk) * u; ctx.beginPath(); ctx.moveTo(lerp(a, b, 0.2), y); ctx.lineTo(b, y); ctx.stroke();
+    if (ts.arr === null || pk > 0.08) star(b, y, (5 + 2 * Math.sin(T.real / 19) + 9 * pk) * u, '#fffaf0');
+  }
 }
 function drawPlayer(figC) {
   // charge aura
@@ -3051,7 +3153,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 window.__IAI = {
-  G, P, T, held, cam, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false,
+  G, P, T, SET, held, cam, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false,
   get enemies() { return enemies; }, get erupts() { return erupts; }, get pieces() { return pieces; }, screenOf, renderSfx, SFX, CH, Q,
   step(ms, n) { for (let i = 0; i < (n || 1); i++) update(ms); draw(); }, SFXN, upd: update, drw: draw, _bf: buildFigure, _dp: drawPrims, _es: enemyStyle, _de: drawEnemy, _wt: worldTransform, _bg: drawBG, _reeds: drawReeds, get counts() { return { parts: parts.length, pieces: pieces.length, fx: fx.length, decals: decals.length, afters: afters.length, texts: texts.length }; },
   place(type, x, st) { const e = spawnEnemy(type); e.x = x; e.face = sgn(P.x - x); if (st) { e.st = st; e.t = 0; } e.pose = enemyPose(e); return e; },
