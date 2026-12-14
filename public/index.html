@@ -254,6 +254,8 @@ const POSES = {
   plunge: { hip:[0,36], ch:[3,52], hd:[6,60], eF:[10,42], hF:[12,27], eB:[4,40], hB:[10,29], kF:[8,28], fF:[2,18], kB:[-6,26], fB:[-10,16], sw:-1.52, dr:1 },
   land:   { hip:[0,16], ch:[8,33], hd:[13,41], eF:[18,24], hF:[26,12], eB:[4,26], hB:[16,14], kF:[16,12], fF:[22,0], kB:[-14,6], fB:[-22,0], sw:-1.3, dr:1 },
   sheathe:{ hip:[0,30], ch:[0,51], hd:[1,60], eF:[8,40], hF:[10,32], eB:[-3,40], hB:[2,31], kF:[5,15], fF:[8,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },
+  notoIn:{ hip:[0,15], ch:[7,33], hd:[11,41], eF:[14,27], hF:[19,21], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // nōtō: on one knee, the last of the blade sliding home
+  noto:   { hip:[0,15], ch:[6,32], hd:[9,40], eF:[12,25], hF:[14,19], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // ...and closed
   kneel:  { hip:[0,15], ch:[7,32], hd:[11,40], eF:[-4,30], hF:[-22,26], eB:[5,26], hB:[10,20], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:Math.PI+0.28, dr:1 },
   spinBack:{ hip:[0,28], ch:[-3,48], hd:[-6,57], eF:[2,58], hF:[-4,68], eB:[-8,46], hB:[-12,52], kF:[8,14], fF:[14,0], kB:[-10,13], fB:[-17,0], sw:2.55, dr:1 },
   cutRise:{ hip:[2,24], ch:[10,44], hd:[15,52], eF:[16,52], hF:[20,62], eB:[3,38], hB:[8,40], kF:[14,12], fF:[22,0], kB:[-11,11], fB:[-18,0], sw:1.35, dr:1 },
@@ -463,7 +465,7 @@ function setPose(name, rate) {
   if (rate === Infinity) P.pose = clonePose(POSES[name]);
 }
 function resetPlayer() {
-  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, face: 1, hp: 5, inv: 0, air: false, hide: false, act: null, dead: false, hurtT: 0, trail: [], ss: 0, ssV: 0 });
+  Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, face: 1, hp: 5, inv: 0, air: false, hide: false, peek: 0, act: null, dead: false, hurtT: 0, trail: [], ss: 0, ssV: 0 });
   P.pose = clonePose(POSES.idle); P.poseT = 'idle';
   P.scarf = []; for (let i = 0; i < 9; i++) P.scarf.push({ x: -i * 5, y: 50, px: -i * 5, py: 50 });
 }
@@ -1503,34 +1505,40 @@ function vslash(x, y, a, len, w) { fx.push({ k: 'vslash', x, y, a, len, w: w || 
 function airCut(x, y, a, len, dmg, o) {   // a cut that simply appears in the world
   vslash(x, y, a, len * Math.sqrt(R), o.w);
   let n = 0;
-  region(x - 26 * R, x + 26 * R, -10, y + 50, e => { n++; hitEnemy(e, dmg, Object.assign({ dir: sgn(e.x - P.x) }, o)); slashArc(e.x, e.y + 40 * e.d.sc, sgn(e.x - P.x), 26, a); });
-  if (n) { SFX.cut(x); hitstop(o.hs || 30); } else SFX.air(x);
+  region(x - 26 * R, x + 26 * R, -10, y + 50, e => { if (o.once) { if (o.once.has(e.id)) return; o.once.add(e.id); } n++; hitEnemy(e, dmg, Object.assign({ dir: sgn(e.x - P.x) }, o)); slashArc(e.x, e.y + 40 * e.d.sc, sgn(e.x - P.x), 26, a); });
+  if (n) { SFX.cut(x); hitstop(o.hs || 30); } else if (!o.q) SFX.air(x);
   return n;
 }
 function chordCounter(range) { return counterFor(P.face, range) || counterFor(-P.face, range); }
-/* KAMAITACHI — tap both: draw and sheathe in place; a sickle of wind opens on each side */
+/* KAMAITACHI — tap both: he is gone for a blink, then back where he stood on one knee, the blade clicking home - and the cuts go out from him in a wave, both ways */
 function mvKamaitachi() {
-  const ct = chordCounter(160 * R);
+  const ct = chordCounter(160 * R), ANG = [0.5, 1.05, 0.3];
   return {
-    id: 'kama', name: ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: 'Sickle Wind · stationary', t: 0, dur: 400, cancelAt: 230, inv: false, counter: !!ct, fired: false,
+    id: 'kama', name: ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {
-      if (m.t < 45) { setPose('stance', Infinity); return; }
-      if (!m.fired) {
-        m.fired = true; setPose('cutBack', Infinity); SFX.shing(P.x); P.ss = -0.06;
-        const o0 = { kx: 70, stun: 500, counter: m.counter, style: 'decap', w: 6 };
-        if (SET.kcam !== 'off') {   // the wind has already passed through them: they stand, marked, until the blade clicks home
-          m.late = 0;
-          for (const d of [-1, 1]) region(P.x + d * (95 - 26) * R, P.x + d * (95 + 26) * R, -10, 94, e => {
-            const lethal = !e.d.boss && !(e.armor > 0) && e.hp <= 1.3 * (m.counter ? 3 : 1);
-            if (lethal && !e.frozen) { e.frozen = true; e.cutMark = 1; m.late++; G.severQ.push({ e, at: G.gtime + 275, dmg: 1.3, o: Object.assign({ dir: sgn(e.x - P.x), late: 1 }, o0) }); }
-          });
-          if (m.late) duck(0.18, 40);
-        }
-        for (const d of [-1, 1]) ghost(P.x + d * (95 * R - 18), 0, d, 320, 'cutMid');   // he never moved - and yet
-        for (const d of [-1, 1]) airCut(P.x + d * 95 * R, 44, d < 0 ? Math.PI - 0.5 : 0.5, 78, 1.3, o0);
+      if (m.stage === 0) {   // gone: the draw is heard, not seen
+        m.stage = 1; ghost(P.x, 0, P.face, 150, 'stance'); P.hide = true; P.trail.length = 0; SFX.shing(P.x); dust0(P.x, 4);
       }
-      if (m.t > 160) setPose('sheathe', 16);
-      if (m.t > 320 && !m.clk) { m.clk = 1; SFX.click(P.x); if (m.late) { duck(0.55, 20); SFX.sever(P.x); shake(0.35, 0, -1); } }
+      if (m.stage === 1) {   // for an instant he is glimpsed on either side - and nowhere
+        if (m.t >= 30 && !m.g1) { m.g1 = 1; ghost(P.x + 76 * R, 0, 1, 130, 'cutMid'); }
+        if (m.t >= 62 && !m.g2) { m.g2 = 1; ghost(P.x - 76 * R, 0, -1, 130, 'cutHi'); }
+        if (m.t < 100) return;
+        m.stage = 2; P.hide = false; setPose('notoIn', Infinity); P.peek = 6; P.ss = -0.14; P.ssV = 0; dust0(P.x, 5);
+      }
+      if (m.stage === 2) {   // back where he stood, on one knee, the last hand of steel sliding into the scabbard
+        P.peek = 6 * (1 - clamp((m.t - 100) / 65, 0, 1));
+        if (m.t < 165) return;
+        m.stage = 3; m.inv = false; P.peek = 0; setPose('noto', Infinity); P.ss = 0.06;   // the click - and only now do the cuts arrive
+        SFX.click(P.x); SFX.tear(P.x); shake(0.3, 0, -1);
+        const g = toWorld(POSES.noto.hip[0] + 7, POSES.noto.hip[1] + 3, P.x, P.y, P.face, 1, 0);
+        fx.push({ k: 'star', x: g[0], y: g[1], r: 6, life: 0.2, max: 0.2 });
+        ring(P.x, 2, 80 * R); fx.push({ k: 'kwave', x: P.x, r0: 14 * R, r1: 150 * R, h: 84 * Math.pow(R, 0.6), life: 0.21, max: 0.21 });
+      }
+      while (m.stage === 3 && m.ri < 3 && m.t >= 165 + m.ri * 50) {   // the wave: nearest first, both ways at once
+        const i = m.ri++;
+        for (const d of [-1, 1]) airCut(P.x + d * (38 + 36 * i) * R, 44, d < 0 ? Math.PI - ANG[i] : ANG[i], 70 + 8 * i, 1.3, { kx: 70, stun: 500, counter: m.counter, style: i === 1 ? 'halve' : 'decap', w: 6, hs: 16, q: i > 0, once: m.once });   // the rings overlap, but no one is cut twice
+      }
+      if (m.t > 390) setPose('sheathe', 10);
     }
   };
 }
@@ -1989,7 +1997,7 @@ function updatePlayer(dt, gms) {
     m.t += gms; m.upd(m, gms);
     if (P.act === m && m.t >= m.dur) { P.act = null; G.letterT = 0; cam.tz = 1; if (G.superFreeze) { G.superFreeze = false; } }
   }
-  if (!P.act) P.hide = false;
+  if (!P.act) { P.hide = false; P.peek = 0; }
   // physics
   const hang = m && m.hang;
   if (P.air && !hang) {
@@ -2015,7 +2023,8 @@ function updatePlayer(dt, gms) {
   if (P.poseRate !== Infinity) lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt));
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
-  P.prims = buildFigure(breathe(P.pose), chg >= 1 ? Object.assign({}, PSTYLE, { peek: 2 + chg * 2.2 }) : PSTYLE);
+  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0);
+  P.prims = buildFigure(breathe(P.pose), pk > 0 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE);
   P.charging = chg;
   if (G.mode === 'play' && !P.dead && !G.letterT) { if (chg >= 0) cam.tz = 1 + 0.028 * (chg + 1); else if (!P.act && cam.tz > 1 && cam.tz < 1.13) cam.tz = 1; }
   // sword trail
@@ -2785,6 +2794,15 @@ function drawFX(inv) {
       ctx.fillRect(a - ext * grow, f.y - w / 2, (b - a) + ext * 2 * grow, w);
       ctx.fillStyle = '#fffaf0'; ctx.fillRect(a - ext * grow, f.y - 0.4, (b - a) + ext * 2 * grow, 0.8);
       ctx.globalAlpha = 1;
+    } else if (f.k === 'kwave') {   // the sickle wind: a crescent of air racing out from him on each side
+      const e2 = easeOut(k), h = f.h * (0.75 + 0.45 * e2), bw = f.h * 0.3 * (0.6 + 0.7 * e2);
+      ctx.globalAlpha = clamp((1 - k) * 1.5, 0, 1);
+      for (const d of [-1, 1]) {
+        const x = f.x + d * (f.r0 + (f.r1 - f.r0) * e2);
+        ctx.fillStyle = inv ? COL.bone : COL.ink; ctx.beginPath(); ctx.moveTo(x, 2); ctx.quadraticCurveTo(x + d * bw, 2 + h * 0.5, x, 2 + h); ctx.quadraticCurveTo(x + d * bw * 0.5, 2 + h * 0.5, x, 2); ctx.fill();
+        ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.1 * Math.pow(1 / cam.bz, 0.7); ctx.beginPath(); ctx.moveTo(x, 2 + h * 0.1); ctx.quadraticCurveTo(x + d * bw * 0.78, 2 + h * 0.5, x, 2 + h * 0.9); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
     } else if (f.k === 'ring') {
       ctx.globalAlpha = 1 - k; ctx.strokeStyle = inv ? COL.bone : COL.ink; ctx.lineWidth = 4 * (1 - k);
       ctx.beginPath(); ctx.ellipse(f.x, f.y, f.r * easeOut(k), f.r * 0.22 * easeOut(k), 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
@@ -3038,7 +3056,7 @@ function drawTitle() {
     ['HOLD ●', 'Midare — a flurry of cuts in front'],
     ['HOLD ●●', 'Tsuiraku — vanish, then fall on the thickest of them'],
     ['HOLD ●●●', 'Kazekiri — cross the whole line in one breath'],
-    [both + ' TAP', 'Kamaitachi — stand still: wind cuts on both sides'],
+    [both + ' TAP', 'Kamaitachi — vanish, sheathe: a wave of cuts goes out both ways'],
     [both + ' HOLD', 'Kasumi — stand still: cuts bloom all around you'],
     [both + ' LONG', 'Senba — half meter: a thousand blades fill the field'],
     ['FULL METER', 'hold to the red ring — MUGEN'],

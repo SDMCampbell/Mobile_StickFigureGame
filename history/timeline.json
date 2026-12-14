@@ -1,5 +1,5 @@
 {
- "current_best": 115,
+ "current_best": 116,
  "versions": [
   {
    "version": 0,
@@ -1392,6 +1392,18 @@
    "note": "New swath variation 'stop' (SETSUNA). World frozen via G.ts (scale 0, ash and afterimages hang, pale wash); he alone moves, a line is drawn through the rank with a tick on each victim; on release an impact frame dragged along the blade (G.impLine), bodies thrown ('blast' style), red stroke, shake. Odds weighted to ranks, never twice running, 800ms apart; measured 17-29% of targeted steps. Held time +1 to +3 points (budget governor absorbs the rest); 200s soak reaches wave 13 (was 14). Kill cam Off: never. Reduced motion: no impact frame. Checked as stills and bot runs only.",
    "path": "versions/v115/index.html",
    "date": "2026-12-13"
+  },
+  {
+   "version": 116,
+   "cycle": 20,
+   "title": "Kamaitachi: vanish, kneel, click, and a wave of cuts",
+   "direction": "core-interaction",
+   "hypothesis": "If the both-sides tap shows him gone for a blink and back on one knee clicking the blade home while cuts ripple outward, it will read as an iai finish rather than two patches of wind.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Kamaitachi rewritten. 0-100ms hidden (ghost where he stood, a glimpse on each side), 100-165ms kneeling with the last of the blade sliding in (P.peek), click at 165ms, then three rings of air cuts 50ms apart on both sides with a racing crescent ('kwave' fx) and ground ring. Invulnerable until the click (was never). Reach 12R-136R each side (was two patches at 69R-121R): 14 kills against 6-7 in the same staged crowd. Each enemy cut once per use, so counters on the Ronin and Oni do the same damage as before. dur 470/cancel 320 (was 400/230). Checked as stills and bot runs only.",
+   "path": "versions/v116/index.html",
+   "date": "2026-12-14"
   }
  ]
 }
