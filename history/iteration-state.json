@@ -5,27 +5,14 @@
   "rounds_per_cycle": 6,
   "cycles_per_run": 6
  },
- "run_number": 3,
- "run_start_version": 73,
- "target_version": 109,
- "last_completed_version": 116,
- "strongest_version": 116,
+ "run_number": 5,
+ "run_start_version": 119,
+ "target_version": 155,
+ "last_completed_version": 155,
+ "strongest_version": 155,
  "in_progress_round": null,
- "next_round_brief": "Kamaitachi is now stronger than Kasumi (the hold) in a crowd; Kasumi may want the same attention. Not judged in motion or by ear.",
- "last_cycle_review": {
-  "cycle": "run3-5",
-  "versions": "v98-v103",
-  "directions": [
-   "polish (settings matrix)",
-   "core-interaction (meter, ranks, Ronin)",
-   "visual-style (ridge host)",
-   "performance (sound voices, soak)"
-  ],
-  "biggest": "Meter economy (v99) and ranks (v100) keep supers and stamps meaningful at 20 kills/s; the ridge host (v101) gives deep waves something to look at; the soak run found nothing new, which is its own result.",
-  "repetitive": "Scale-relative retuning of old systems is done; nothing left that still assumes a duel-sized game except the first minute.",
-  "ambitious_next": "One bold look experiment before the run ends (deep 2.5D ranks), and a first-minute review, since most players will judge the change in waves 1-4.",
-  "open": "First-minute feel unreviewed since v79; which flank is thicker is only readable on screen (edge arrows don't count); bot never loses a duel so Ronin difficulty for humans is unmeasured; audio unheard; no real phone."
- },
+ "next_round_brief": "Run 5 complete.",
+ "last_cycle_review": "Run 5 cycle 5 (v144-v149). Directions: polish (calmer settings verified), visual-style (eyes panel art, variety by turn, the Ronin's last look), performance (long session), core-interaction (hurt frame). Biggest difference: the eyes panel's face (v145) - the most-seen cut-in now reads as a person - and variety by turn (v146) against fatigue. Repetitive: verification rounds; fine at this stage. Next (last cycle): an independent check by a separate agent, then fix what it finds, then the end-of-run checks. Strongest: v149.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
   "Difficulty curve measured with scripted bots only; no human play-through",
@@ -34,9 +21,10 @@
   "Run 3 audio (swath ripple run, chain tones, voice rate-limits) judged by offline render levels and call counts only, not by ear",
   "Run 3 performance measured in headless Chromium with software rendering (60fps at 80-100 alive); no real phone or GPU measured",
   "v45 time-dilated audio: state machine verified in headless Chromium; not heard on speakers.",
-  "v61 stingers and silences verified by offline render levels and code path, not heard."
+  "v61 stingers and silences verified by offline render levels and code path, not heard.",
+  "v132 cinematography sounds checked by offline level only, not by ear"
  ],
- "next_run_starting_brief": "Strongest: v109. The game is now a battle that scales: field scale grows 0.22 a wave (3.0 by wave 10, 2.2 on phones), bands march in close order with depth, a tap carries the flash step through the ranks and they fall in a ripple, steps in rhythm chain (Shukuchi), every draw scales with the field, waves join from wave 3, every fifth wave is a close-up duel with the Ronin, and the counter (gold ring) belongs to Oni and Ronin only. Protect: the time budget governor (~22% slowed/frozen at battle scale), the swath ripple and shot, joined waves + duel contrast, the frozen-victim safety, meter and rank scaling. Open questions: (1) nobody has heard the audio or played on a real phone; (2) difficulty is tuned against a bot that never loses a duel and always picks the thicker flank - human survival will be lower, the curve may need easing around waves 8-12; (3) fodder still can't threaten a steady tapper - is that the right fantasy, or should formations (spear walls that must be flanked, shield lines) ask for direction choices? Ambitious direction: formations as puzzles for the flash step - walls that block one side, gaps to step into, officers whose death routs a band - so the battle asks where to step, not just when.",
- "updated": "2026-12-14T15:29:01-05:00",
- "run_focus": "Horde scaling: difficulty scales by enemy count; the camera pulls out as the horde grows; each tap cuts through swaths; parry/counter becomes a boss-duel mechanic; flash steps (dash-through draws) carry crowd play."
+ "next_run_starting_brief": "Starting brief - Run 6 (after run 5, v120-v155, Kill cam: MAX)\nStrongest: v155. Kill cam MAX is the default (saved Cinematic migrates to MAX once; Light/Off kept).\nProtect: the red-sun counter impact and the ink-splash landing (the reviewer's favourites); one-panel-at-a-time director by priority; lessons and formation hints win over victim/triptych panels; roll call only while a formation approaches; Cinematic/Light/Off unchanged from v119 (paper impact only, no cut-ins); reduced motion = no MAX devices; duel readability (masher dies <9 s, reader wins ~39 s with 0 HP lost); MAX held time 25-31% (cap 35%).\nOpen questions:\n1. Nobody has heard the new sounds (whip, impK, glass, gather, cut-in knock) or played MAX on a real phone. First job: a real-device session.\n2. Victim and triptych panels are still the most frequent device (6-9/min at battle scale) and the reviewer found them the least valuable. Try cutting them further, or tie them to records (best swath, a new rank) instead of weight.\n3. Stills can't show the speed ramp, whip pan or duel hand-held. Judge them in motion (screen capture) before tuning.\n4. The lesson card for wave 5 (Counter) now blocks the first split panel of the duel. Decide whether the first counter should get its standoff anyway.\n5. Roll calls are skipped when the player is already on the formation (phone 3/5 in bot play). Consider introducing at spawn time, off-screen arrow plus stamp.",
+ "updated": "2026-12-16T23:10:41-05:00",
+ "run_focus": "Cinematography boosted to the max: a new Kill cam: MAX setting, on by default (Cinematic / Light / Off stay as calmer choices). Priorities: impact frames (more, more styles), manga-style cut-in panels (eyes, blade, victim, split screens), camera moves (crash zooms, whip pans, dutch angles, orbits, push-ins); shake and screen FX secondary. In MAX the slowed/frozen cap may rise from ~22% to ~30-35% at battle scale; other levels keep today's budget."
 }
