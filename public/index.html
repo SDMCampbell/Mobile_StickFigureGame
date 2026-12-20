@@ -2,15 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>IAI — Draw. Cut. Sheathe.</title>
+<meta name="description" content="居合 IAI: a brush-ink samurai game played with two inputs, left and right. Plus Music Play: bring a song and watch the samurai fight to its beat.">
+<meta name="theme-color" content="#0b0909">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='2' y='2' width='60' height='60' rx='10' fill='%239e0f18'/><path d='M9 52 C22 42 36 28 55 9 C50 22 36 38 15 56 Z' fill='%23efe6d2'/><circle cx='45' cy='45' r='6' fill='%230b0909'/></svg>">
 <style>
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
 html,body{margin:0;height:100%;background:#0b0909;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:none}
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0"></canvas>
+<canvas id="c" tabindex="0" role="application" aria-label="IAI, a samurai game played with left and right" aria-describedby="help"></canvas>
+<div id="say" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></div>
+<div id="help" hidden></div>
 <script>
 /* LiveBeat — the real-time beat tracker and capture helpers for Listen along (built and tested in run 6; see the notes at the top of each part) */
 /* live.js — real-time beat tracker for "Listen along" (plain script, no modules).
@@ -560,7 +566,8 @@ function slowmo(f, ms) {
 }
 
 /* ---------- audio (tiny synth) ---------- */
-let AC = null, NB = null, MASTER = null, REVIN = null, PAN = 0, AMB = null, DIL = null;
+let AC = null, NB = null, MASTER = null, REVIN = null, PAN = 0, AMB = null, DIL = null, FXO = null;
+function fxSync() { if (!FXO || !AC) return; const v = G.music ? Math.max(0, +SET.fvol || 0) * (MUS.live ? 1 : MUS.fxTrim || 1) : 1; if (FXO.v !== v) { FXO.v = v; FXO.gain.setTargetAtTime(v, AC.currentTime, 0.03); } }   /* Music Play: the effects sit under the song at the Effects volume (v198's level x 0.35 by default); the normal game keeps its full mix */
 function pf() { return AC && AC === RT_AC && T.scale > 0 && T.scale < 0.9 ? lerp(0.6, 1, T.scale) : 1; }   // pitch factor: new sounds slow with time
 let RT_AC = null;
 // one audio graph: voices -> pan -> master -> glue compressor -> limiter, plus a dark convolution reverb send
@@ -575,16 +582,17 @@ function buildGraph(ctx) {
   const makeup = ctx.createGain(); makeup.gain.value = 1.9;
   const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1;
   const dil = ctx.createBiquadFilter(); dil.type = 'lowpass'; dil.frequency.value = 20000; dil.Q.value = 0.9;
-  master.connect(dil); dil.connect(comp); comp.connect(makeup); makeup.connect(lim); lim.connect(ctx.destination);
+  const fx = ctx.createGain(); fx.gain.value = 1;   /* the effects' own fader, after the limiter: Music Play turns the whole SFX chain down here, so the compressor cannot win the cut back */
+  master.connect(dil); dil.connect(comp); comp.connect(makeup); makeup.connect(lim); lim.connect(fx); fx.connect(ctx.destination);
   const rev = ctx.createConvolver(); rev.buffer = impulse(ctx, 2.6, 2.6);
   const revIn = ctx.createGain(), revOut = ctx.createGain(); revOut.gain.value = 0.55;
   revIn.connect(rev); rev.connect(revOut); revOut.connect(master);
   const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  return { master, revIn, nb, dil };
+  return { master, revIn, nb, dil, fx };
 }
 function audioOn() {
   if (!AC) {
-    try { AC = new (window.AudioContext || window.webkitAudioContext)(); const g = buildGraph(AC); MASTER = g.master; REVIN = g.revIn; NB = g.nb; DIL = g.dil; RT_AC = AC; } catch (e) { AC = null; }
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); const g = buildGraph(AC); MASTER = g.master; REVIN = g.revIn; NB = g.nb; DIL = g.dil; FXO = g.fx; RT_AC = AC; } catch (e) { AC = null; }
   }
   if (AC && AC.state === 'suspended') AC.resume();
   if (AC && !AMB && G.mode === 'play') ambience();
@@ -983,8 +991,8 @@ function tierOf(ms) {
 function sidePress(side) {
   audioOn();
   if (G.mode === 'title') { startGame(); return 'menu'; }
-  if (G.mode === 'over') { if (G.modeT > 1600) { G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.attT = 900; G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); } return 'menu'; }
-  if (G.mode === 'pause') { G.mode = 'play'; return 'menu'; }
+  if (G.mode === 'over') { overToTitle(); return 'menu'; }
+  if (G.mode === 'pause') { resumePlay(); return 'menu'; }
   if (G.music) { if (MUS.live) musLiveTap(); return null; }   // Music Play: he fights on his own (listening along, a tap is a tap along to the beat)
   if (held[side]) return side;
   const other = side === 'L' ? 'R' : 'L';
@@ -1017,7 +1025,8 @@ function sideRelease(side) {
 }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') G.mode = 'pause'; else if (G.mode === 'pause') G.mode = 'play'; e.preventDefault(); return; }
+  if (e.repeat && (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'KeyM' || e.code === 'KeyQ' || e.code === 'KeyU' || e.code === 'KeyO')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   /* a held key is one press: auto-repeat never flickers the pause, flips the sound or confirms a leave */
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') G.mode = 'pause'; else if (G.mode === 'pause') resumePlay(); else if (G.mode === 'over') overToTitle(); e.preventDefault(); return; }
   if (e.code === 'KeyM') { SET.sound = !SET.sound; applySettings(); return; }
   if (e.repeat || keySide[e.code]) { if (keySide[e.code]) e.preventDefault(); return; }
   let side = null;
@@ -1038,16 +1047,29 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); cv.focus();
   if (e.pointerType !== 'mouse') touchSeen = true;
   const x = e.clientX * DPR, y = e.clientY * DPR;
-  if (G.mode === 'play' && x > W - 64 * DPR && y < 64 * DPR) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }
-  if ((G.mode === 'title' || (G.mode === 'pause' && G.music)) && x < 210 * DPR && y > H - 64 * DPR) { audioOn(); if (G.mode === 'title') musPick(); else musToTitle(); return; }
-  if ((G.mode === 'title' || G.mode === 'pause') && x > W - 190 * DPR && y > H - 64 * DPR) { stOpen(); return; }
+  if (G.mode === 'play') { const p = pauseRect(); if (Math.hypot(x - p.cx, y - p.cy) <= p.w / 2) {   /* the seal's tap area is its round 48 css px, not a square */
+    if (G.music) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }   /* Music Play: no draws to protect, so it pauses at once */
+    PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
+  } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
+  MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
+  if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; }
+    if (G.mode === 'title' && G.titleBox) { const tb = G.titleBox; if (x >= tb[0] && x <= tb[2] && y >= tb[1] && y <= tb[3]) { ptrSide[e.pointerId] = 'menu'; G.titleNudge = performance.now(); return; } } }   /* a tap on the instructions reads them: it does not start a run (the link's underline answers, so the tap is not lost) */   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
+  if (G.mode === 'pause' && MENU.rects.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of MENU.rects) { if (r.id === 'sound' && r.y < H * 0.2) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); } if (x >= x0 - 12 * DPR && x <= x1 + 12 * DPR && y >= y0 && y <= y1) { ptrSide[e.pointerId] = 'menu'; return; } }   /* a near miss between the pause plates does nothing; the open painting around them still resumes */
   const side = x < playerScreenX() ? 'L' : 'R';
   ptrSide[e.pointerId] = sidePress(side);
   if (G.mode === 'play') TOUCHES.push({ x, y, t: T.real, side });
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
 });
+cv.addEventListener('pointermove', e => { MENU.mp = e.pointerType === 'mouse' ? [e.clientX * DPR, e.clientY * DPR] : null; });   /* hover is for a mouse only: a finger or a pen never changes what a tap does */
+cv.addEventListener('pointerleave', () => { MENU.mp = null; });
+const PSEAL = {};   // pointerId -> a press that began on the pause seal
+const SEALRUN = { t: -1e9, seal: false };   /* the last fighting press off the seal: a seal tap within 300 ms of it is part of the run (a thumb fighting near the corner), so it draws; a second seal tap, or one after a breath, pauses */
 function ptrUp(e) {
+  const ps = PSEAL[e.pointerId]; delete PSEAL[e.pointerId];
   const s = ptrSide[e.pointerId]; if (!s) return; delete ptrSide[e.pointerId];
+  if (ps && !ps.run && e.type === 'pointerup' && G.mode === 'play' && now() - ps.t < 240) { const p = pauseRect(); if (Math.hypot(e.clientX * DPR - p.cx, e.clientY * DPR - p.cy) <= p.w / 2 + 8 * DPR) {
+    if ((s === 'L' || s === 'R') && held[s]) { held[s].dead = true; sideRelease(s); }
+    if (!P.act) P.face = ps.face; G.mode = 'pause'; return; } }
   if (s === 'L' || s === 'R') { if (e.type === 'pointercancel' && held[s]) held[s].dead = true; sideRelease(s); }
 }
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
@@ -1092,7 +1114,7 @@ function isTell(e) {
   if (e.st === 'leap') return e.vy < 120 && Math.abs(e.x - P.x) < 110;
   return false;
 }
-function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <= 0 && !(P.act && P.act.inv); }
+function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <= 0 && !(P.act && P.act.inv) && resumeK() >= 1; }
 
 function enemyPose(e) {
   const p = clonePose(POSES.idle), d = e.d;
@@ -1149,6 +1171,9 @@ function enemyPose(e) {
     p.ch[0] += b2 * 1.2; p.hd[0] += b2 * 1.6; p.ch[1] += b * 0.9; p.hd[1] += b * 1.1;
     p.hF[1] += b * 1.4; p.eF[1] += b; p.sw += b2 * 0.07;
   }
+  if (G.music && !e.dead) musLife(e, p, st);
+  if (e.mwK > 0 && !e.dead) musThreatPose(e, p);
+  if (e.mw && e.mw.k === 'flee' && !e.dead && musNow() >= e.mw.tt) musFleePose(e, p);
   return p;
 }
 function enemyStyle(e) {
@@ -1186,6 +1211,7 @@ function updateEnemy(e, dt) {
   if (e.fm && formAI(e, dt, ms)) return;
   const wantFace = sgn(dx);
   if (e.type === 'ronin') roninTick(e, ms);
+  if (G.music && e.mw && e.mw.k === 'flee' && musFleeTick(e, dt)) return;
   switch (e.st) {
     case 'enter': {   // the Ronin walks out of the fog, then presents his blade
       e.face = wantFace; e.x += wantFace * e.spd * 0.55 * dt; e.walk += dt * e.spd * 0.06;
@@ -1208,7 +1234,8 @@ function updateEnemy(e, dt) {
       if (e.musWant) { want = e.musWant; if (dist < want - 14 && dist < 300) { e.st = 'back'; e.x -= wantFace * 110 * dt; e.walk += dt * 8; break; } }   // Music Play: the director keeps them in a queue for their beats, out of the step's path
       if (e.type === 'archer' && dist < 165 * Math.pow(R, 0.8)) { e.st = 'back'; e.x -= wantFace * e.spd * 0.9 * dt; e.walk += dt * 9; break; }
       let adv = dist > want + 6, held = false;
-      if (adv) { const a = e.ahead; if (a && !a.dead && (a.x - e.x) * wantFace > 0 && Math.abs(a.x - e.x) < (e.gap || (e.gap = rnd(11, 19)))) { adv = false; held = true; } }   // close order: nobody walks through the man in front
+      if (adv && G.music && e.musJ >= 0 && e.st === 'wait') { e.rk = (e.rk || 0) + ms; if (e.rk < musGt(e).rd) adv = false; } else if (G.music) e.rk = 0;   /* Music Play: the waiting crowd does not all set off on the same frame */
+      if (adv) { const a = e.ahead; if (a && !a.dead && (a.x - e.x) * wantFace > 0 && Math.abs(a.x - e.x) < (a.mw && a.mw.k === 'flee' && G.music ? 56 : e.gap || (e.gap = rnd(11, 19)))) { adv = false; held = true; } }   /* Music Play: the men behind a man who breaks pull up and let him run */   // close order: nobody walks through the man in front
       if (adv) {
         const run = 1 + (R - 1) * clamp((dist - 170) / 260, 0, 1);   // across a wide field they come at a run, and slow to a fighting advance near him
         const mw = G.music && MUS.bph !== undefined; e.st = 'walk'; e.x += wantFace * e.spd * run * dt * (mw ? MUS.pulse : 1); const w0 = e.walk; e.walk = mw ? (MUS.bph * (e.spb = e.spd * run > 230 ? 2 : e.spd * run < 160 ? 1 : e.spb || 1) + (e.id & 1)) * Math.PI : e.walk + dt * e.spd * 0.11 * Math.sqrt(run);   /* Music Play: every footfall lands on a beat (two to the beat at a run) */
@@ -1485,7 +1512,7 @@ function drawDuelCues() {   // screen space: the opening over the samurai, and t
 }
 
 function kill(e, style, dir, o) {
-  e.dead = true; if (G.music) musKill(e);
+  e.dead = true; if (G.music) { musKill(e); musFlinch(e); }
   const sc = e.d.sc;
   const pr = buildFigure(e.pose || enemyPose(e), enemyStyle(e));
   if ((o.counter || (o.sen && erupts.length < 3)) && e.y < 12) { startErupt(e, pr, dir); erupts[erupts.length - 1].duel = !!o.counter; }
@@ -2307,7 +2334,9 @@ function mvMugen(dir) {
 /* =========================================================================
    FX
    ========================================================================= */
-function impact(x, y, ms, style) { G.impBand = false; if (SET.reduce) { G.impLine = null; hitstop((ms || 90) * 0.6); return; } G.impact = G.impMs = ms || 90; G.impStyle = KMAX() ? style || 'paper' : 'paper'; G.impDiag = KMAX() && G.impStyle === 'paper' && (G.impPI = (G.impPI || 0) + 1) % 2 === 0; /* the styles are MAX's alone: the calmer levels keep the original paper frame */ if (KMAX()) SFX.impK(G.impLine ? 'flick' : G.impStyle, x); G.impZ = KMAX() && !G.impLine ? clamp(0.9 * R, 1, 2.6) : 1; G.impN = (G.impN || 0) + 1; (G.impK = G.impK || {})[G.impLine ? 'line' : G.impStyle] = (G.impK[G.impLine ? 'line' : G.impStyle] || 0) + 1; G.impX = x; G.impY = y; G.impSeed = Math.random() * 100; hitstop((ms || 90) * 0.8); }
+const FLASHQ = [];   /* PHOTOSENSITIVITY GUARD: the full-screen flashes of the last second (struck frames, the time-stop's wash, white flashes). A struck frame is one flash (into the paper or negative frame and back); with two already in the last second it becomes a plain hitstop, so the screen never flashes more than about twice a second (WCAG 2.3.1 allows three) */
+function flashN() { const t = T.real; while (FLASHQ.length && t - FLASHQ[0] > 1000) FLASHQ.shift(); return FLASHQ.length; }
+function impact(x, y, ms, style) { G.impBand = false; if (SET.reduce || flashN() >= 2) { G.impLine = null; hitstop((ms || 90) * 0.6); return; } FLASHQ.push(T.real); G.impact = G.impMs = ms || 90; G.impStyle = KMAX() ? style || 'paper' : 'paper'; G.impDiag = KMAX() && G.impStyle === 'paper' && (G.impPI = (G.impPI || 0) + 1) % 2 === 0; /* the styles are MAX's alone: the calmer levels keep the original paper frame */ if (KMAX()) SFX.impK(G.impLine ? 'flick' : G.impStyle, x); G.impZ = KMAX() && !G.impLine ? clamp(0.9 * R, 1, 2.6) : 1; G.impN = (G.impN || 0) + 1; (G.impK = G.impK || {})[G.impLine ? 'line' : G.impStyle] = (G.impK[G.impLine ? 'line' : G.impStyle] || 0) + 1; G.impX = x; G.impY = y; G.impSeed = Math.random() * 100; hitstop((ms || 90) * 0.8); }
 function shake(a, dx, dy) {   // a kick along the blow's direction, settled by a damped spring
   if (!SET.shake) return; if (SET.reduce) a *= 0.35; G.shake = Math.max(G.shake, a);
   const ang = dx === undefined ? (Math.random() < 0.5 ? 0 : Math.PI) + rnd(-0.5, 0.5) : Math.atan2(-(dy || 0) * 0.6, dx || 0.001), v = a * a * 950 * DPR;
@@ -3123,6 +3152,7 @@ let last = performance.now();
 function update(rdt) {
   cutsUpdate(rdt);
   if (MUS.on) musAudio();
+  fxSync();
   T.real += rdt; G.modeT += rdt; T.rdt = rdt;
   if (G.ts) {   // stopped time belongs to the step that stopped it: it can never outlive it
     const ts = G.ts; if (G.mode === 'play') ts.age += rdt;
@@ -3146,6 +3176,7 @@ function update(rdt) {
   G.flash = Math.max(0, G.flash - rdt / 260);
   G.red = Math.max(0, G.red - rdt / 500);
   G.invert = Math.max(0, G.invert - rdt); G.impact = Math.max(0, (G.impact || 0) - rdt); if (G.impact <= 0) G.impLine = null;
+  { const ts = !!G.ts, fl = (G.flash || 0) > 0.25; if ((ts && !G.flTs) || (fl && !G.flFl)) FLASHQ.push(T.real); G.flTs = ts; G.flFl = fl; }   /* the time-stop's wash and a strong white flash count toward the guard too */
   if (!G.superFreeze) G.dim = Math.max(0, G.dim - rdt / 300);
   if (P.dead && G.deathT && G.mode !== 'title') {   // follow his kasa down into the water, then pull back over the field
     const hd = G.deathHead, t = T.real - G.deathT, follow = hd && hd.life > 0 && t < 1900;
@@ -3346,11 +3377,12 @@ function simWorld(dt, gms, rdt) {
     }
     for (const arr of [L0, R0]) { arr.sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)); for (let k = 1; k < arr.length; k++) arr[k].ahead = arr[k - 1]; }
   }
+  const gkR = resumeK();
   for (const e of enemies) {
-    updateEnemy(e, dt);
+    updateEnemy(e, dt * gkR);
     const tgt = enemyPose(e);
     if (!e.cur) e.cur = clonePose(tgt);
-    const rate = e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;
+    const rate = e.mwK > 0 ? (e.mwK > 0.72 ? 40 : 26) : e.mw && e.mw.k === 'flee' ? 30 : e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;
     if (!e.frozen) lerpPoseInto(e.cur, tgt, 1 - Math.exp(-rate * dt));
     e.pose = e.cur;
   }
@@ -3363,7 +3395,7 @@ function simWorld(dt, gms, rdt) {
     if (Math.abs(d) < minD && Math.abs(a.y - b.y) < 40) { const push = (minD - Math.abs(d)) / 2 * sgn(d || 1); a.x -= push * 0.5; b.x += push * 0.5; }
   }
   // arrows
-  if (!G.superFreeze) for (const r of arrows) {
+  if (!G.superFreeze && gkR >= 1) for (const r of arrows) {
     const rx0 = r.x; r.x += r.vx * dt; r.life -= dt;
     if (r.g) { r.y += r.vy * dt; r.vy -= r.g * dt; if (r.y < 0) { r.dead = true; decals.push({ x: r.x, w: 3, a: 0.5, mud: 1 }); continue; } }   // a shaft from the high ground falls in an arc
     { const ls = G.lastStep; if (ls && !ls.used && !r.dead && T.real - ls.t < 480 && (rx0 - ls.x) * (r.x - ls.x) < 0 && Math.abs(P.x - ls.x) > 34) { ls.used = 1; ghost(ls.x, 0, ls.dir, 400, 'stance'); r.dead = true; for (let i = 0; i < 5; i++) parts.push({ x: ls.x, y: r.y, vx: rnd(-90, 90), vy: rnd(-20, 120), r: 1, life: 0.25, c: '#fffaf0', spark: 1 }); } }   // the arrow is spent on the afterimage (one per step - a volley still needs cutting)
@@ -3582,7 +3614,7 @@ function drawBG() {
   const sheen = Math.min(H - GY, 120 * S);
   const gg = ctx.createLinearGradient(0, GY, 0, GY + sheen * 1.6);
   gg.addColorStop(0, PL.sheen[0]); gg.addColorStop(0.35, PL.sheen[1]); gg.addColorStop(1, PL.sheen[2]);
-  ctx.fillStyle = gg; ctx.fillRect(0, GY, W, H - GY);
+  ctx.fillStyle = gg; ctx.fillRect(0, GY, W, H - GY + (cam.ly || 0));
   // moon reflection, broken by ripples
   const mx2 = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, mr2 = MS ? Math.min(MS.mr, Math.min(W, H) * 0.14) : Math.min(W, H) * 0.09;
   ctx.fillStyle = G.boss ? 'rgba(158,15,24,.3)' : PL.moon.replace(/[\d.]+\)$/, '0.2)');
@@ -3599,10 +3631,10 @@ function drawBG() {
 }
 function worldTransform() {
   const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), ky = k * (1 + (cam.ys || 0)), piv = 40 + cam.y, pan = (cam.py || 0) * k, cx = cam.x + (cam.wx || 0) + (cam.hx || 0), rl = cam.roll + (cam.hr || 0);   // ky: a low angle stretches the figures upward; h*: the duel's hand-held drift
-  if (Math.abs(rl) > 0.0005) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(W / 2, GY); ctx.rotate(rl); ctx.translate(-W / 2, -GY); ctx.transform(k, 0, 0, -ky, W / 2 - cx * k + cam.sx, (GY - piv * S) + piv * k + cam.sy + pan); }
-  else ctx.setTransform(k, 0, 0, -ky, W / 2 - cx * k + cam.sx, (GY - piv * S) + piv * k + cam.sy + pan);
+  if (Math.abs(rl) > 0.0005) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.translate(W / 2, GY); ctx.rotate(rl); ctx.translate(-W / 2, -GY); ctx.transform(k, 0, 0, -ky, W / 2 - cx * k + cam.sx, (GY - piv * S) + piv * k + cam.sy + pan - (cam.ly || 0)); }
+  else ctx.setTransform(k, 0, 0, -ky, W / 2 - cx * k + cam.sx, (GY - piv * S) + piv * k + cam.sy + pan - (cam.ly || 0));
 }
-function screenOf(x, y) { const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), piv = 40 + cam.y; return [W / 2 + (x - cam.x - (cam.wx || 0) - (cam.hx || 0)) * k + cam.sx, (GY - piv * S) + piv * k - y * k * (1 + (cam.ys || 0)) + cam.sy + (cam.py || 0) * k]; }
+function screenOf(x, y) { const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), piv = 40 + cam.y; return [W / 2 + (x - cam.x - (cam.wx || 0) - (cam.hx || 0)) * k + cam.sx, (GY - piv * S) + piv * k - y * k * (1 + (cam.ys || 0)) + cam.sy + (cam.py || 0) * k - (cam.ly || 0)]; }
 
 function drawInputFeedback() {
   // ink-drop ripple where a finger lands
@@ -3693,6 +3725,8 @@ function drawImpact() {
 function draw() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  pauseLiftStep(); menuMotionStep();
+  if (cam.ly > 0.5) { ctx.fillStyle = '#16120f'; ctx.fillRect(0, H - cam.ly - 2, W, cam.ly + 2); ctx.translate(0, -cam.ly); }   /* upright pause: the whole painting rises so the samurai stands clear above the menu */
   if (cam.py > 0.5) { ctx.fillStyle = pal().sky[0]; ctx.fillRect(0, 0, W, H); ctx.translate(0, cam.py * S * cam.z); }   // pan the backdrop with the world
   if (Math.abs(cam.roll) > 0.002) { ctx.fillStyle = '#0b0909'; ctx.fillRect(0, 0, W, H); const sc2 = 1 + Math.abs(cam.roll) * 1.6; ctx.translate(W / 2, GY); ctx.rotate(cam.roll); ctx.scale(sc2, sc2); ctx.translate(-W / 2, -GY); }
   drawBG();
@@ -3744,7 +3778,7 @@ function draw() {
 
   // reflections in the wet ground
   if (Q.lvl < 2) {
-    const rs = Q.lvl || LOD ? 0.5 : 1, bandY = Math.floor(GY - 4 * DPR), bandH = Math.max(1, Math.ceil(H - bandY));
+    const rs = Q.lvl || LOD ? 0.5 : 1, bandY = Math.floor(GY - 4 * DPR - (cam.ly || 0)), bandH = Math.max(1, Math.ceil(H - bandY));
     const cw = Math.ceil(W * rs), chh = Math.ceil(bandH * rs);
     if (!RC.c || RC.c.width !== cw || RC.c.height !== chh) { RC.c = document.createElement('canvas'); RC.c.width = cw; RC.c.height = chh; RC.x = RC.c.getContext('2d'); }
     const main = ctx, tf = ctx.getTransform();
@@ -3914,12 +3948,14 @@ function draw() {
       ctx.fillStyle = 'rgba(11,9,9,.82)'; ctx.fillRect(-fs * 1.25, -fs * 0.72, fs * 2.5, fs * 1.6);
       ctx.fillStyle = COL.red; ctx.font = `900 ${Math.round(fs)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(NM[0], 0, -fs * 0.08);
       ctx.fillStyle = '#efe6d2'; ctx.font = `700 ${Math.round(fs * 0.2)}px ${FONT}`; ctx.fillText(NM[1], 0, fs * 0.6); ctx.restore(); ctx.globalAlpha = 1; } }
-  if (G.mode === 'play' || G.mode === 'pause') { drawCuts(); drawTexts(true); }
+  if (G.mode === 'play') { drawCuts(); drawTexts(true); }
   if (G.mode === 'play') { drawInputFeedback(); drawCaption(); }
   if (G.mode === 'play' || G.mode === 'pause') { HUDA = G.mode === 'play' ? 1 - 0.75 * clamp(G.focus || 0, 0, 1) : 1; ctx.globalAlpha = HUDA; drawHUD(); HUDA = 1; ctx.globalAlpha = 1; }
   if (G.mode === 'title') drawTitle();
   if (G.mode === 'over') drawOver();
   if (G.mode === 'pause') drawPause();
+  else if (G.mode === 'play' && MENU.resT && !SET.reduce && performance.now() - MENU.resT < 160) drawPause(1 - (performance.now() - MENU.resT) / 160);   /* resume: the ink wash lifts off in 160 ms (play is already live) */
+  menuSpeak(); menuCursor();
 }
 function drawErupt(er, figC) {
   const k = clamp(er.t / ERUPT_MS, 0, 1), tremble = Math.sin(er.t * 0.09) * 0.9 * k;
@@ -3958,9 +3994,9 @@ function drawEnemy(e, figC) {
     ctx.fillStyle = 'rgba(240,232,214,.85)'; ctx.beginPath(); ctx.arc(bx - e.face * fw * 0.5, top - fh * 0.5, 3.2 * sc, 0, TAU); ctx.fill();
   }
   if ((e.fm || e.ward) && !figC && e.st !== 'down' && e.st !== 'air') formMark(e);
-  const tell = e.st === 'windup';
+  const tell = e.st === 'windup' || (e.mwK > 0 && !e.frozen);   /* Music Play: the threat wears the battle's tell */
   if (tell && !figC) {
-    const k = clamp(e.t / e.wind, 0, 1), q = k * k, sc = e.d.sc;
+    const k = e.st === 'windup' ? clamp(e.t / e.wind, 0, 1) : Math.min(1, 0.35 + e.mwK), q = k * k, sc = e.d.sc;
     // ki flare: a red ink bloom behind the attacker that swells as the windup builds
     const cx = e.x - e.face * 4 * sc, cy = e.y + 46 * sc, rr = (18 + 26 * q) * sc;
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
@@ -3969,7 +4005,7 @@ function drawEnemy(e, figC) {
     // brush flames licking upward
     ctx.strokeStyle = `rgba(158,15,24,${0.25 + 0.45 * q})`; ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) {
-      const ph = T.real / 140 + i * 1.7 + e.id, bx = cx + (i - 1.5) * 7 * sc, hh = (14 + 18 * q) * sc * (0.7 + 0.3 * Math.sin(ph));
+      const ph = (SET.reduce && G.music ? 0 : T.real / 140) + i * 1.7 + e.id, bx = cx + (i - 1.5) * 7 * sc, hh = (14 + 18 * q) * sc * (0.7 + 0.3 * Math.sin(ph));
       ctx.lineWidth = (2.6 - i * 0.3) * sc; ctx.beginPath(); ctx.moveTo(bx, cy + 6 * sc); ctx.quadraticCurveTo(bx + Math.sin(ph) * 5, cy + hh * 0.6, bx + Math.sin(ph * 1.3) * 7, cy + hh + 10 * sc); ctx.stroke();
     }
     // weapon edge goes red
@@ -3981,6 +4017,7 @@ function drawEnemy(e, figC) {
   const fogA = e.st === 'enter' ? clamp(e.t / 1800, 0.15, 1) : 1;
   if (e.st === 'present' && !figC && e.t > 450 && e.t < 900) { const m2 = toWorld(e.pose.hip[0] + 7, e.pose.hip[1] + 3, e.x, e.y, e.face, e.d.sc, 0); star(m2[0], m2[1], 4 + 4 * Math.sin((e.t - 450) / 450 * Math.PI), '#fffaf0'); }
   drawPrims(prims, e.x, e.y + yOff, e.face, e.d.sc, rot, col, fogA);
+  if (e.mwK > 0 && !figC && !e.frozen && e.flash <= 0) drawPrims(prims, e.x, e.y + yOff, e.face, e.d.sc, rot, '#b0141d', 0.62 * Math.min(1, e.mwK / 0.3));   /* he turns red */
   if (spun) ctx.restore();
 
   // the glint: the counter window
@@ -4264,7 +4301,7 @@ function kanjiNum(n) { if (n <= 10) return n === 10 ? '十' : KNUM[n]; const t =
 function kakejiku(t) {   // a hanging scroll drops in with the wave in kanji, then rolls back up
   const duel = G.wave % 5 === 0, glyphs = duel ? ['決', '闘'] : [...kanjiNum(G.wave), '陣'];
   const sw = 64 * FS, gh = 50 * FS, sh = gh * glyphs.length + 70 * FS;
-  const x = H > W ? W / 2 : W * 0.78, top = 54 * FS;
+  const x = H > W ? W / 2 : W * 0.78, top = 54 * FS + SAFE.t * DPR;
   const down = easeOut(clamp(t / 320, 0, 1)), up = easeOut(clamp((t - 1150) / 320, 0, 1)), k = down * (1 - up);
   if (k <= 0.03 || t > 1460) return;
   const vis = sh * k;
@@ -4280,13 +4317,30 @@ function kakejiku(t) {   // a hanging scroll drops in with the wave in kanji, th
   const sub = duel ? 'THE HOLLOW RONIN APPROACHES' : 'WAVE ' + G.wave + ' · ' + PAL[(G.palIdx || 0) % PAL.length].name + (G.waveCount >= 20 ? ' · ' + G.waveCount + ' MEN' : '');
   txtO(sub, x, top + sh + 22 * FS, 11, duel ? '#ff8a7a' : COL.bone, 'center', clamp(down * 2 - 1, 0, 1) * (1 - up));
 }
+/* the pause control in play: an ink seal with two bone bars, drawn where it is tapped; its tap area is the seal plus a margin (48 css px), not an unmarked corner */
+function pauseRect() { const d = DPR, r = 19 * d, cx = W - 14 * d - r - SAFE.r * d, cy = 12 * d + r + SAFE.t * d; return { cx, cy, r, x: cx - 24 * d, y: cy - 24 * d, w: 48 * d, h: 48 * d }; }
+const SEALHINT = { done: (() => { try { return !!localStorage.getItem('iai_paused_v1'); } catch (e) { return false; } })() };
+function sealHint(p) {   /* wave 1, first seconds: a small ink tag under the seal says what it does, until the player has paused once */
+  if (SEALHINT.done || G.mode !== 'play' || G.wave !== 1 || G.music) return;
+  const t = G.modeT / 1000, a = SET.reduce ? (t > 0.6 && t < 4 ? 1 : 0) : clamp((t - 0.6) / 0.2, 0, 1) * clamp((4 - t) / 0.25, 0, 1); if (a <= 0) return;
+  const d = DPR, lab = touchUI() ? 'tap to pause' : 'Esc · pause'; ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`;
+  const tw = ctx.measureText(lab).width, x1 = W - 10 * d - SAFE.r * d, y = Math.max(p.cy + p.r + 22 * d, 28 * d + 44 * FS + SAFE.t * d);   /* under the seal and clear of the BEST line */ ctx.fillStyle = 'rgba(16,13,12,.8)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x1 - tw - 16 * d, y - 11 * d, tw + 16 * d, 22 * d, 5 * d); else ctx.rect(x1 - tw - 16 * d, y - 11 * d, tw + 16 * d, 22 * d); ctx.fill();
+  ctx.fillStyle = COL.bone; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(lab, x1 - 8 * d, y + d); ctx.restore(); ctx.globalAlpha = HUDA;
+}
+function pauseBtn() {
+  const p = pauseRect(), d = DPR, a = Math.max(0.6, HUDA);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(16,13,12,.72)'; ctx.beginPath(); ctx.arc(p.cx, p.cy, p.r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(217,180,92,.7)'; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.arc(p.cx, p.cy, p.r - 2 * d, 0, TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(239,230,210,.92)'; if (G.mode === 'pause') { ctx.beginPath(); ctx.moveTo(p.cx - 4.5 * d, p.cy - 8 * d); ctx.lineTo(p.cx + 7.5 * d, p.cy); ctx.lineTo(p.cx - 4.5 * d, p.cy + 8 * d); ctx.closePath(); ctx.fill(); } else { ctx.fillRect(p.cx - 6 * d, p.cy - 7.5 * d, 4.5 * d, 15 * d); ctx.fillRect(p.cx + 1.5 * d, p.cy - 7.5 * d, 4.5 * d, 15 * d); }   /* paused, the seal shows ▶: a tap there resumes */
+  ctx.restore(); ctx.globalAlpha = HUDA; sealHint(p);
+}
 function hudInk(a) { return pal().rim ? `rgba(232,234,242,${a})` : `rgba(11,9,9,${a})`; }
 function drawHUD() {
   if (G.music) { drawMusHUD(); return; }
-  const pad = 16 * DPR;
+  const pad = 16 * DPR, padT = pad + SAFE.t * DPR, padL = pad + SAFE.l * DPR, padR = pad + SAFE.r * DPR, padB = pad + SAFE.b * DPR;   /* each edge keeps 16 px inside the safe area (notch, home indicator) */
   // HP: brushed blood blots; lost ones are dry ink rings
   for (let i = 0; i < P.maxHp; i++) {
-    const x = pad + i * 22 * FS + 9 * FS, y = pad + 10 * FS, r = 7.5 * FS;
+    const x = padL + i * 22 * FS + 9 * FS, y = padT + 10 * FS, r = 7.5 * FS;
     if (i < P.hp) {
       ctx.fillStyle = COL.blood;
       for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(x + (hash(i * 3 + j) - 0.5) * 3 * FS, y + (hash(i * 7 + j) - 0.5) * 3 * FS, r * (0.7 + hash(i + j * 9) * 0.3), r * (0.6 + hash(i * 2 + j) * 0.3), hash(i + j) * 3, 0, TAU); ctx.fill(); }
@@ -4294,20 +4348,18 @@ function drawHUD() {
     } else { ctx.strokeStyle = 'rgba(11,9,9,.35)'; ctx.lineWidth = 1.6 * FS; ctx.beginPath(); ctx.arc(x, y, r * 0.75, 0.4, TAU - 0.2); ctx.stroke(); }
   }
   // score on a brushed ink plate
-  const sx = W - pad - 46 * DPR, scoreS = String(G.score);
+  const sx = W - padR - 58 * DPR, scoreS = String(G.score);   /* clear of the pause seal */
   ctx.font = `800 ${Math.round(20 * FS)}px ${FONT}`; const sw2 = ctx.measureText(scoreS).width;
-  inkSwash(sx - sw2 - 14 * FS, pad - 2 * FS, sw2 + 24 * FS, 26 * FS, 'rgba(11,9,9,.82)');
-  txt(scoreS, sx, pad + 11 * FS, 20, COL.bone, 'right', 800);
-  txt('BEST ' + Math.max(G.best, G.score), sx, pad + 36 * FS, 10, hudInk(.55), 'right', 600);
-  // pause button
-  ctx.fillStyle = 'rgba(11,9,9,.55)';
-  ctx.fillRect(W - pad - 22 * DPR, pad, 6 * DPR, 18 * DPR); ctx.fillRect(W - pad - 12 * DPR, pad, 6 * DPR, 18 * DPR);
+  inkSwash(sx - sw2 - 14 * FS, padT - 2 * FS, sw2 + 24 * FS, 26 * FS, 'rgba(11,9,9,.82)');
+  txt(scoreS, sx, padT + 11 * FS, 20, COL.bone, 'right', 800);
+  txt('BEST ' + Math.max(G.best, G.score), sx, padT + 36 * FS, 10, hudInk(.55), 'right', 600);
+  pauseBtn();
   // wave
-  txt('WAVE ' + G.wave + (G.kills >= 10 ? '  ·  ' + G.kills.toLocaleString('en-US') + ' 斬' : ''), W / 2, pad + 6 * FS, 11, hudInk(.6), 'center', 600);
+  txt('WAVE ' + G.wave + (G.kills >= 10 ? '  ·  ' + G.kills.toLocaleString('en-US') + ' 斬' : ''), W / 2, padT + 6 * FS, 11, hudInk(.6), 'center', 600);
   // combo: count + 連, rank as a red hanko seal that thumps in
   if (G.combo >= 2) {
     const r = rankOf(G.combo), fl = clamp(1 - (T.real - (G.comboFlare || -1e9)) / 450, 0, 1), pulse = 1 + 0.25 * clamp((G.comboT - 2450) / 150, 0, 1) + 0.6 * fl * fl;
-    const cy = pad + 34 * FS;
+    const cy = padT + 34 * FS;
     txt(G.combo + '', W / 2 - 8 * FS, cy, 26 * pulse, fl > 0.05 ? COL.red : hudInk(1), 'right', 800);
     txt('連', W / 2 - 4 * FS, cy + 2 * FS, 15, hudInk(.7), 'left', 800);
     ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(W / 2 - 34 * FS, cy + 17 * FS, 68 * FS * clamp(G.comboT / 2600, 0, 1), 2 * FS);
@@ -4318,7 +4370,7 @@ function drawHUD() {
     }
   } else G.rankShown = '';
   // callout: brush reveal sweeping left to right
-  if (G.callout && G.callout.t < 950) {
+  if (G.callout && G.callout.t < 950 && G.mode !== 'pause') {
     const hk = HUDA; HUDA = 1; ctx.globalAlpha = 1;
     const ct = G.callout.t, a = ct < 750 ? 1 : 1 - (ct - 750) / 200, rev = easeOut(clamp(ct / 140, 0, 1));
     const y = GY + Math.min((H - GY) * 0.3, 70 * FS);
@@ -4331,7 +4383,7 @@ function drawHUD() {
     HUDA = hk; ctx.globalAlpha = hk;
   }
   // Mugen meter: a brush stroke that fills with blood-ink
-  const mw = Math.min(W * 0.5, 300 * FS), mx = W / 2 - mw / 2, my = H - pad - 12 * FS, full = G.meter >= 100;
+  const mw = Math.min(W * 0.5, 300 * FS), mx = W / 2 - mw / 2, my = H - padB - 12 * FS, full = G.meter >= 100;
   brushBar(mx, my, mw, 7 * FS, 1, 'rgba(239,230,210,.13)');
   brushBar(mx, my, mw, 7 * FS, G.meter / 100, full ? (Math.floor(T.real / 120) % 2 ? COL.red : '#ff4a3a') : COL.gold);
   txt(full ? '無限 — HOLD LONG' : '無限', W / 2, my - 12 * FS, full ? 12 : 10, full ? '#ff6a5a' : 'rgba(239,230,210,.55)', 'center', 800);
@@ -4346,13 +4398,13 @@ function drawHUD() {
   }
   // boss bar
   if (G.boss && !G.boss.dead) {
-    const bw = Math.min(W * 0.6, 420 * FS), bx = W / 2 - bw / 2, by = pad + (G.combo >= 2 ? 78 : 24) * FS;
+    const bw = Math.min(W * 0.6, 420 * FS), bx = W / 2 - bw / 2, by = padT + (G.combo >= 2 ? 78 : 24) * FS;
     txt(ET.ronin.name.toUpperCase(), W / 2, by, 11, hudInk(1), 'center', 700);
     ctx.fillStyle = 'rgba(11,9,9,.25)'; ctx.fillRect(bx, by + 10 * FS, bw, 5 * FS);
     ctx.fillStyle = COL.red; ctx.fillRect(bx, by + 10 * FS, bw * clamp(G.boss.hp / G.boss.maxHp, 0, 1), 5 * FS);
   }
   // wave banners
-  if (G.phase === 'intro') kakejiku(1500 - G.phaseT); else if (G.joinT && T.real - G.joinT < 1500 && G.phase === 'fight') kakejiku(T.real - G.joinT); else if (G.phase === 'clear') {
+  if (G.mode === 'pause') {} else if (G.phase === 'intro') kakejiku(1500 - G.phaseT); else if (G.joinT && T.real - G.joinT < 1500 && G.phase === 'fight') kakejiku(T.real - G.joinT); else if (G.phase === 'clear') {
     const a = clamp(G.phaseT / 400, 0, 1);
     txt('斬', W / 2, GY * 0.4, 54, COL.blood, 'center', 800, a * 0.85);
     txt('WAVE CLEARED  +' + (500 * G.wave), W / 2, GY * 0.4 + 40 * FS, 13, COL.ink, 'center', 700, a);
@@ -4389,7 +4441,7 @@ const SPLASH = [];
 function drawRain(alpha) {
   ctx.strokeStyle = `rgba(40,34,30,${0.32 * alpha})`; ctx.lineWidth = Math.max(1, DPR * 0.8); ctx.beginPath();
   for (const r of RAIN) {
-    r.y += r.v * 0.022; r.x -= r.v * 0.0035;
+    if (!SET.reduce) { r.y += r.v * 0.022; r.x -= r.v * 0.0035; }   /* reduced motion: the rain hangs still, a brushed texture */
     if (r.y > 1) { if (Math.random() < 0.5) SPLASH.push({ x: r.x * W, y: GY + Math.random() * (H - GY) * 0.35, t: 0 }); r.y = -r.l; r.x = Math.random() * 1.1; }
     const x = r.x * W, y = r.y * GY, l = r.l * GY;
     ctx.moveTo(x, y); ctx.lineTo(x - l * 0.16, y + l);
@@ -4400,139 +4452,458 @@ function drawRain(alpha) {
   ctx.globalAlpha = 1;
   for (let i = SPLASH.length - 1; i >= 0; i--) if (SPLASH[i].t >= 1) SPLASH.splice(i, 1);
 }
+/* KAKEJIKU — a hanging scroll in the painting (the title's instructions, the game-over tally): washi paper in a red silk mount with gold lines,
+   a cord to a nail, a lacquered top rod and a weighted bottom rod that unrolls downward. kakeOpen() leaves a clip on the paper for the words; kakeClose() ends it. */
+const LACQ = '#9e0f18';   /* red lacquer for words on paper (not COL.blood, which turns to ink when blood is off) */
+function kakeOpen(qx, py, qw, ph2, mt, un, hk) {
+  const d = DPR, cx = qx + qw / 2, ph = ph2 - 2 * mt;
+  if (hk > 0) { ctx.save(); ctx.globalAlpha = un;   /* the cord, up to a nail in the sky */
+    ctx.strokeStyle = 'rgba(42,29,20,.7)'; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.moveTo(qx + qw * 0.2, py - 2 * d); ctx.lineTo(cx, py - 2 * d - hk); ctx.lineTo(qx + qw * 0.8, py - 2 * d); ctx.stroke();
+    ctx.fillStyle = '#2a1d14'; ctx.beginPath(); ctx.arc(cx, py - 2 * d - hk, 2.2 * d, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.save(); ctx.beginPath(); ctx.rect(qx - 12 * d, py - 4, qw + 24 * d, (ph2 + 8) * un); ctx.clip();
+  ctx.fillStyle = 'rgba(40,28,20,.16)'; ctx.fillRect(qx + 4 * d, py + 5 * d, qw, ph2);   /* its shadow on the sky */
+  ctx.fillStyle = '#6a1f1a'; ctx.fillRect(qx, py, qw, ph2);   /* the silk mount */
+  ctx.fillStyle = 'rgba(217,180,92,.85)'; ctx.fillRect(qx, py + mt - 2 * d, qw, d); ctx.fillRect(qx, py + ph2 - mt + d, qw, d);
+  const pg = ctx.createLinearGradient(qx, 0, qx + qw, 0); pg.addColorStop(0, '#e6dbc3'); pg.addColorStop(0.12, '#f2e9d6'); pg.addColorStop(0.88, '#f2e9d6'); pg.addColorStop(1, '#e6dbc3');
+  ctx.fillStyle = pg; ctx.fillRect(qx + 5 * d, py + mt, qw - 10 * d, ph);
+  ctx.fillStyle = 'rgba(120,96,70,.07)'; for (let i = 0; i < 9; i++) { const fx = qx + 8 * d + hash(i * 3.7) * (qw - 16 * d); ctx.fillRect(fx, py + mt, 0.8 * d, ph); }   /* washi fibres */
+}
+function kakeClose(qx, py, qw, ph2, un) {
+  const d = DPR; ctx.restore();
+  const rod = (y, hv) => {   /* lacquered rods; the bottom one is weighted, with gold end caps */
+    ctx.fillStyle = '#2a1d14'; ctx.fillRect(qx - (hv ? 9 : 3) * d, y - (hv ? 3.5 : 2.5) * d, qw + (hv ? 18 : 6) * d, (hv ? 7 : 5) * d);
+    if (hv) { ctx.fillStyle = '#b08a3e'; ctx.fillRect(qx - 12 * d, y - 4 * d, 4 * d, 8 * d); ctx.fillRect(qx + qw + 8 * d, y - 4 * d, 4 * d, 8 * d); }
+  };
+  ctx.save(); ctx.globalAlpha = Math.min(1, un * 3); rod(py, false); rod(py + ph2 * un, true); ctx.restore(); ctx.globalAlpha = HUDA;
+}
+const TLINK = '◆\u00a0Moves\u00a0&\u00a0Settings';   /* the scroll's footer names the panel; the phrase is a link that opens the Moves list */
+function titleLink(pre, cx, yy, fs0, un, ML) {   /* the footer's last words in red lacquer, underlined: a tap there opens 技 Moves (Back goes to Settings, then the title) */
+  const d = DPR, fs = Math.max(fs0, labSz(1, 12.5)); ctx.font = `600 ${Math.round(fs0 * FS)}px ${FONT}`; const pw = ctx.measureText(pre).width; ctx.font = `800 ${Math.round(fs * FS)}px ${FONT}`; const lw = ctx.measureText(TLINK).width;   /* the link keeps the 12.5 css px floor of anything you can press */
+  const lg = 6 * d, x0 = cx - (pw + lg + lw) / 2, lx = x0 + pw + lg, aw = Math.max(lw + 16 * d, 48 * d), ax = lx + lw / 2 - aw / 2, ah = 48 * d, bot = Math.min(yy + ah / 2, ML.top - 6 * d), ay = bot - ah;   /* its tap area stays clear of the plates: it grows up into the scroll, never down onto BEGIN */
+  const m = MENU.mp, rg = MENU.kb && !ST.open && !MUS.open && menuSel() === 'moves', hv = rg || !!(m && !ST.open && !MUS.open && m[0] >= ax && m[0] <= ax + aw && m[1] >= ay && m[1] <= ay + ah) || performance.now() - (G.titleNudge || -1e9) < 450;
+  txt(pre, x0, yy, fs0, 'rgba(11,9,9,.7)', 'left', 600); txt(TLINK, lx, yy, fs, LACQ, 'left', 800);
+  ctx.fillStyle = LACQ; ctx.globalAlpha = hv ? 1 : 0.55; ctx.fillRect(lx, yy + fs * FS * 0.62, lw, (hv ? 2 : 1) * d); ctx.globalAlpha = HUDA;
+  if (rg) { const fp = fs * FS, rx = lx - 3 * d, ry = yy - fp * 0.72, rw = lw + 6 * d, rh = fp * 1.5 + 3 * d, rr = (x, y, w, h, o, lw2, c) => { ctx.strokeStyle = c; ctx.lineWidth = lw2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, 4 * d + o); else ctx.rect(x - o, y - o, w + 2 * o, h + 2 * o); ctx.stroke(); }; rr(rx, ry, rw, rh, 0, 2 * d, 'rgba(11,9,9,.9)'); rr(rx, ry, rw, rh, 2.5 * d, 3 * d, COL.gold); }   /* the keyboard's ring, as on the plates: an ink line, then gold */
+  if (un >= 1) { MENU.rects.push({ id: 'moves', x: ax, y: ay, w: aw, h: ah }); G.titleLinkBox = { id: 'moves', lab: TLINK, sub: '', kind: 'link', x: +(ax / d).toFixed(1), y: +(ay / d).toFixed(1), w: +(aw / d).toFixed(1), h: +(ah / d).toFixed(1), fontCss: +(fs * FS / d).toFixed(1), subCss: 0 }; }
+}
 function drawTitle() {
-  const cx = H > W ? W / 2 : Math.max(W * 0.3, Math.min(W - 20 * DPR, 470 * FS) / 2 + 24 * DPR), top = GY * 0.2, t = G.modeT / 1000;
+  G.titleBox = null; G.titleLinkBox = null;
+  const coarse = touchUI(), rows = titleRows(), ML = titleMenuLayout(coarse, rows.length);
+  const cx = ML.cx, top = GY * 0.2 + (H > W ? SAFE.t * DPR : 0), t = SET.reduce ? 9 : G.modeT / 1000;   /* reduced motion: no brush-in, no unrolling */
   drawRain(1);
   // 居合 brushed on stroke by stroke (left-to-right ink reveal), then the name stamps in red
   ctx.font = `800 ${Math.round(64 * FS)}px ${FONT}`; const kw = ctx.measureText('居合').width;
-  ctx.save(); ctx.beginPath(); ctx.rect(cx - kw / 2 - 10, top - 50 * FS, (kw + 20) * easeOut(clamp(t / 1.1, 0, 1)), 100 * FS); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(cx - kw / 2 - 10, top - 50 * FS, (kw + 20) * easeOut(clamp(t / 0.7, 0, 1)), 100 * FS); ctx.clip();
   txt('居合', cx, top, 64, COL.ink, 'center', 800); ctx.restore();
-  if (t > 1.0) { const k = clamp((t - 1.0) / 0.25, 0, 1); hanko(cx + kw / 2 + 22 * FS, top - 18 * FS, 17 * FS * (1.6 - 0.6 * easeOut(k)), TITLE, true); }
-  txt('DRAW · CUT · SHEATHE', cx, top + 54 * FS, 11, 'rgba(11,9,9,.65)', 'center', 700, clamp((t - 1.2) / 0.5, 0, 1));
-  const coarse = touchUI();
+  if (t > 0.65) { const k = clamp((t - 0.65) / 0.2, 0, 1); hanko(cx + kw / 2 + 22 * FS, top - 18 * FS, 17 * FS * (1.6 - 0.6 * easeOut(k)), TITLE, true); }
+  txt('DRAW · CUT · SHEATHE', cx, top + 54 * FS, labSz(11, 12.5), 'rgba(11,9,9,.7)', 'center', 700, clamp((t - 0.5) / 0.25, 0, 1));
   const ctrl = coarse ? 'Touch LEFT or RIGHT of the samurai' : '◀ A / ← / J      ▶ D / → / K      (Space = facing side)';
-  const rows = titleRows(), all = LESSONS.every(L => KNOWN.has(L.move));
-  const foot = all ? 'Every draw is listed under ◆ MOVES & SETTINGS' : 'More draws are taught in battle, as the waves call for them';
-  const pw = Math.min(W - 20 * DPR, 470 * FS), un = easeOut(clamp((t - 1.4) / 0.6, 0, 1));
-  if (un <= 0) { settingsBtn(); return; }
-  // the scroll hangs between the name and the samurai's hat (upright) or the ground (wide), and its type shrinks before anything is cut off
-  const y0 = top + 84 * FS, f0 = H > W ? 14 : 11; let y1 = H > W ? Math.min(GY - 20 * DPR, screenOf(P.x, 100)[1]) : GY - 12 * DPR;
-  let Ly = titleLayout(rows, ctrl, foot, pw, y1 - y0, f0);
-  if (H <= W && Ly.fs < f0 * 0.99) { y1 = GY + (H - GY) * 0.3; Ly = titleLayout(rows, ctrl, foot, pw, y1 - y0, f0); }   // a short wide screen: the scroll may hang over the water
+  const all = LESSONS.every(L => KNOWN.has(L.move));
+  const foot = all ? 'Every draw is listed in ' + TLINK : 'More draws come in battle · all in ' + TLINK;
+  const pw = ML.pw, un = easeOut(clamp((t - 0.45) / 0.25, 0, 1));
+  menuClear();
+  const ua = 1;   /* the plates brush in from the first frame (menuRevK); the scroll unrolls once the name is down */
+  // the scroll hangs between the name and the samurai's hat (upright), above the menu (a wide screen's left column) or over the ground (a short wide screen), and its type shrinks before anything is cut off
+  const y0 = top + 84 * FS, f0 = labSz(H > W ? 14 : 11, 12.5); let y1 = ML.mode === 'col' ? ML.colTop : H > W ? Math.min(GY - 20 * DPR, screenOf(P.x, 100)[1]) : GY - 12 * DPR;
+  let Ly = titleLayout(rows, ctrl, foot, pw, y1 - y0 - 18 * FS, f0);
+  if (ML.mode === 'bar' && Ly.fs < f0 * 0.99) { y1 = Math.min(GY + (H - GY) * 0.3, ML.top - 10 * DPR); Ly = titleLayout(rows, ctrl, foot, pw, y1 - y0 - 18 * FS, f0); }   // a short wide screen: the scroll may hang over the water
   const ph = Ly.h, lh = Ly.lh;
-  const py = y0 + Math.max(0, (y1 - y0 - ph) * (H > W ? 0.5 : 0.62));
-  ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2 - 8, py - 4, pw + 16, (ph + 8) * un); ctx.clip();
-  ctx.fillStyle = 'rgba(20,16,14,.8)'; ctx.fillRect(cx - pw / 2, py, pw, ph);
-  ctx.strokeStyle = 'rgba(217,180,92,.45)'; ctx.lineWidth = DPR; ctx.strokeRect(cx - pw / 2 + 5 * DPR, py + 5 * DPR, pw - 10 * DPR, ph - 10 * DPR);
-  let yy = py + Ly.pad + lh * 0.5;
-  txt(ctrl, cx, yy, Ly.fs, COL.bone, 'center', 700); yy += lh * 1.5;
+  const py = y0 + Math.max(0, (y1 - y0 - ph - 18 * FS) * (ML.mode === 'col' ? 0.25 : H > W ? 0.5 : 0.62));
+  if (ML.mode === 'col') ML.place(py + ph + 18 * FS + 24 * DPR);   /* the menu hangs right under the scroll: one column of words, the duel alone on the right */
+  if (un <= 0) { drawTitleMenu(ML, ua); return; }
+  /* the scroll is a kakejiku hung in the painting: washi paper in a red-and-gold silk mount between two lacquered rods, on a cord;
+     ink for the words, red lacquer for the inputs. It unrolls downward from the top rod. */
+  const d = DPR, bw = Math.min(pw, Ly.blockW + 2 * Ly.pad + 28 * FS), mt = 9 * FS, sw = Math.max(bw, (() => { ctx.font = `700 ${Math.round(Ly.fs * FS)}px ${FONT}`; return ctx.measureText(ctrl).width + 2 * Ly.pad + 28 * FS; })());
+  const qw = Math.min(pw, sw), qx = cx - qw / 2, ph2 = ph + 2 * mt, hk = Math.min(22 * FS, Math.max(0, py - (top + 64 * FS)));
+  kakeOpen(qx, py, qw, ph2, mt, un, hk);
+  let yy = py + mt + Ly.pad + lh * 0.5;
+  txt(ctrl, cx, yy, Ly.fs, COL.ink, 'center', 700); yy += lh * 1.5;
   const x0 = cx - Ly.blockW / 2 + Ly.colA;
   rows.forEach((r, i) => {
-    txt(r[0], x0, yy, Ly.fs, COL.gold, 'right', 800);
-    for (const l of Ly.wr[i]) { txt(l, x0 + Ly.gap, yy, Ly.fs, 'rgba(239,230,210,.85)', 'left', 500); yy += lh; }
+    txt(r[0], x0, yy, Ly.fs, LACQ, 'right', 800);
+    for (const l of Ly.wr[i]) { txt(l, x0 + Ly.gap, yy, Ly.fs, 'rgba(11,9,9,.86)', 'left', 500); yy += lh; }
   });
   yy += lh * 0.5;
-  for (const l of Ly.fl) { txt(l, cx, yy, Ly.fs * 0.92, 'rgba(217,180,92,.8)', 'center', 600); yy += lh; }
-  ctx.restore();
-  ctx.fillStyle = '#3a2b20'; ctx.fillRect(cx - pw / 2 - 8, py - 6, pw + 16, 5 * DPR); ctx.fillRect(cx - pw / 2 - 8, py + ph * un - 2, pw + 16, 5 * DPR);
-  G.titleFit = { top: py, bottom: py + ph, left: cx - pw / 2, right: cx + pw / 2, ok: Ly.ok, fs: +(Ly.fs * FS / DPR).toFixed(1), rows: rows.length };   // read by tests
-  const a = 0.5 + 0.5 * Math.sin(T.real / 300);
-  txt(coarse ? 'TAP TO BEGIN' : 'PRESS ANY DIRECTION TO BEGIN', cx, Math.max(GY + (H - GY) * 0.5, G.titleFit.bottom + 18 * FS), 13, COL.bone, 'center', 700, a);
-  if (G.best) txt('BEST ' + G.best, cx, top + 72 * FS, 10, 'rgba(11,9,9,.5)', 'center', 600, clamp((t - 1.2) / 0.5, 0, 1));
-  settingsBtn();
+  for (const l of Ly.fl) { const li = l.indexOf(TLINK); if (li < 0) txt(l, cx, yy, Ly.fs * 0.92, 'rgba(11,9,9,.7)', 'center', 600); else titleLink(l.slice(0, li), cx, yy, Ly.fs * 0.92, un, ML); yy += lh; }
+  kakeClose(qx, py, qw, ph2, un);
+  G.titleBox = [qx - 12 * d, py - 4 * d, qx + qw + 12 * d, py + ph2 * un + 8 * d];   /* the scroll is for reading: a tap on it does not begin a run (its link opens the Moves) */
+  G.titleFit = { top: py, bottom: py + ph2, left: qx, right: qx + qw, ok: Ly.ok, fs: +(Ly.fs * FS / DPR).toFixed(1), rows: rows.length };   // read by tests
+  if (G.best) txt('BEST ' + G.best, cx, top + 54 * FS + 18 * DPR, labSz(10, 12), 'rgba(11,9,9,.62)', 'center', 600, clamp((t - 0.5) / 0.25, 0, 1));
+  drawTitleMenu(ML, ua);
+  if (G.titleLinkBox) MENU.drawn.push(G.titleLinkBox);   /* after the plates, so their brush-in stagger is unchanged */
 }
+function overToTitle() { if (G.mode !== 'over' || G.modeT <= 1600) return; G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.attT = 900; G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); }
+function labSz(size, minC) { return Math.max(size, minC * DPR / FS); }   /* a label's size in game units, never under minC css px (phones draw the game at 0.82x) */
 function drawOver() {
   const t = G.modeT / 1000;
+  if (t > 0.9) { G.letterT = 0; G.letter = Math.max(0, G.letter - (T.rdt || 16) / 180); }   /* the death's letterbox lifts as the verdict settles (gone before the plates at 1.6 s) */
   const vg = ctx.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.2, W / 2, H * 0.45, Math.max(W, H) * 0.75);
   vg.addColorStop(0, `rgba(11,9,9,${0.25 * clamp(t / 0.6, 0, 1)})`); vg.addColorStop(1, `rgba(11,9,9,${0.8 * clamp(t / 0.6, 0, 1)})`);
   ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-  const cx = W / 2, top = H * 0.16;
+  let top = H * 0.16, cx = W / 2, ok = 1; G.overSide = false; G.overTop = null; G.overK = 1;
+  if (!(W > H * 1.15)) {   /* upright: centre the verdict block (散 to the tally's bottom rod) in the sky between the top and the figures' hats, never onto the plates */
+    const d = DPR, K = menuK(), short = H / d < 700, pT = H - (24 * d + SAFE.b * d) - (short ? 50 : 58) * d * K - (short ? 6 : 8) * d * K - (short ? 42 : 46) * d * K;
+    const lo = Math.max(top - 31 * FS, SAFE.t * d + 12 * d), hi = Math.min(pT - 28 * d, screenOf(P.x, 118)[1]);
+    ok = clamp(((hi - lo) * 0.9 - 127 * FS) / (24 * FS * 8.9), 1, 1.25);   /* a tall phone: the tally grows (up to 1.25x) into the sky it has, so the numbers read and the scroll fills the gap */
+    const blk = 127 * FS + 24 * FS * 8.9 * ok; top = lo + 31 * FS + Math.max(0, (hi - lo - blk) * 0.5); G.overTop = +(top / d).toFixed(1); G.overK = +ok.toFixed(2);
+  }
+  if (W > H * 1.15) { const d = DPR; if (top + 80 * FS + 24 * FS * 8.9 + 8 * FS > H - (16 * d + SAFE.b * d) - 58 * d - 8 * d) { G.overSide = true; cx = W / 2 - (Math.max(menuW('再  AGAIN', 17, 16, 64 * d, 260 * d), 170 * d) + 24 * d) / 2; } }   /* no room under the tally (AGAIN would touch its bottom rod): the verdict steps left and AGAIN/TITLE stand beside it, as on a phone held on its side */
   // 散 (scattered) brushed in
   ctx.font = `800 ${Math.round(62 * FS)}px ${FONT}`; const kw = ctx.measureText('散').width;
   ctx.save(); ctx.beginPath(); ctx.rect(cx - kw / 2 - 6, top - 50 * FS, (kw + 12) * easeOut(clamp(t / 0.7, 0, 1)), 100 * FS); ctx.clip();
   txt('散', cx, top, 62, COL.red, 'center', 800); ctx.restore();
-  txt('YOU HAVE FALLEN', cx, top + 48 * FS, 14, COL.bone, 'center', 800, clamp((t - 0.4) / 0.4, 0, 1));
+  { const fa = clamp((t - 0.4) / 0.4, 0, 1), fs = labSz(14, 15); ctx.font = `800 ${Math.round(fs * FS)}px ${FONT}`; const fw = ctx.measureText('YOU HAVE FALLEN').width;   /* an ink swash under the line keeps it readable on the pale sky */
+    if (fa > 0) { ctx.save(); ctx.globalAlpha = fa * 0.78; inkSwash(cx - fw / 2 - 18 * FS, top + 48 * FS - fs * FS * 0.72, fw + 36 * FS, fs * FS * 1.44, '#0b0909'); ctx.restore(); }
+    txt('YOU HAVE FALLEN', cx, top + 48 * FS, fs, COL.bone, 'center', 800, fa); }
   // results scroll
   const rows = [['SCORE', G.score], ['BEST', Math.max(G.best, G.score)], ['WAVE · HOUR', G.wave + ' · ' + PAL[(G.palIdx || 0) % PAL.length].name], ['MAX COMBO', G.maxCombo + ' 連'], ['KILLS', G.kills.toLocaleString('en-US')], ['BEST SINGLE DRAW', (G.bestSwath || 0) + ' 人'], ['LONGEST CHAIN', '×' + (G.bestFlow || 1)], ['COUNTERS', G.counters]];
-  const lh = 24 * FS, pw = Math.min(W - 24 * DPR, 360 * FS), ph = lh * (rows.length + 0.9), py = top + 72 * FS;
+  const fk = Math.max(ok, menuK()), lh = 24 * FS * ok, pw = Math.min(W - 24 * DPR, 360 * FS * fk), ph = lh * (rows.length + 0.9), py = top + 80 * FS;   /* a tablet: the tally's words grow with its plates (x1.25) inside the same lines */
   const un = easeOut(clamp((t - 0.7) / 0.6, 0, 1));
   if (un > 0) {
-    ctx.save(); ctx.beginPath(); ctx.rect(cx - pw / 2 - 10, py - 6, pw + 20, (ph + 12) * un); ctx.clip();
-    ctx.fillStyle = 'rgba(22,18,16,.92)'; ctx.fillRect(cx - pw / 2, py, pw, ph);
-    ctx.strokeStyle = 'rgba(217,180,92,.45)'; ctx.lineWidth = DPR; ctx.strokeRect(cx - pw / 2 + 6 * DPR, py + 6 * DPR, pw - 12 * DPR, ph - 12 * DPR);
+    kakeOpen(cx - pw / 2, py - 8 * FS, pw, ph + 16 * FS, 8 * FS, un, 0);   /* the tally hangs on the same kakejiku as the title's instructions (no cord: it falls from the 散) */
     rows.forEach((r, i) => {
       const a = clamp((t - 0.9 - i * 0.08) / 0.25, 0, 1), yy = py + lh * (i + 0.95);
-      txt(r[0], cx - 10 * FS, yy, 11, 'rgba(217,180,92,.85)', 'right', 700, a);
-      txt(String(r[1]), cx + 10 * FS, yy, 14, COL.bone, 'left', 800, a);
+      txt(r[0], cx - 10 * FS * fk, yy, labSz(11, 12) * fk, LACQ, 'right', 700, a);
+      txt(String(r[1]), cx + 10 * FS * fk, yy, labSz(14, 14.5) * fk, COL.ink, 'left', 800, a);
     });
-    ctx.restore();
-    ctx.fillStyle = '#3a2b20'; ctx.fillRect(cx - pw / 2 - 10, py - 6, pw + 20, 5 * DPR); ctx.fillRect(cx - pw / 2 - 10, py + ph * un - 2, pw + 20, 5 * DPR);
+    kakeClose(cx - pw / 2, py - 8 * FS, pw, ph + 16 * FS, un);
   }
   // rank seal stamped on the scroll
   const rk = RANKS[G.bestRank || 0][1] || 'D';
-  if (t > 1.7) { const k = clamp((t - 1.7) / 0.18, 0, 1); hanko(cx + pw / 2 - 26 * FS, py + 30 * FS, 22 * FS * (1.7 - 0.7 * easeOut(k)), rk, rk.startsWith('S')); }
-  if (t > 1.6) txt(touchUI() ? 'TAP TO RETURN' : 'PRESS TO RETURN', cx, Math.min(H - 24 * FS, py + ph + 34 * FS), 12, COL.gold, 'center', 700, 0.5 + 0.5 * Math.sin(T.real / 300));
+  if (t > 1.7) { const k = clamp((t - 1.7) / 0.18, 0, 1); hanko(cx + pw / 2 - 26 * FS * fk, py + 30 * FS * ok, 22 * FS * fk * (1.7 - 0.7 * easeOut(k)), rk, rk.startsWith('S')); }
+  /* the way on: two still plates instead of a pulsing line: AGAIN (a new run at once) and TITLE; any other tap or direction still returns to the title */
+  menuClear(); const d = DPR, coarse = touchUI(), a = clamp((t - 1.6) / 0.3, 0, 1);
+  const aL = '再  AGAIN', aS = coarse ? 'a new run' : 'Enter · a new run', tL = coarse ? '◂ TITLE' : '◂ TITLE (Esc)', mb = 16 * d + SAFE.b * d;
+  const aw = Math.max(menuW(aL, 17, 16, 64 * d, 260 * d), menuW(aS, 10.5, 11, 48 * d, 260 * d), 170 * d), tw = Math.max(menuW(tL, 13, 13, 40 * d, 220 * d), 130 * d), g = 10 * d;
+  if (!(W > H * 1.15)) {   /* upright: a stack at the foot, as on the title and the pause screen (thumb reach, tablet scale) */
+    const K = menuK(), short = H / d < 700, ph2 = (short ? 50 : 58) * d * K, bh2 = (short ? 42 : 46) * d * K, g2 = (short ? 6 : 8) * d * K, bw = Math.min(W - 48 * d, 330 * d * K, Math.max(230 * d * K, aw, tw));
+    const y0 = H - (24 * d + SAFE.b * d) - ph2 - g2 - bh2;
+    if (a > 0) { menuBtn('again', aL, W / 2 - bw / 2, y0, bw, ph2, 'paper', 17, aS, a); menuBtn('ret', tL, W / 2 - bw / 2, y0 + ph2 + g2, bw, bh2, 'ink', 13, '', a); }
+    return;
+  }
+  if (G.overSide) { const bw = Math.max(aw, tw), bx = cx + pw / 2 + 24 * d, y0 = clamp(py + ph / 2 - (58 * d + g + 46 * d) / 2, 12 * d + SAFE.t * d, H - mb - 58 * d - g - 46 * d);
+    if (a > 0) { menuBtn('again', aL, bx, y0, bw, 58 * d, 'paper', 17, aS, a); menuBtn('ret', tL, bx, y0 + 58 * d + g, bw, 46 * d, 'ink', 13, '', a); } return; }
+  const by = Math.min(H - mb - 58 * d, py + ph + 20 * d), x0 = W / 2 - (aw + g + tw) / 2;
+  if (a > 0) menuBtn('again', aL, x0, by, aw, 58 * d, 'paper', 17, aS, a); if (a > 0) menuBtn('ret', tL, x0 + aw + g, by + 6 * d, tw, 46 * d, 'ink', 13, '', a);
 }
-function settingsBtn() {
-  txt(touchUI() ? 'MOVES & SETTINGS ◆' : 'MOVES & SETTINGS (O) ◆', W - 14 * DPR, H - 30 * DPR, 11, 'rgba(239,230,210,.75)', 'right', 700);
-  if (G.mode === 'title') musBtn(); else if (G.music) musQuitBtn();
+/* MENU — the title's and the pause screen's controls are real buttons in the game's materials: washi paper and ink for the main action,
+   red lacquer with a gold edge for Music Play, an ink plate with a bone edge for the rest. Each leaves a tap area of at least 48 css px
+   in MENU.rects, which the pointer handler reads (MENU.drawn: what was drawn, in css px, for the tests). */
+const MENU = { rects: [], drawn: [], sel: null, kb: !(window.matchMedia && matchMedia('(pointer:coarse)').matches), qArm: -1e9, selMode: null, said: '' };
+/* the keyboard walks the menu: Up/Down or Tab move a gold ring, Enter or Space press the ringed button; Left/Right (A/D/J/K) still begin or resume at once */
+const MENU_ORDER = { title: ['begin', 'music', 'set', 'sound', 'moves'], pause: ['resume', 'set', 'sound', 'music', 'quit'], over: ['again', 'ret'] };
+const MENU_SAY = { moves: 'Moves list, a link on the scroll', begin: 'Begin', music: 'Music Play', set: 'Moves and settings', resume: 'Resume', quit: 'Quit to title', sound: 'Sound', again: 'Again, a new run', ret: 'Back to the title' };
+function menuSel() { const o = MENU_ORDER[G.mode]; if (!o) return null; if (MENU.selMode !== G.mode || !o.includes(MENU.sel)) { MENU.selMode = G.mode; MENU.sel = o[0]; } return MENU.sel; }
+function menuSay(s) { if (s === MENU.said) return; MENU.said = s; const el = document.getElementById('say'); if (el) el.textContent = s; }
+function menuHelp(s) { if (s === MENU.help) return; MENU.help = s; const el = document.getElementById('help'); if (el) el.textContent = s; }   /* the canvas's description: the keys for this screen, read when it takes focus, never announced on its own */
+function menuSpeak() {   /* what a screen reader hears: the live line names the screen and the ringed button (and its place, '2 of 5') and changes only when they do; the keys live in the quiet help line */
+  const sel = menuSel(), o = MENU_ORDER[G.mode], lab = sel ? (sel === 'sound' ? 'Sound, ' + (SET.sound ? 'on' : 'off') : sel === 'music' && G.mode === 'pause' ? (G.music ? 'Another song (ends this one)' : 'Music Play (leaves this run)') : MENU_SAY[sel] + (sel === 'quit' && G.music ? ' (end song)' : '')) : '', pos = sel && o ? ', ' + (o.indexOf(sel) + 1) + ' of ' + o.length + '.' : '.';
+  if (G.mode === 'title') { menuSay('Title. ' + (MENU.kb ? lab + pos : 'Left or right begins.')); menuHelp('Up and down choose, Enter presses. Left or right begins. U: Music Play. O: moves and settings. M: sound ' + (SET.sound ? 'on' : 'off') + '.'); }
+  else if (G.mode === 'pause') { menuSay('Paused. ' + (quitArmed() ? 'Press again to ' + (G.music ? 'end the song. ' : 'quit. ') : armed('music') ? 'Press again to leave for Music Play. ' : '') + (MENU.kb ? lab + pos : touchUI() ? 'Resume is the first button.' : 'Escape resumes.')); menuHelp('Escape resumes. Up and down choose, Enter presses. Q quits. O: moves and settings. M: sound. U: Music Play.'); }
+  else if (G.mode === 'play') { menuSay(G.music ? 'Music Play: ' + (MUS.name || 'song') + '.' : 'Wave ' + G.wave + '.'); menuHelp(G.music ? 'The samurai fights to the song on his own. Escape pauses.' : 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'); }
+  else if (G.mode === 'over') { menuSay('You have fallen. Score ' + G.score + '.' + (MENU.kb && G.modeT > 1600 ? ' ' + MENU_SAY[menuSel()] + pos : '')); menuHelp('Enter: again. Escape or any direction: the title.'); }
 }
-function drawPause() {
-  // the world drains to ink while time is stopped
-  ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  ctx.fillStyle = 'rgba(16,13,12,.55)'; ctx.fillRect(0, 0, W, H);
-  const r = Math.min(W, H) * 0.14, cx = W / 2, cy = Math.min(H * 0.3, GY - r - 120 * FS);
-  ctx.save(); ctx.translate(cx, cy); ensoStroke(r, -Math.PI * 0.4, Math.PI * 1.45, r * 0.16, 'rgba(239,230,210,.85)'); ctx.restore();
-  txt('止', cx, cy + r * 0.04, Math.round(r / FS * 0.95), COL.bone, 'center', 800);
-  txt('PAUSED', cx, cy + r + 26 * FS, 16, COL.bone, 'center', 800);
-  txt(touchUI() ? 'tap to resume' : 'press any direction to resume · M to mute', cx, cy + r + 48 * FS, 11, 'rgba(239,230,210,.7)', 'center', 600);
-  settingsBtn();
+addEventListener('keydown', e => {
+  if (ST.open || MUS.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (G.mode !== 'title' && G.mode !== 'pause' && !(G.mode === 'over' && G.modeT > 1600)) return;
+  const o = MENU_ORDER[G.mode], cur = menuSel();
+  if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Tab') {
+    const back = e.code === 'ArrowUp' || (e.code === 'Tab' && e.shiftKey), i = o.indexOf(cur);
+    MENU.sel = MENU.kb ? o[(i + (back ? o.length - 1 : 1)) % o.length] : cur; MENU.kb = true;
+    e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
+  if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') && (MENU.kb || (G.mode === 'over' && e.code !== 'Space')) && !e.repeat) { menuAct(cur); e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+function resumePlay() { MENU.qArm = -1e9; if (G.mode === 'pause') { G.mode = 'play'; if (!G.music) G.resumeAt = T.real; } }
+function resumeK() { return G.music ? 1 : clamp((T.real - (G.resumeAt === undefined ? -1e9 : G.resumeAt) - 400) / 200, 0, 1); }   /* after a resume the field holds still for 400 ms under the lifting wash, then eases back to full speed by 600 ms: a tap that resumes never lands the player in a swing */
+function armed(id) { return MENU.armId === id && performance.now() - MENU.qArm < 2500; }
+function quitArmed() { return armed('quit'); }
+function armPress(id, go) { if (G.mode !== 'pause') return; if (armed(id) && performance.now() - MENU.qArm < 200) return; if (armed(id)) { MENU.qArm = -1e9; MENU.armId = null; go(); } else { MENU.armId = id; MENU.qArm = performance.now(); } }   /* leaving asks twice: the first press arms it for 2.5 s */
+function quitPress() { armPress('quit', quitToTitle); }
+function pauseMusicPress() { armPress('music', () => { quitToTitle(); musPick(); }); }   /* from a paused run (or song) straight to the song picker: it leaves the run, so it asks twice too */   /* quitting asks twice: the first press arms it for 2.5 s */
+function menuK() { return touchUI() && Math.min(W, H) / DPR >= 680 ? 1.25 : 1; }   /* a tablet: the menu plates grow with the screen, like the canvas around them */
+function menuPx(s, minC) { return Math.max(Math.round(s * FS), Math.round(minC * DPR)); }   /* a menu font in device px: the game's scale, never below minC css px */
+function menuFit(lab, s, minC, maxW) { let px = menuPx(s, minC); ctx.font = `800 ${px}px ${FONT}`; while (px > 11 * DPR && ctx.measureText(lab).width > maxW) { px--; ctx.font = `800 ${px}px ${FONT}`; } return px; }
+function menuW(lab, s, minC, pad, maxW) { ctx.font = `800 ${menuPx(s, minC)}px ${FONT}`; return Math.min(maxW, ctx.measureText(lab).width + pad); }
+function menuBtn(id, lab, x, y, w, h, kind, s, sub, alpha) {
+  const d = DPR, r = 5 * d, a = alpha === undefined ? 1 : alpha, k = menuRevK(MENU.drawn.length), now = performance.now();
+  const pr = !SET.reduce && MENU.press && MENU.press.id === id && now - MENU.press.t < 140;   /* pressed: the plate sinks 1.5 px and darkens for 140 ms */
+  const hv = menuHov(x, y, w, h);   /* a mouse over the plate: the face lifts a shade and the edge warms to gold */
+  const fg = kind === 'paper' ? COL.ink : kind === 'lacquer' ? '#f6ead0' : COL.bone, px = menuFit(lab, s, kind === 'paper' ? 17.5 : 13, w - 18 * d);   /* paper is the one main action: its label has a 17.5 css px floor */
+  let spx = 0; if (sub) spx = Math.max(Math.round(px * 0.6), Math.round(11 * d));
+  if (a > 0.01 && k > 0) {
+    ctx.save(); ctx.globalAlpha = a * Math.min(1, k * 1.6);
+    if (k < 1) {   /* the plate is brushed in: a ragged ink edge sweeps left to right */
+      const e = easeOut(k), ld = x - 12 * d + (w + 26 * d) * e;
+      ctx.beginPath(); ctx.moveTo(x - 14 * d, y - 8 * d); ctx.lineTo(ld + 6 * d, y - 8 * d); ctx.lineTo(ld - 3 * d, y + h * 0.35); ctx.lineTo(ld + 2 * d, y + h * 0.62); ctx.lineTo(ld - 9 * d, y + h + 8 * d); ctx.lineTo(x - 14 * d, y + h + 8 * d); ctx.closePath(); ctx.clip();
+    }
+    const ph = hv && kind === 'paper' && !pr;   /* the main plate under a mouse: lifted off its shadow, so it reads even under the keyboard ring */
+    if (ph) { ctx.fillStyle = 'rgba(11,9,9,.42)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x + 1 * d, y + 2 * d, w - 2 * d, h, r); else ctx.rect(x + 1 * d, y + 2 * d, w - 2 * d, h); ctx.fill(); if (!SET.reduce) ctx.translate(0, -1 * d); }
+    if (pr) ctx.translate(0, 1.5 * d);
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    if (kind === 'paper') { ctx.fillStyle = hv ? '#faf4e6' : '#efe6d2'; ctx.fill(); ctx.strokeStyle = 'rgba(11,9,9,.8)'; ctx.lineWidth = 1.5 * d; ctx.stroke(); ctx.strokeStyle = hv ? LACQ : 'rgba(158,15,24,.6)'; ctx.lineWidth = (hv ? 2 : 1) * d; ctx.strokeRect(x + 4 * d, y + 4 * d, w - 8 * d, h - 8 * d); }
+    else if (kind === 'lacquer') { ctx.fillStyle = hv ? 'rgba(184,24,34,.96)' : 'rgba(158,15,24,.94)'; ctx.fill(); ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.5 * d; ctx.stroke(); }
+    else if (kind === 'inkred') { ctx.fillStyle = hv ? 'rgba(46,30,27,.9)' : 'rgba(16,13,12,.84)'; ctx.fill(); ctx.strokeStyle = hv ? '#e4503f' : '#c8302a'; ctx.lineWidth = 2 * d; ctx.stroke(); ctx.fillStyle = hv ? '#e4503f' : 'rgba(200,48,42,.9)'; ctx.fillRect(x + 7 * d, y + 8 * d, 3 * d, h - 16 * d); }   /* Music Play: an ink plate with a red lacquer edge and a red bar, special without outshouting BEGIN */
+    else { ctx.fillStyle = hv ? 'rgba(40,33,29,.9)' : 'rgba(16,13,12,.84)'; ctx.fill(); ctx.strokeStyle = hv ? COL.gold : 'rgba(239,230,210,.8)'; ctx.lineWidth = 1.5 * d; ctx.stroke(); }
+    if (MENU.kb && menuSel() === id) {   /* the keyboard's ring: an ink gap, then gold, so it reads on gold edges and on pale paper alike */
+      const ring = (o, lw, c) => { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, r + o); else ctx.rect(x - o, y - o, w + 2 * o, h + 2 * o); ctx.stroke(); };
+      ring(2.5 * d, 2 * d, 'rgba(11,9,9,.9)'); ring(5 * d, 3 * d, COL.gold);
+    }
+    ctx.font = `800 ${px}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = fg; { const ly = sub ? y + h * 0.4 : y + h / 2 + d, ki = ph ? lab.indexOf('  ') : -1; if (ki > 0) { const k0 = lab.slice(0, ki), tw = ctx.measureText(lab).width, kw = ctx.measureText(k0).width; ctx.textAlign = 'left'; ctx.fillStyle = LACQ; ctx.fillText(k0, x + w / 2 - tw / 2, ly); ctx.fillStyle = fg; ctx.fillText(lab.slice(ki), x + w / 2 - tw / 2 + kw, ly); ctx.textAlign = 'center'; } else ctx.fillText(lab, x + w / 2, ly); }
+    if (sub) { ctx.font = `600 ${spx}px ${FONT}`; ctx.fillStyle = kind === 'paper' ? 'rgba(11,9,9,.72)' : 'rgba(239,230,210,.75)'; ctx.fillText(sub, x + w / 2, y + h * 0.73); }
+    if (pr) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fillStyle = kind === 'paper' ? 'rgba(11,9,9,.14)' : 'rgba(0,0,0,.22)'; ctx.fill(); }
+    ctx.restore(); ctx.globalAlpha = HUDA;
+  }
+  /* the tap area is live from the first frame, whatever the reveal shows: a press during a transition still works */
+  const mw = Math.max(w + 4 * d, 48 * d), mh = Math.max(h + 4 * d, 48 * d);
+  MENU.rects.push({ id, x: x + w / 2 - mw / 2, y: y + h / 2 - mh / 2, w: mw, h: mh });
+  MENU.drawn.push({ id, lab, sub: sub || '', kind, x: +(x / d).toFixed(1), y: +(y / d).toFixed(1), w: +(w / d).toFixed(1), h: +(h / d).toFixed(1), fontCss: +(px / d).toFixed(1), subCss: +(spx / d).toFixed(1) });
+}
+/* menu motion: each screen's plates brush in one after another (30 ms apart, 110 ms each, the last done by ~230 ms); resume washes the pause out in 160 ms; reduced motion: all instant */
+function menuMotionStep() {
+  const m = G.mode; if (m === MENU.lastMode) return;
+  if (MENU.lastMode === 'pause' && m === 'play') MENU.resT = performance.now();
+  if (m === 'title' || m === 'pause' || m === 'over') MENU.t0 = performance.now();
+  MENU.lastMode = m;
+}
+function menuRevK(i) { return SET.reduce ? 1 : clamp((performance.now() - (MENU.t0 || 0) - 30 * i) / 110, 0, 1); }
+const SAFE = { t: 0, b: 0, l: 0, r: 0, el: null };   /* the screen's safe-area insets in css px (notch, rounded corners, home indicator), from the --sat/--sar/--sab/--sal variables */
+function safeRead() { try { if (!SAFE.el) { SAFE.el = document.createElement('div'); SAFE.el.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)'; document.body.appendChild(SAFE.el); } const cs = getComputedStyle(SAFE.el); SAFE.t = parseFloat(cs.paddingTop) || 0; SAFE.b = parseFloat(cs.paddingBottom) || 0; SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0; } catch (e) {} }
+addEventListener('resize', safeRead); addEventListener('orientationchange', () => setTimeout(safeRead, 120)); safeRead();
+function menuClear() { MENU.rects.length = 0; MENU.drawn.length = 0; MENU.hov = null; }
+function menuHov(x, y, w, h) {   /* the mouse is inside this plate's tap area (the same 48 css px box a click uses); never with a touch, never under an open panel */
+  const m = MENU.mp; if (!m || ST.open || (MUS.open)) return false; const d = DPR, mw = Math.max(w + 4 * d, 48 * d), mh = Math.max(h + 4 * d, 48 * d), cx = x + w / 2, cy = y + h / 2;
+  return Math.abs(m[0] - cx) <= mw / 2 && Math.abs(m[1] - cy) <= mh / 2;
+}
+function menuCursor() {   /* a pointer over anything a click presses (the plates, the seal), the default everywhere else */
+  let c = ''; const m = MENU.mp;
+  if (m && !ST.open && !MUS.open) {
+    if ((G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') && menuHit(m[0], m[1])) c = 'pointer';
+    else if (G.mode === 'play' || G.mode === 'pause') { const p = pauseRect(); if (Math.hypot(m[0] - p.cx, m[1] - p.cy) <= p.w / 2) c = 'pointer'; }
+  }
+  if (c !== MENU.cur) { MENU.cur = c; cv.style.cursor = c; } G.cursor = c || 'default';
+}
+function menuHit(x, y) { for (const b of MENU.rects) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b.id; return null; }
+function menuAct(id) {
+  MENU.press = { id, t: performance.now() };
+  if (id === 'begin') { audioOn(); if (G.mode === 'title') startGame(); }
+  else if (id === 'music') { audioOn(); if (G.mode === 'title') musPick(); else if (G.mode === 'pause') pauseMusicPress(); }
+  else if (id === 'sound') { SET.sound = !SET.sound; applySettings(); }
+  else if (id === 'set') stOpen();
+  else if (id === 'moves') { stOpen(); stMoves(); }   /* the title scroll's link: straight to the Moves list (Back: Settings, then the title) */
+  else if (id === 'quit') { audioOn(); quitPress(); }
+  else if (id === 'resume') resumePlay();
+  else if (id === 'ret') overToTitle();
+  else if (id === 'again') { if (G.mode === 'over' && G.modeT > 1600) { audioOn(); overToTitle(); startGame(); } }
+}
+/* the title's menu is one object in three shapes: upright, a column at the foot (BEGIN on paper, then Music Play and Moves & Settings), like the
+   pause menu; on a wide screen with the height for it, the same column hangs under the scroll in the left-hand block of words, so the
+   attract duel has the right of the screen to itself; on a short wide screen (a phone on its side), the three plates join into one bar
+   on an ink tray at the foot, BEGIN raised in the middle. */
+function titleMenuLayout(coarse, nRows) {
+  const d = DPR, wide = H <= W, mb = (wide ? 14 : 24) * d + SAFE.b * d, ml = 24 * d + SAFE.l * d;
+  const mL = coarse ? '♪ 音 MUSIC PLAY' : '♪ 音 MUSIC PLAY (U)', sL = coarse ? '◆ MOVES & SETTINGS' : '◆ MOVES & SETTINGS (O)';
+  const bL = '始  BEGIN', bS = coarse ? 'or touch left or right' : 'Enter · or any direction';   /* touch: the open field either side of him begins (the scroll reads instead, v231) */
+  const tight = !wide && H / d < 700, K = menuK();
+  const bh = (tight ? 42 : 46) * d * K, ph = (tight ? 50 : 58) * d * K, g = (tight ? 6 : 8) * d * K, SH = ph + 2 * bh + 2 * g;
+  const pw = wide ? Math.min(W - 20 * d, 470 * FS, W * 0.5 - 48 * d) : Math.min(W - 20 * d, 470 * FS);
+  const need = ((nRows || 2) + 3.5) * 11 * 1.55 * FS * 0.8 + 24 * FS, colTop = H - mb - SH - 20 * d;
+  const L = { mL, sL, bL, bS, ph, bh, g, SH, mb, pw };
+  if (wide && colTop - (GY * 0.2 + 84 * FS) >= need) {   /* the left-hand column */
+    L.mode = 'col'; L.cx = ml + pw / 2; L.colTop = colTop;
+  } else if (wide) {
+    const mw = menuW(mL, 14, 13, 32 * d, 230 * d), sw = menuW(sL, 13, 13, 32 * d, 260 * d), bw = Math.min(260 * d, Math.max(menuW(bL, 17, 16, 64 * d, 300 * d), menuW(bS, 10.5, 11, 48 * d, 300 * d), 190 * d));
+    const tot = mw + bw + sw + 2 * g;
+    if (tot <= W - 2 * ml) {   /* the bar */
+      const x0 = clamp(W / 2 - tot / 2, ml, W - ml - tot), by = H - mb - ph;
+      Object.assign(L, { mode: 'bar', cx: Math.max(W * 0.3, pw / 2 + 24 * d + SAFE.l * d), top: by - 7 * d, tray: [x0 - 7 * d, by - 7 * d, tot + 14 * d, ph + 14 * d],
+        music: [x0, by + (ph - bh) / 2, mw, bh], begin: [x0 + mw + g, by, bw, ph], set: [x0 + mw + bw + 2 * g, by + (ph - bh) / 2, sw, bh] });
+      return L;
+    }
+    L.mode = 'stack'; L.cx = W / 2;
+  } else { L.mode = 'stack'; L.cx = W / 2; }
+  const sw = Math.min(Math.max(menuW(bL, 17, 16, 72 * d, 340 * d), menuW(bS, 10.5, 11, 56 * d, 340 * d), menuW(mL, 14, 13, 40 * d, 340 * d), menuW(sL, 13, 13, 40 * d, 340 * d), 230 * d * K), 330 * d * K, L.mode === 'col' ? pw : W - 48 * d);
+  L.place = y => { y = Math.min(y, H - mb - SH); const x = L.cx - sw / 2; L.top = y; L.begin = [x, y, sw, ph]; L.music = [x, y + ph + g, sw, bh]; L.set = [x, y + ph + bh + 2 * g, sw, bh]; };
+  L.place(L.mode === 'col' ? colTop : H - mb - SH);
+  return L;
+}
+function drawTitleMenu(L, un) {
+  if (L.mode === 'bar' && un > 0.01) {   /* one ink tray holds the three plates */
+    const d = DPR, [x, y, w, h] = L.tray; ctx.save(); ctx.globalAlpha = un; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 8 * d); else ctx.rect(x, y, w, h);
+    ctx.fillStyle = 'rgba(16,13,12,.55)'; ctx.fill(); ctx.strokeStyle = 'rgba(217,180,92,.45)'; ctx.lineWidth = d; ctx.stroke(); ctx.restore();
+  }
+  menuBtn('begin', L.bL, ...L.begin, 'paper', 17, L.bS, un);
+  menuBtn('music', L.mL, ...L.music, 'inkred', 14, '', un);
+  menuBtn('set', L.sL, ...L.set, 'ink', 13, '', un);
+  /* sound, on the title too: a small ink pill in the top corner (the sky there is empty), dashed when off */
+  const d = DPR, c = touchUI(), K = menuK(), sl = (SET.sound ? '♪ SOUND · ON' : '♪ SOUND · OFF') + (c ? '' : ' (M)'), sw = menuW(sl, 11 * K, 13 * K, 28 * d * K, 280 * d), sh = 40 * d * K, sx = W - 14 * d - SAFE.r * d - sw, sy = 14 * d + SAFE.t * d;   /* a tablet: the pill grows with the plates */
+  menuBtn('sound', sl, sx, sy, sw, sh, 'ink', 11 * K, '', un);
+  if (!SET.sound && un > 0.01) { ctx.strokeStyle = 'rgba(239,230,210,.55)'; ctx.lineWidth = 1.2 * d; ctx.setLineDash([3 * d, 3 * d]); ctx.strokeRect(sx + 4 * d, sy + 4 * d, sw - 8 * d, sh - 8 * d); ctx.setLineDash([]); }
+}
+/* the pause screen is one short menu: Resume first (paper), then Moves & Settings and Sound (ink), then a small gap and the two ways out,
+   Music Play / Another song and Quit / End song (ink; each turns red lacquer and asks again before it leaves). Upright the menu sits at the
+   foot, under the thumb, with the ensō centred in the sky above it; on a wide screen the ensō and the menu stand either side of the samurai. */
+function pauseSongSub() { const an = MUS.an, f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0'); let n = MUS.name || 'song'; if (n.length > 20) n = n.slice(0, 19) + '…'; return '♪ ' + n + (an.live || !an.dur ? '' : ' · ' + f(Math.max(0, musClock())) + ' / ' + f(an.dur)); }   /* the short screen's song line, on RESUME */
+function pauseMenuItems(coarse) {
+  const k = (s, key) => coarse ? s : s + ' (' + key + ')', mus = !!G.music;
+  const arm = id => (coarse ? 'TAP' : 'PRESS') + ' AGAIN TO ' + (id === 'quit' ? (mus ? 'END SONG' : 'QUIT') : (mus ? 'END THIS SONG' : 'LEAVE THE RUN'));
+  return [
+    { id: 'resume', lab: '再  RESUME', sub: mus && G.pSongC && MUS.an ? pauseSongSub() : coarse ? 'or tap anywhere' : 'Esc · or any direction', kind: 'paper', s: 17, big: true },
+    { id: 'set', lab: k('◆ MOVES & SETTINGS', 'O'), kind: 'ink', s: 13 },
+    { id: 'sound', lab: k(SET.sound ? '♪ SOUND · ON' : '♪ SOUND · OFF', 'M'), kind: 'ink', s: 13, off: !SET.sound },
+    { id: 'music', lab: armed('music') ? arm('music') : k(mus ? '♪ 音 ANOTHER SONG' : '♪ 音 MUSIC PLAY', 'U'), kind: armed('music') ? 'lacquer' : 'inkred', s: 13, gapBefore: true, arm: armed('music') },
+    { id: 'quit', lab: armed('quit') ? arm('quit') : k(mus ? '✕ END SONG' : '✕ QUIT TO TITLE', 'Q'), kind: armed('quit') ? 'lacquer' : 'ink', s: 13, arm: armed('quit') }
+  ];
+}
+function pauseMenuLayout(items, coarse) {
+  const d = DPR, wide = W > H * 1.15, top = 78 * d + SAFE.t * d, mb = (wide ? 16 : 24) * d + SAFE.b * d;
+  const K = menuK(); let bh = 46 * d * K, ph = 58 * d * K, g = 8 * d * K, g2 = 16 * d * K;
+  const tall = n => ph + (items.length - 1) * bh + (items.length - 1) * g + g2;
+  if (tall() > H - top - mb || (!wide && H / d < 700)) { bh = 42 * d; ph = 50 * d; g = 6 * d; g2 = 10 * d; }   /* a short upright phone also tightens, so the lifted samurai and the ensō keep the sky */   /* a short screen: the plates tighten (their tap areas stay 48 css px and never overlap) */
+  let bw = 0; for (const it of items) bw = Math.max(bw, menuW(it.lab, it.s, 13, 40 * d, 330 * d)); bw = Math.max(bw, menuW('PRESS AGAIN TO END THIS SONG', 13, 13, 40 * d, 330 * d), 230 * d * K);
+  bw = Math.min(bw, (wide ? W * 0.42 : W - 48 * d), 330 * d * K);
+  const SH = tall(), cxM = wide ? W * 0.69 : W / 2, y0 = wide ? clamp(top + (H - top - mb - SH) * 0.5, top, H - mb - SH) : H - mb - SH;
+  let y = y0; const out = [];
+  for (const it of items) { if (it.gapBefore) y += g2; const h = it.big ? ph : bh; out.push([it, cxM - bw / 2, y, bw, h]); y += h + g; }
+  if (wide) { const r = Math.min(H * 0.17, W * 0.12); return { out, r, ecx: W * 0.29, ecy: top + (H - top - mb) * 0.45 - 14 * FS, lift: 0 }; }
+  /* upright: the painting lifts until the samurai's feet clear the first plate, and the ensō takes the sky between the HUD and his hat */
+  const ly = cam.ly || 0, feet = screenOf(P.x, Math.max(0, P.y || 0))[1] + ly, hat = screenOf(P.x, Math.max(0, P.y || 0) + 100)[1] + ly;
+  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; G.pSongC = !!G.music && room < 84 * FS + 2.15 * 34 * d; const lab = (G.music && !G.pSongC ? 84 : 46) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
+  const r = clamp((room - lab) / 2.15, (G.pSongC ? 24 : 34) * d, Math.min(W * 0.2, 190 * d)), ecy = top + Math.max(0, (room - lab - 2 * r) * 0.5) + r;
+  return { out, r, ecx: W / 2, ecy, lift };
+}
+function pauseSongLine(cx, y, a) {   /* Music Play pause: which song, and where in it (the sky title steps aside while the painting is lifted) */
+  const an = MUS.an, t = Math.max(0, musClock()), f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+  const sz = labSz(12, 13) * menuK(), maxW = Math.min(W * 0.84, 420 * DPR); let name = '♪ ' + (MUS.name || 'song');
+  ctx.font = `700 ${Math.round(sz * FS)}px ${FONT}`; while (name.length > 6 && ctx.measureText(name).width > maxW) name = name.slice(0, -2) + '…';
+  const y1 = y + 28 * FS * menuK(); txt(name, cx, y1, sz, 'rgba(239,230,210,.86)', 'center', 700, a);
+  if (an.live || !an.dur) return;
+  const bw = Math.min(maxW, 220 * DPR * menuK()), y2 = y1 + 16 * FS * menuK(), k = clamp(t / an.dur, 0, 1);
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(239,230,210,.28)'; ctx.fillRect(cx - bw / 2, y2, bw, Math.max(1, DPR));
+  ctx.fillStyle = '#c8302a'; ctx.fillRect(cx - bw / 2, y2 - DPR * 0.5, bw * k, 2 * DPR); ctx.fillStyle = COL.gold; for (const dr of an.drops || []) ctx.fillRect(cx - bw / 2 + bw * clamp(dr / an.dur, 0, 1) - DPR * 0.5, y2 - 3 * DPR, DPR, 7 * DPR); ctx.restore();
+  txt(f(t) + ' / ' + f(an.dur), cx, y2 + 14 * FS * menuK(), labSz(11, 12) * menuK(), 'rgba(239,230,210,.72)', 'center', 700, a);
+}
+const PLIFT = { v: 0, from: 0, tg: 0, ts: 0 };
+function pauseLiftStep() {
+  if (G.mode === 'pause' && !SEALHINT.done) { SEALHINT.done = true; try { localStorage.setItem('iai_paused_v1', '1'); } catch (e) {} }   /* eased over 180 ms (instant with reduced motion); back down as play resumes */
+  const now = performance.now();
+  let tg = 0; if (G.mode === 'pause' && !(W > H * 1.15)) { const c = touchUI(); tg = pauseMenuLayout(pauseMenuItems(c), c).lift || 0; }
+  if (Math.abs(tg - PLIFT.tg) > 8 * DPR || (tg === 0) !== (PLIFT.tg === 0)) { PLIFT.from = PLIFT.v; PLIFT.ts = now; } PLIFT.tg = tg;   /* a new target restarts the ease; the camera's own slow drift is just followed */
+  PLIFT.v = SET.reduce ? tg : PLIFT.from + (PLIFT.tg - PLIFT.from) * easeOut(clamp((now - PLIFT.ts) / 180, 0, 1));
+  cam.ly = PLIFT.v; G.pauseLift = +(PLIFT.v / DPR).toFixed(1);
+}
+function drawPause(fade) {
+  const out = fade !== undefined, el = SET.reduce ? 1e9 : performance.now() - (MENU.t0 || 0), fa = out ? fade : clamp(el / 120, 0, 1), ek = out ? 1 : easeOut(clamp(el / 200, 0, 1));
+  // the world drains to ink while time is stopped (it washes in over 120 ms; the ensō is brushed in 200 ms)
+  ctx.save(); ctx.globalAlpha = fa; ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  ctx.save(); ctx.globalAlpha = fa; ctx.fillStyle = G.music ? 'rgba(16,13,12,.74)' : 'rgba(16,13,12,.55)'; ctx.fillRect(0, 0, W, H); ctx.restore();   /* Music Play: the song's sky (title, moon, glyph) recedes further behind the ensō */
+  const coarse = touchUI(), items = pauseMenuItems(coarse), L = pauseMenuLayout(items, coarse), r = L.r, cx = L.ecx, cy = L.ecy;
+  ctx.save(); ctx.globalAlpha = fa;
+  if (G.music) { const g = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 1.9); g.addColorStop(0, 'rgba(16,13,12,.92)'); g.addColorStop(1, 'rgba(16,13,12,0)'); ctx.fillStyle = g; ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }   /* an ink pool clears the moon's glyph from behind the ensō */
+  ctx.save(); ctx.translate(cx, cy); ensoStroke(r, -Math.PI * 0.4, -Math.PI * 0.4 + Math.PI * 1.85 * ek, r * 0.16, 'rgba(239,230,210,.85)'); ctx.restore();
+  txt('止', cx, cy + r * 0.04, Math.round(r / FS * 0.95), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
+  txt('PAUSED', cx, cy + r + 26 * FS, labSz(16, 17) * menuK(), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
+  if (G.music && MUS.an && !G.pSongC) pauseSongLine(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1));
+  ctx.restore(); ctx.globalAlpha = HUDA;
+  if (out) return;
+  menuClear(); const d = DPR;
+  for (const [it, x, y, w, h] of L.out) {
+    menuBtn(it.id, it.lab, x, y, w, h, it.kind, it.s, it.sub);
+    if (it.off) { ctx.strokeStyle = 'rgba(239,230,210,.55)'; ctx.lineWidth = 1.2 * d; ctx.setLineDash([3 * d, 3 * d]); ctx.strokeRect(x + 4 * d, y + 4 * d, w - 8 * d, h - 8 * d); ctx.setLineDash([]); }   /* sound off: a dashed inner edge, so the state shows without colour */
+    if (it.arm) { ctx.fillStyle = COL.gold; ctx.fillRect(x + 6 * d, y + h - 5 * d, (w - 12 * d) * clamp(1 - (performance.now() - MENU.qArm) / 2500, 0, 1), 2 * d); }   /* the time left to confirm, burning down */
+  }
 }
 
 /* ---------- settings (accessibility) ---------- */
-const SET = { reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shake: true, gore: true, sound: true, kcam: 'max', kv: 2, mvol: 0.8, lane: true, bflash: true };
+const SET = { reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shake: true, gore: true, sound: true, kcam: 'max', kv: 2, mvol: 0.8, fvol: 0.35, lane: true, bflash: true };
 try { const sv = JSON.parse(localStorage.getItem('iai_set_v1') || '{}'); if (!sv.kv && sv.kcam === 'cine') sv.kcam = 'max'; sv.kv = 2; Object.assign(SET, sv); } catch (e) {}   // kv 2: MAX arrived as the default; the old default moves up with it, a deliberate Light or Off stays
 function applySettings() {
+  try { document.documentElement.classList.toggle('rm', !!SET.reduce); } catch (e) {}   /* the DOM panels read it: no brush wipe, no press shift */
   COL.blood = SET.gore ? '#9e0f18' : '#1b1716'; COL.blood2 = SET.gore ? '#5e070b' : '#0d0b0a';
-  G.mute = !SET.sound; if (!(+SET.mvol >= 0 && +SET.mvol <= 1)) SET.mvol = 0.8;
+  G.mute = !SET.sound; if (!(+SET.mvol >= 0 && +SET.mvol <= 1)) SET.mvol = 0.8; if (!(+SET.fvol >= 0 && +SET.fvol <= 1)) SET.fvol = 0.35; fxSync();
   try { localStorage.setItem('iai_set_v1', JSON.stringify(SET)); } catch (e) {}
 }
 const ST = { open: false, el: null };
-const SET_ROWS = [['reduce', 'Reduce motion & flashes', 'Softer flashes, no impact frames, gentler shake'], ['shake', 'Screen shake', ''], ['gore', 'Blood', 'Off: blood becomes black ink'], ['sound', 'Sound', ''], ['mvol', 'Music volume', 'Music Play: how loud the song plays under the sword'], ['lane', 'Score lane', 'Music Play, phone held upright: the coming cuts as an ink scroll at the foot'], ['bflash', 'Beat flash', 'Music Play: the sky glows softly on the kick (at most 3 a second; never with Reduce motion)'], ['kcam', 'Kill cam', 'Max: impact frames, cut-ins, crash zooms · Cinematic: zooms, tilt, slow-mo · Light: finales only · Off']];
+const SET_ROWS = [['reduce', 'Reduce motion & flashes', 'Softer flashes, no impact frames, gentler shake'], ['shake', 'Screen shake', ''], ['gore', 'Blood', 'Off: blood becomes black ink'], ['sound', 'Sound', ''], ['kcam', 'Kill cam', 'Max: impact frames, cut-ins, crash zooms · Cinematic: zooms, tilt, slow-mo · Light: finales only · Off'], ['mvol', 'Music volume', 'Music Play: how loud the song plays under the sword'], ['fvol', 'Effects volume', 'Music Play: the sword and the hits under the song (the battle keeps its own mix)'], ['lane', 'Score lane', 'Music Play, phone held upright: the coming cuts as an ink scroll at the foot'], ['bflash', 'Beat flash', 'Music Play: the sky glows softly on the kick (at most 3 a second; never with Reduce motion)']];
 function stOpen() {
   if (ST.open) return; ST.open = true; if (G.mode === 'play') G.mode = 'pause';
   if (!ST.el) {
     const st = document.createElement('style');
-    st.textContent = `#st{position:fixed;inset:0;background:rgba(11,9,9,.86);color:#efe6d2;font:15px/1.45 ${FONT};display:flex;align-items:center;justify-content:center;z-index:9;padding:16px;box-sizing:border-box}
+    st.textContent = `#st{position:fixed;inset:0;background:rgba(11,9,9,.86);color:#efe6d2;font:15px/1.45 ${FONT};display:flex;align-items:center;justify-content:center;z-index:9;padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));box-sizing:border-box}
 #st .card{width:min(420px,100%);background:#1a1614;border:1px solid #5a514a;border-radius:6px;padding:18px}
 #st h2{margin:0 0 10px;font-size:22px}#st button{width:100%;min-height:52px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;background:#2a2522;color:#efe6d2;border:1px solid #4a423c;border-radius:4px;margin:6px 0;padding:6px 12px;font:inherit;cursor:pointer}
 #st button small{display:block;color:#a89c88;font-size:12px}#st button b{font-size:13px;color:#d9b45c}#st button[aria-pressed=false] b{color:#8a8178}
 #st button:focus-visible{outline:2px solid #d9b45c;outline-offset:2px}#st .close{grid-template-columns:1fr;text-align:center;background:#9e0f18;border-color:#c8171f}
-#st .card{max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box}#st .mvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;margin:4px 0 8px;font-size:13px}
-#st .mvl b{color:#d9b45c;font-size:12px;text-align:right;white-space:nowrap;padding:6px 0;border-bottom:1px solid #2e2825}#st .mvl span{padding:6px 0;border-bottom:1px solid #2e2825}#st .mvl small{display:block;color:#a89c88;font-size:12px}`;
+#st .card{max-height:calc(100dvh - max(16px,var(--sat)) - max(16px,var(--sab)));overflow:auto;box-sizing:border-box}#st .mvl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;margin:4px 0 8px;font-size:13px}
+#st .mvl b{color:#d9b45c;font-size:12px;text-align:right;white-space:nowrap;padding:6px 0;border-bottom:1px solid #2e2825}#st .mvl span{padding:6px 0;border-bottom:1px solid #2e2825}#st .mvl small{display:block;color:#a89c88;font-size:12px}
+#st button[aria-pressed=false] b,#st button[data-off] b{color:#b4a894}#st .mv1{border-color:#d9b45c;background:#2e2618}
+#st .mvc{display:flex;flex-direction:column}#st .mvc>h2,#st .mvc>.foot{flex:none}
+#st .kake{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;position:relative;margin:4px 2px 6px;padding:9px 0;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+#st .kake::before,#st .kake::after{content:'';display:block;height:9px;margin:0 -7px;border-radius:4px;background:linear-gradient(90deg,#b08a3e 0 9px,transparent 9px calc(100% - 9px),#b08a3e calc(100% - 9px)),linear-gradient(#4a3424,#2a1d14 55%,#140d08)}
+#st .kake::before{position:absolute;top:0;left:0;right:0}#st .kake::after{position:absolute;bottom:0;left:0;right:0;height:11px}
+#st .mvk{min-height:0;overflow:auto;border:7px solid #6a1f1a;border-width:10px 7px;padding:6px 14px 8px;color:#1a1210;background:linear-gradient(#f2e9d6 30%,rgba(242,233,214,0)) center top/100% 24px no-repeat local,linear-gradient(rgba(242,233,214,0),#f2e9d6 70%) center bottom/100% 24px no-repeat local,radial-gradient(farthest-side at 50% 0,rgba(90,50,30,.45),transparent) center top/100% 14px no-repeat scroll,radial-gradient(farthest-side at 50% 100%,rgba(90,50,30,.45),transparent) center bottom/100% 14px no-repeat scroll,repeating-linear-gradient(97deg,rgba(120,90,60,.035) 0 2px,transparent 2px 9px),#f2e9d6;box-shadow:inset 0 0 0 1px rgba(217,180,92,.7),inset 8px 0 10px -8px rgba(90,60,30,.4),inset -8px 0 10px -8px rgba(90,60,30,.4)}
+#st .mvk .g{padding:0}
+#st .mvk i{display:block;font-style:normal;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(26,18,16,.7);border-bottom:1px solid rgba(26,18,16,.22);padding:4px 0 2px;margin:2px 0 2px}
+#st .mvk p{margin:0;padding:5px 0 5px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:baseline;border-bottom:1px solid rgba(26,18,16,.08)}
+#st .mvk p:last-child{border-bottom:0}#st .mvk .nm{font-weight:700;font-size:15px;line-height:1.25}#st .mvk b{color:#9e0f18;font-size:12px;letter-spacing:.02em;text-align:right;white-space:nowrap}
+#st .mvk small{grid-column:1/-1;color:rgba(26,18,16,.76);font-size:12.5px;line-height:1.3}
+@media (max-height:700px) and (max-width:560px){#st .mvc>h2{font-size:20px;margin-bottom:2px}#st .kake{margin:2px 2px 4px}#st .mvk{border-width:8px 5px;padding:2px 9px 4px}#st .mvc{padding-left:12px;padding-right:12px}#st .mvk small{font-size:12.5px;letter-spacing:-.005em}#st .mvk p{padding:2px 0 3px}#st .mvk .nm{font-size:14px}#st .mvk small{line-height:1.25}#st .mvk i{padding:2px 0 0;margin:1px 0 1px;line-height:1.3}#st .mvk .nm{line-height:1.12}#st .mvk p{padding:2px 0 2px}}
+@media (max-height:520px) and (min-width:560px){#st .mvk{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-content:start;padding-top:4px;padding-bottom:4px}#st .mvk .g1{grid-row:span 2}#st .mvk p{padding:2px 0 3px}#st .mvk .nm{font-size:14px}#st .mvk small{font-size:12px}#st .mvk i{margin:0;padding:2px 0 1px}#st .mvc{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);align-items:center;gap:0 12px}#st .mvc>h2{grid-area:1/1}#st .mvc>.foot{grid-area:1/2;position:static;margin:0;padding:0;background:none;grid-template-columns:auto auto}#st .mvc>.foot button{min-width:190px;margin:0 0 4px}#st .mvc>.kake{grid-area:2/1/3/3;max-height:100%;margin:2px 2px 0}#st .mvk{border-width:7px 7px}#st .mvk p{padding:1px 0 2px}}
+#st .foot{position:sticky;bottom:-11px;margin:4px -11px -11px;padding:2px 11px 5px;background:linear-gradient(rgba(26,22,20,0),#1a1614 10px);z-index:1}#st .foot.two{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+@media (min-width:700px) and (min-height:960px),(min-width:700px) and (min-height:700px) and (pointer:coarse){#st .card{zoom:1.22;max-height:calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / 1.22)}}
+@media (max-height:880px){#st button{margin:4px 0}#st h2{margin-bottom:6px}#st .card{padding-top:12px}}@media (max-height:700px) and (max-width:560px){#st button{min-height:48px;margin:3px 0}#st .card{padding:14px 14px 18px}}
+#st .cap{display:none;margin:2px 0 2px;color:#c9bda8;font-size:13px;line-height:1.35}
+@media (max-height:700px) and (max-width:560px){#st .rows{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#st .rows button{grid-template-columns:minmax(0,1fr);gap:0;align-content:center;padding:5px 10px;line-height:1.3}#st .rows button b{font-size:12.5px}#st .rows button[data-k=reduce]{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;gap:8px}#st .cap{display:block;min-height:2.7em}}
+@media (max-height:700px) and (max-width:560px),(max-height:520px) and (min-width:560px){#st button small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#st .mvl small{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal}}
+@media (max-height:520px) and (min-width:560px){#st .card{width:min(760px,100%)}#st .rows{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#st button{min-height:46px;margin:4px 0}#st .rows{grid-template-columns:1fr 1fr 1fr}#st .rows button{padding:4px 10px}#st .cap{display:block;min-height:1.35em;margin:0 0 2px}#st .card{padding-top:10px}#st h2{margin-bottom:2px}#st .foot{padding-bottom:3px}#st .mvl{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}#st h2{font-size:19px;margin-bottom:4px}}`;
     document.head.appendChild(st);
-    ST.el = document.createElement('div'); ST.el.id = 'st'; ST.el.setAttribute('role', 'dialog'); ST.el.setAttribute('aria-label', 'Settings');
+    ST.el = document.createElement('div'); ST.el.id = 'st'; ST.el.setAttribute('role', 'dialog'); ST.el.setAttribute('aria-modal', 'true'); ST.el.setAttribute('aria-label', 'Moves and settings');
     document.body.appendChild(ST.el);
-    ST.el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { const k = b.dataset.k; SET[k] = k === 'kcam' ? { max: 'cine', cine: 'light', light: 'off', off: 'max' }[SET[k]] || 'max' : k === 'mvol' ? stVol(1) : !SET[k]; applySettings(); stRender(k); } else if (b.dataset.v) { if (b.dataset.v === 'moves') stMoves(); else stRender('mv'); } else stClose(); });
+    ST.el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { const k = b.dataset.k; SET[k] = k === 'kcam' ? { max: 'cine', cine: 'light', light: 'off', off: 'max' }[SET[k]] || 'max' : k === 'mvol' || k === 'fvol' ? stVol(1, k) : !SET[k]; applySettings(); stRender(k); } else if (b.dataset.v) { if (b.dataset.v === 'moves') stMoves(); else stRender('mv'); } else stClose(); });
     ['pointerdown', 'touchstart'].forEach(ev => ST.el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    ST.el.addEventListener('focusin', e => { const b = e.target.closest('button'); if (b && !b.classList.contains('close')) stCap(b); }); ST.el.addEventListener('pointerover', e => { const b = e.target.closest('button'); if (b && !b.classList.contains('close')) stCap(b); });
   }
-  ST.el.style.display = 'flex'; stRender(SET_ROWS[0][0]);
+  ST.el.style.display = 'flex'; stRender('mv'); { const c = ST.el.querySelector('.card'); if (c) c.classList.add('in'); }   /* brushed in once, on opening (not on every toggle) */
 }
 function stRender(focusK) {
-  ST.el.innerHTML = '<div class="card"><h2>設定 — Settings</h2>' + SET_ROWS.map(r => `<button data-k="${r[0]}" aria-pressed="${r[0] === 'kcam' ? SET.kcam !== 'off' : r[0] === 'mvol' ? SET.mvol > 0 : !!SET[r[0]]}"${r[0] === 'mvol' ? ` aria-label="Music volume ${Math.round(SET.mvol * 100)} percent"` : ''}><span>${r[1]}${r[2] ? `<small>${r[2]}</small>` : ''}</span><b>${r[0] === 'kcam' ? { max: 'MAX', cine: 'CINEMATIC', light: 'LIGHT', off: 'OFF' }[SET.kcam] : r[0] === 'mvol' ? stVolBar() : SET[r[0]] ? 'ON' : 'OFF'}</b></button>`).join('') + `<button data-v="moves"><span>Moves<small>Every draw and how to make it</small></span><b>›</b></button><button class="close">${touchUI() ? 'Done' : 'Done (Esc)'}</button></div>`;
-  const f = ST.el.querySelector(focusK === 'mv' ? '[data-v="moves"]' : `[data-k="${focusK}"]`); if (f) f.focus();
+  ST.el.innerHTML = '<div class="card"><h2>設定 — Moves & Settings</h2><button data-v="moves" class="mv1"><span>技 Moves<small>Every draw and how to make it</small></span><b>›</b></button><div class="rows">' + SET_ROWS.map(r => `<button data-k="${r[0]}"${(r[0] === 'kcam' ? SET.kcam === 'off' : r[0] === 'mvol' || r[0] === 'fvol' ? !(SET[r[0]] > 0) : false) ? ' data-off="1"' : ''}${r[0] === 'kcam' ? ` aria-label="${r[1]}, ${{ max: 'Max', cine: 'Cinematic', light: 'Light', off: 'Off' }[SET.kcam]}"` : r[0] === 'mvol' || r[0] === 'fvol' ? ` aria-label="${r[1]} ${Math.round(SET[r[0]] * 100)} percent"` : ` aria-pressed="${!!SET[r[0]]}"`}><span>${r[1]}${r[2] ? `<small>${r[2]}</small>` : ''}</span><b>${r[0] === 'kcam' ? { max: 'MAX', cine: 'CINEMATIC', light: 'LIGHT', off: 'OFF' }[SET.kcam] : r[0] === 'mvol' || r[0] === 'fvol' ? stVolBar(r[0]) : SET[r[0]] ? 'ON' : 'OFF'}</b></button>`).join('') + `</div><div class="foot"><p class="cap" aria-hidden="true"></p><button class="close">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button></div></div>`;
+  a11yTidy(ST.el, 'Moves and settings'); panelFit(ST.el); const f = ST.el.querySelector(focusK === 'mv' ? '[data-v="moves"]' : `[data-k="${focusK}"]`); if (f) f.focus(); stCap(f);
 }
-const VOLS = [0, 0.2, 0.4, 0.6, 0.8, 1];
-function stVol(d) { let i = VOLS.findIndex(v => Math.abs(v - SET.mvol) < 0.05); if (i < 0) i = 4; i += d; return VOLS[d > 0 && i >= VOLS.length ? 0 : clamp(i, 0, VOLS.length - 1)]; }   // Enter cycles up and wraps; the arrows step and stop at the ends
-function stVolBar() { const n = Math.round(SET.mvol * 5); return SET.mvol <= 0 ? 'OFF' : '▮'.repeat(n) + '<span style="opacity:.3">' + '▮'.repeat(5 - n) + '</span> ' + Math.round(SET.mvol * 100) + '%'; }
+const VOLS = [0, 0.2, 0.4, 0.6, 0.8, 1], FVOLS = [0, 0.15, 0.35, 0.55, 0.75, 1];   /* Effects: 35% (v198's Music Play level x 0.35, -9 dB) is the default; 100% is the old level */
+function stVol(d, k) { const V = k === 'fvol' ? FVOLS : VOLS, cur = SET[k || 'mvol']; let i = V.findIndex(v => Math.abs(v - cur) < 0.05); if (i < 0) i = k === 'fvol' ? 2 : 4; i += d; return V[d > 0 && i >= V.length ? 0 : clamp(i, 0, V.length - 1)]; }   // Enter cycles up and wraps; the arrows step and stop at the ends
+function stVolBar(k) { const v = SET[k || 'mvol'], n = k === 'fvol' ? Math.max(0, FVOLS.findIndex(x => Math.abs(x - v) < 0.05)) : Math.round(v * 5); return v <= 0 ? 'OFF' : '▮'.repeat(n) + '<span style="opacity:.3">' + '▮'.repeat(5 - n) + '</span> ' + Math.round(v * 100) + '%'; }
 function stMoves() {   // the full reference: every draw, whether or not the battle has taught it yet
-  ST.el.innerHTML = '<div class="card"><h2>技 — Moves</h2><div class="mvl">' + moveRef().map(r => `<b>${r[0]}</b><span>${r[1]}<small>${r[2]}</small></span>`).join('') + `</div><button data-v="back"><span>‹ Settings</span></button><button class="close">${touchUI() ? 'Done' : 'Done (Esc)'}</button></div>`;
-  const f = ST.el.querySelector('[data-v="back"]'); if (f) f.focus({ preventScroll: true });
+  const R = moveRef(), G3 = [['片', 'One side', R.slice(0, 5)], ['両', 'Both sides', R.slice(5, 8)], ['極', 'Meter & ring', R.slice(8)]];   /* the reference hangs as a kakejiku: washi on a silk mount between two rods, the draws grouped by how you make them */
+  ST.el.innerHTML = '<div class="card mvc"><h2>技 — Moves</h2><div class="kake"><div class="mvk" role="list" aria-label="Every draw">' + G3.map((g, gi) => `<div class="g g${gi + 1}"><i aria-hidden="true">${g[0]} ${g[1]}</i>` + g[2].map(r => `<p role="listitem"><span class="nm">${r[1]}</span><b>${r[0]}</b><small>${r[2]}</small></p>`).join('') + '</div>').join('') + `</div></div><div class="foot"><button data-v="back" class="close" aria-label="Back to settings">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button></div></div>`;
+  a11yTidy(ST.el, 'Moves'); panelFit(ST.el); const f = ST.el.querySelector('[data-v="back"]'); if (f) f.focus({ preventScroll: true });
 }
+const ST_CAP = { shake: 'The frame shakes on heavy blows', sound: 'Every sound in the game, on or off' + (touchUI() ? '' : ' (M)') };
+function stCap(b) {   /* compact Settings (short phones, phones on their side): one caption line in the foot says what the touched or focused row does; the rows keep their descriptions for screen readers */
+  const c = ST.el && ST.el.querySelector('.cap'); if (!c || !b || !b.closest || !b.closest('#st')) return;
+  const sm = b.querySelector('small'); c.textContent = sm ? sm.textContent : ST_CAP[b.dataset.k] || '';
+}
+function a11yTidy(root, name) {   /* what a screen reader hears in a panel: no glyph names (◂ ▶ › ♪ ◆), no kanji read letter by letter, Back says where it goes, the dialog is named after the view */
+  const hide = (el, re) => { const n = el.firstChild; if (!n || n.nodeType !== 3) return; const m = n.textContent.match(re); if (!m) return; const sp = document.createElement('span'); sp.setAttribute('aria-hidden', 'true'); sp.textContent = m[0]; n.textContent = n.textContent.slice(m[0].length); el.insertBefore(sp, n); };
+  const KJ = /^\s*[\u3000-\u9fff\u25b6\u25c2\u266a\u25c6\u2715]+(\s*\u2014)?\s*/;
+  root.querySelectorAll('h2').forEach(h => hide(h, KJ));
+  root.querySelectorAll('button').forEach(b => {
+    if (!b.hasAttribute('aria-label')) { const t = b.textContent.replace(/\s*\(Esc\)\s*$/, '').trim(); if (/^\u25c2?\s*Back$/.test(t)) b.setAttribute('aria-label', 'Back'); else if (/^\u25c2?\s*Title$/.test(t)) b.setAttribute('aria-label', 'Back to the title'); }
+    const sp = b.querySelector(':scope > span'); if (!b.hasAttribute('aria-label')) hide(sp && sp.firstChild && sp.firstChild.nodeType === 3 ? sp : b, KJ);   /* a labelled button keeps its text as drawn (a grid button would split it) */
+    b.querySelectorAll(':scope > b').forEach(x => { if (x.textContent.trim() === '\u203a' || b.hasAttribute('aria-pressed')) x.setAttribute('aria-hidden', 'true'); });
+  });
+  const h = root.querySelector('h2'); root.setAttribute('aria-label', h ? h.textContent.replace(KJ, '').trim() || name : root.querySelector('canvas.poster') ? name + ' results' : name);
+}
+function panelFit(root) {   /* the panel's card is sized by the viewport, but a notch, a home bar or a browser's bars can leave it a little short: scale it (zoom, at most to 0.84) so nothing hides under a scroll */
+  const c = root && root.querySelector('.card'); if (!c || getComputedStyle(root).display === 'none') return;
+  c.style.zoom = ''; c.style.maxHeight = '';
+  const z0 = parseFloat(getComputedStyle(c).zoom) || 1, inner = c.querySelector('.mvk'), over = () => Math.max(c.scrollHeight - c.clientHeight, inner ? inner.scrollHeight - inner.clientHeight : 0);
+  for (let i = 0; i < 2; i++) { const o = over(); if (o <= 1) break; const cur = parseFloat(c.style.zoom) || z0, k = Math.max(0.84 * z0, cur * c.clientHeight / (c.clientHeight + o)); if (k >= cur - 0.005) break; c.style.zoom = k; c.style.maxHeight = `calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / ${k})`; }
+}
+addEventListener('resize', () => { if (ST.open && ST.el) panelFit(ST.el); if (MUS.open && MUS.el) panelFit(MUS.el); });
 function stClose() { ST.open = false; if (ST.el) ST.el.style.display = 'none'; cv.focus(); }
 addEventListener('keydown', e => {
-  if (ST.open) { if (e.code === 'Escape') { stClose(); e.preventDefault(); } else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { const bs = [...ST.el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + (e.code === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); e.preventDefault(); } else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && document.activeElement && document.activeElement.dataset.k === 'mvol') { const v = stVol(e.code === 'ArrowRight' ? 1 : -1); SET.mvol = e.code === 'ArrowRight' && v === 0 ? 1 : v; applySettings(); stRender('mvol'); e.preventDefault(); } e.stopImmediatePropagation(); return; }
-  if (e.code === 'KeyO' && G.mode !== 'play') { stOpen(); e.preventDefault(); e.stopImmediatePropagation(); }
+  if (ST.open) { if (e.code === 'Escape') { if (ST.el.querySelector('.mvk')) stRender('mv'); else stClose(); e.preventDefault(); } else if (e.code === 'ArrowDown' || e.code === 'ArrowUp' || e.code === 'Tab') { const bs = [...ST.el.querySelectorAll('button')], i = bs.indexOf(document.activeElement), fw = e.code === 'ArrowDown' || (e.code === 'Tab' && !e.shiftKey); bs[(i + (fw ? 1 : bs.length - 1)) % bs.length].focus(); e.preventDefault(); } else if ((e.code === 'ArrowLeft' || e.code === 'ArrowRight') && document.activeElement && (document.activeElement.dataset.k === 'mvol' || document.activeElement.dataset.k === 'fvol')) { const k = document.activeElement.dataset.k, v = stVol(e.code === 'ArrowRight' ? 1 : -1, k); SET[k] = e.code === 'ArrowRight' && v === 0 ? 1 : v; applySettings(); stRender(k); e.preventDefault(); } e.stopImmediatePropagation(); return; }
+  if (e.code === 'KeyO' && (G.mode !== 'over' || G.modeT > 1600)) { stOpen(); e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 applySettings();
 
@@ -5006,6 +5377,7 @@ function musSpawn(side) {   // the director keeps men coming on both flanks
   const e = spawnEnemy('grunt', side); MUS.spT[side] = musNow(); return e;
 }
 function musTarget(h) {   // his planned man if he is in reach, else the head of the queue on the planned side, else the nearest man
+  { const f = h.fe; if (f && !f.dead && !f.frozen && f.y <= 60 && Math.abs(f.x - P.x) <= 240 * R) return f; }   /* the man who threatened or broke for this cut is the man it takes */
   let e = null, bd = 1e9;
   for (const o of enemies) { if (o.dead || o.frozen || o.y > 60) continue; const d = Math.abs(o.x - P.x); if (d > 240 * R) continue; const sc = d + (h.side && sgn(o.x - P.x) !== h.side ? 120 : 0); if (sc < bd) { bd = sc; e = o; } }
   return e;
@@ -5229,6 +5601,131 @@ function musKill(e) {   // called from kill(): the moment a cut registers
   if (h && h.stand && h.eyes && h.ct === undefined && KMAX()) { (h.cused || (h.cused = {})).imp = 1; impact(e.x, e.y + 45 * e.d.sc, 110, 'sun'); G.letterT = 0; }   /* the standoff ends in the red sun */
   if (h && t - h.rel < (h.lead0 || 0) + 0.8 && !(h.pre && h.pre.has(e.id))) { if (h.ct === undefined) h.ct = t; (h.kt || (h.kt = [])).push(+t.toFixed(4)); }
 }
+/*MUSTHREAT{*/
+/* THE THREAT — in Music Play nobody ever reaches him, but the man about to be cut should look like he means to: a beat before his cut he turns red
+   (the battle's ki flare), rears up with the blade over his head and starts the swing; the cut answers on the beat. Call and response.
+   Visual only: his x, his state and his walk are untouched, so the contact timing cannot move. Not every man: the lone man, and now and
+   then the front of a rank or the leader of a group, never two at once, never twice inside a beat and a half. */
+const MUS_THR = { senko: 1, midare: 1, kama: 1, kasumi: 1, senba: 1 };   /* not Kazekiri: its line falls after the cut, man by man */
+function musThClear(h, k, t) {   /* nothing else will cut on his flank before h: no earlier draw still to come, and the last one has finished */
+  const sd = h.side; for (let j = MUS.hi; j < k; j++) { const o = MUS.plan[j]; if (o.rel === undefined && (MUS_BOTH[o.kind] || o.side === sd || MUS_BOTH[h.kind])) return false; }
+  const c = MUS.cur; if (c && c.rel !== undefined && t < c.rel + musDone(c) + 0.05 && (MUS_BOTH[c.kind] || c.side === sd || MUS_BOTH[h.kind] || c.kind === 'stop' || c.kind === 'mugen')) return false;
+  return true;
+}
+function musThW() { const p = MUS.an.period || 0.5; return p > 0.62 ? p / 2 : p; }   /* one beat; half a beat when the beat is slow (under ~97 BPM), so the threat never hangs */
+function musThH(h) { const x = Math.sin((h.i >= 0 ? h.i : Math.round(h.t * 8)) * 12.9898 + h.t * 78.233) * 43758.5453; return x - Math.floor(x); }
+function musThreat(t) {
+  const pl = MUS.plan, an = MUS.an, W0 = musThW(), per = an.period || 0.5;
+  if (!an.free && !an.live) for (let k = MUS.hi; k < pl.length && k < MUS.hi + 6; k++) {   /* the flight is decided first, on the off-beat it begins on */
+    const h = pl[k]; if ((h.fl !== undefined && h.fl !== 2) || h.rel !== undefined) continue; if (h.t - t > musFleeL()) break;
+    if (h.fl === 2 && h.t - t > (MUS.an.period || 0.5) / 2) continue;   /* a second chance on the last off-beat (the first found him outside the frame) */
+    const f2 = h.fl === 2; h.fl = 0; if (h.thr !== undefined || h.kind !== 'senko' || !musThClear(h, k, t)) continue;
+    const e = musTarget(h); if (!e || e.mw || e.dead || e.frozen || (sgn(e.x - P.x) || 1) !== h.side) continue;
+    const sx = screenOf(e.x, 0)[0]; if (sx < W * 0.04 || sx > W * 0.96) continue;
+    if (musFleeTry(h, e, t)) h.thr = 0; else if (!f2 && MUS.fdbg && MUS.fdbg.last === 'frame' && musFleeL() > (MUS.an.period || 0.5) * 0.75) h.fl = 2;
+  }
+  if (!an.free && !an.live) for (let k = MUS.hi; k < pl.length && k < MUS.hi + 6; k++) {
+    const h = pl[k]; if (h.thr !== undefined || h.rel !== undefined) continue; if (h.t - t > W0) break;
+    h.thr = 0; if (!MUS_THR[h.kind] || h.t - t < W0 * 0.6 || !musThClear(h, k, t)) continue;
+    const e = musTarget(h); if (!e || e.mw || e.dead || e.frozen || (!MUS_BOTH[h.kind] && (sgn(e.x - P.x) || 1) !== h.side)) continue;
+    const sx = screenOf(e.x, 0)[0]; if (sx < W * 0.04 || sx > W * 0.96) continue;
+    if (enemies.some(o => o.mw && !o.dead && o.mw.k === 'wind')) continue;
+    const side = sgn(e.x - P.x) || 1, near = enemies.filter(o => !o.dead && !o.frozen && (sgn(o.x - P.x) || 1) === side && Math.abs(o.x - P.x) < VIEW).length, lone = near <= 1 || h.stand || h.thin;
+    if (t - (MUS.thrT || -99) < 1.5 * per) continue;
+    if (!lone && musThH(h) > 0.34) continue;
+    h.thr = 1; MUS.thrT = t; MUS.thrN = (MUS.thrN || 0) + 1; (MUS.thrLog || (MUS.thrLog = [])).push([+t.toFixed(3), +h.t.toFixed(3), e.id, h.kind, lone ? 1 : 0]);
+    e.mw = { h, t0: t, tc: h.t, k: 'wind' }; if (h.kind === 'senko') h.fe = e;
+  }
+  for (const e of enemies) {
+    const m = e.mw; if (!m || e.dead) continue;
+    if (e.frozen) continue;   /* the cut has him: he stays as he was struck */
+    if (m.k === 'flee') { if (t > m.tc + 0.35) e.mw = null; continue; }
+    e.mwK = Math.max(0, (t - m.t0) / Math.max(0.12, m.tc - m.t0));
+    if (t > m.tc + 0.35) { e.mw = null; e.mwK = 0; }   /* his cut went elsewhere: he lowers the blade */
+  }
+}
+function musThreatPose(e, p) {   /* rear up (the first third of the beat, snapped onto it), hold trembling, then the swing begins and never lands */
+  const k = e.mwK, q = easeOut(clamp(k / 0.32, 0, 1)), s = clamp((k - 0.72) / 0.5, 0, 1), sh = SET.reduce ? 0 : Math.sin(T.real / 23 + e.id) * 0.5 * (k < 0.72 ? q : 0);
+  const set = (j, x, y) => { p[j][0] = lerp(p[j][0], x, q); p[j][1] = lerp(p[j][1], y, q); };
+  set('hip', -1, 31.5); set('ch', -4 + 13 * s, 51.5 - 5 * s + sh); set('hd', -6 + 18 * s, 60.5 - 6 * s + sh);
+  set('eF', -2 + 16 * s, 56 - 10 * s); set('hF', -9 + 30 * s, 70 - 30 * s); set('eB', -6 + 12 * s, 54 - 10 * s); set('hB', -8 + 26 * s, 68 - 30 * s);
+  set('kF', 9 + 3 * s, 15 - 2 * s); set('fF', 15 + 4 * s, 0); set('kB', -7, 15); set('fB', -13, 0);
+  p.sw = lerp(p.sw, 2.75 - 2.2 * s, q); p.dr = 1;
+}
+/* THE FLIGHT — now and then (about one cut in ten; twice as likely if the men beside him have just fallen) the man about to be cut breaks:
+   on the off-beat before his cut he turns his back and runs. A step through to a lone man only (nobody close behind him to run into), and
+   only where the frame has room. He runs until the release, then stops dead mid-stride: the release is timed every frame from where he
+   stands (musLead/musLat), so the cut still lands on its beat; no draw is ever released at a man still moving. */
+function musFleeL() { const p = MUS.an.period || 0.5; return p <= 0.5 ? 1.5 * p : p / 2; }   /* he breaks on the off-beat: a beat and a half before his cut (half a beat when the beat is slow) */
+function musFleeTry(h, e, t) {
+  if (h.kind !== 'senko' || SET.reduce || MUS.an.free) return false;
+  const per = MUS.an.period || 0.5, side = sgn(e.x - P.x) || 1, tt = Math.max(t, h.t - musFleeL());
+  const D = MUS.fdbg || (MUS.fdbg = {}), no = k => { D[k] = (D[k] || 0) + 1; D.last = k; return false; }; D.last = '';
+  if (t - (MUS.fleeT || -99) < 2.5 * per) return no('spacing');
+  let gap = 1e9; for (const o of enemies) if (o !== e && !o.dead && !o.frozen && (sgn(o.x - P.x) || 1) === side && (o.x - e.x) * side > -6) gap = Math.min(gap, (o.x - e.x) * side);
+  if (gap < 14) return no('behind');   /* pressed against the man behind him: nowhere to turn */
+  const lone = gap > 64; let lim = lone ? 58 : Math.max(2, gap - 12);   /* in a rank he can only turn and shove a step into the men behind him */
+  const k0 = screenOf(e.x, 0)[0], kx = Math.abs(screenOf(e.x + 100, 0)[0] - k0) / 100, room = kx > 0 ? (side > 0 ? W * 0.93 - k0 : k0 - W * 0.07) / kx : 0;   /* world units to the frame's edge behind him */
+  if (k0 < W * 0.06 || k0 > W * 0.94 || room < 16) return no('frame'); lim = Math.min(lim, room - 4);   /* a narrow frame (an upright phone) gives him a shorter run, never a run out of the picture */   /* the frame must hold his flight */
+  const nb = e.nbT !== undefined && t - e.nbT < 2.5, x = musThH(h) * 0.7 + (((e.id * 2654435761) >>> 0) % 997) / 997 * 0.3;
+  if (x > (lone ? (nb ? 0.7 : 0.4) : (nb ? 0.38 : 0.17))) return no((lone ? 'lone-' : 'rank-') + (nb ? 'dice-nb' : 'dice'));
+  h.flee = 1; h.fe = e; MUS.fleeT = t; (MUS.fleeLog || (MUS.fleeLog = [])).push([+tt.toFixed(3), +h.t.toFixed(3), e.id, nb ? 1 : 0, lone ? 1 : 0]);
+  e.mw = { h, t0: t, tc: h.t, tt, k: 'flee', away: side, lim, x0: e.x, v: (115 + 40 * musGt(e).str) * Math.max(1, Math.sqrt(R)) };
+  return true;
+}
+function musFleeTick(e, dt) {   /* true: the flight has him this frame (the AI is skipped) */
+  const m = e.mw, t = musNow(); if (t < m.tt) return false;
+  e.face = m.away; e.st = 'walk';
+  if (m.h.rel === undefined && t < m.tc - 0.02 && !m.held) {
+    { MUS.tNow = t; const lat = musLead(Object.assign({}, m.h), Math.max(0.004, dt)); if (lat === null || t + lat + 2.5 * Math.max(0.004, dt) >= m.tc) m.held = 1; }   /* he halts two frames before his release: the release is timed from a man standing still */
+  }
+  if (m.h.rel === undefined && t < m.tc - 0.02 && !m.held) {
+    const sx = screenOf(e.x + m.away * 8, 0)[0];
+    let blk = false; for (const o of enemies) if (o !== e && !o.dead && (sgn(o.x - P.x) || 1) === m.away && (o.x - e.x) * m.away > -4 && (o.x - e.x) * m.away < 30) blk = true;   /* he cannot run through his own men */
+    if (!blk && sx > W * 0.04 && sx < W * 0.96 && (e.x - m.x0) * m.away < m.lim) { e.x += m.away * m.v * Math.min(1, (t - m.tt) / 0.08) * dt; e.walk += dt * 15; }
+    else e.walk += dt * 11;   /* stopped by his own men or the frame's edge: he scrambles where he stands instead of freezing in a lunge */   /* the first stride gathers itself; then a run */
+  }
+  return true;
+}
+function musFleePose(e, p) {
+  const u = clamp((musNow() - e.mw.tt) / 0.07, 0, 1), set = (j, x, y) => { p[j][0] = lerp(p[j][0], x, u); p[j][1] = lerp(p[j][1], y, u); }, sw = Math.sin(e.walk);
+  const bo = Math.abs(Math.cos(e.walk)) * 1.5;
+  set('hip', 4, 27 + bo); set('ch', 15, 43 + bo); set('hd', 15, 51.5 + bo); set('eF', 21 + 3 * sw, 43 + bo); set('hF', 28 + 4 * sw, 41 + bo); set('eB', 4, 49 + bo); set('hB', -6 - 3 * sw, 56 + bo);
+  set('kF', 13 + 8 * sw, 17 + 3 * Math.max(0, sw)); set('fF', 12 + 19 * sw, Math.max(0, 8 * sw)); set('kB', -3 - 8 * sw, 17 + 3 * Math.max(0, -sw)); set('fB', -13 - 19 * sw, Math.max(0, -8 * sw));
+  p.hd[0] -= 3 * u; p.sw = lerp(p.sw, -2.3 + 0.25 * sw, u); p.dr = 1;   /* bent forward and away, the head thrown back toward him, the blade trailing */
+}
+/*}MUSTHREAT*/
+/* LIFE — Music Play's men are a little less like clockwork, without becoming characters: each has his own stride, bob and lean (the feet still
+   land on the beat), breathes at his own rate, now and then shifts his weight, glances aside or re-grips his blade while he waits, flinches
+   when the man beside him is cut, and the waiting crowd does not all set off on the same frame. Pose only, never position or timing
+   (except the waiting crowd's start, which no draw is timed by). Reduce motion halves it. */
+function musGt(e) {
+  if (!e.gt) { const r = k => { const x = Math.sin(e.id * (12.9898 + k * 3.17) + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    e.gt = { str: 0.8 + 0.42 * r(1), bob: 0.55 + 0.9 * r(2), lean: -1 + 3 * r(3), br: 520 + 420 * r(4), bp: TAU * r(5), arm: 0.6 + 0.8 * r(6), nx: 0.6 + 2.4 * r(7), rd: 40 + 230 * r(8), hd: -1 + 2 * r(9) }; }
+  return e.gt;
+}
+function musLife(e, p, st) {
+  const g = musGt(e), A = SET.reduce ? 0.5 : 1, now = T.real;
+  if (st === 'walk' || st === 'back') {
+    for (const j of ['kF', 'fF', 'kB', 'fB']) p[j][0] = p[j][0] * lerp(1, g.str, A);
+    const cw = Math.abs(Math.cos(e.walk)); p.hip[1] += (g.bob - 1) * cw * 1.6 * A; p.ch[1] += (g.bob - 1) * cw * 1.6 * A; p.hd[1] += (g.bob - 1) * cw * 1.6 * A;
+    p.ch[0] += g.lean * A; p.hd[0] += (g.lean * 1.3 + g.hd) * A; p.hF[1] += Math.sin(e.walk) * 1.2 * g.arm * A; p.sw += Math.sin(e.walk + 0.6) * 0.05 * g.arm * A;
+  }
+  if (st === 'wait') {
+    const br = Math.sin(now / g.br + g.bp); p.ch[1] += br * 0.7 * A; p.hd[1] += br * 0.8 * A; p.hF[1] += br * 0.5 * A; p.hd[0] += g.hd * 0.8 * A;
+    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { a = e.idA = { k: ['shift', 'look', 'grip', 'shift', 'look'][Math.floor(((e.id * 7 + (e.idN = (e.idN || 0) + 1) * 3) % 5))], t0: now + (a ? 0 : g.nx * 900), dur: 650 + 400 * g.str, gap: 900 + 2600 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
+    const u = (now - a.t0) / a.dur;
+    if (u > 0 && u < 1) { const w = Math.sin(Math.PI * u) * A;
+      if (a.k === 'shift') { p.hip[0] += -2.2 * w; p.ch[0] += -1.6 * w; p.hd[0] += -1.2 * w; p.kB[0] -= 1.5 * w; p.hip[1] -= 0.6 * w; }
+      else if (a.k === 'look') { p.hd[0] -= 3.2 * w; p.hd[1] -= 0.7 * w; p.ch[0] -= 0.6 * w; }
+      else { const v = Math.sin(TAU * u) * A; p.hF[1] += 4 * w; p.eF[1] += 2 * w; p.hF[0] -= 1.5 * w; p.sw += 0.3 * v; } }
+  }
+  const f = e.flin; if (f) { const u = (now - f.t0) / 380; if (u >= 1) e.flin = null; else if (u > 0) { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A; p.ch[0] -= 3 * w; p.hd[0] -= 4.5 * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } }
+}
+function musFlinch(d) {   /* the men near a man who falls flinch, the nearest first */
+  for (const o of enemies) { if (o === d || o.dead || o.frozen) continue; const dx = Math.abs(o.x - d.x); if (dx > 95 * R || (sgn(o.x - P.x) || 1) !== (sgn(d.x - P.x) || 1)) continue;
+    if (o.flin && T.real - o.flin.t0 < 200) continue; o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a: clamp(1.2 - dx / (95 * R), 0.35, 1) }; o.nbT = musNow(); }
+}
 function musTick(rdt) {
   severUpdate(); finaleUpdate();
   const t = musNow(), fdt = Math.max(0.004, rdt / 1000), pl = MUS.plan;
@@ -5237,6 +5734,7 @@ function musTick(rdt) {
   { const b = musBeat(t + fdt), per = MUS.an.period || 0.5;   /* the walkers move after this tick: their tread is set a frame ahead */ const Bt = MUS.an.beats; MUS.bph = MUS.an.free ? t / 0.6 : b.i < 0 ? (t + fdt) / per : b.i + Math.min(0.999, b.age / ((Bt[b.i + 1] || Bt[b.i] + per) - Bt[b.i])); MUS.pulse = 1 - 0.45 * Math.cos(TAU * (MUS.bph % 1)); }   /* the walkers' tread: slowest as the foot lands on the beat */
   musDirTick(t);
   musQueue(t);
+  musThreat(t);
   musStand(t);
   musCam(t);
   musKata(t);
@@ -5260,8 +5758,13 @@ function musAudio() {   // pause the song with the game
 }
 function musVol() { return 1.12 * SET.mvol; }   /* the setting's 80% default is the level the song always had (0.9) */
 function musStop() { if (MUS.src) { try { MUS.src.stop(); } catch (e) {} MUS.src.disconnect(); MUS.src = null; } }
+function musTrim(B) {   /* a quiet song gets quieter effects: the sword sits the same distance under every song (the reference is a loud modern master, ~-14 dBFS RMS) */
+  if (!B || !B.length) return 1; const c = [...Array(B.numberOfChannels).keys()].map(i => B.getChannelData(i)); let s = 0, n = 0;
+  for (let i = 0; i < c[0].length; i += 7) { let v = 0; for (const ch of c) v += ch[i]; v /= c.length; s += v * v; n++; }
+  return clamp(Math.sqrt(s / Math.max(1, n)) / 0.19, 0.3, 1);
+}
 function musStart() {   // the world of the normal game, without its waves: the director brings the men
-  musStop(); musHide();
+  musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
   startGame();
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 });
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
@@ -5302,7 +5805,7 @@ function musLivePick(err) {
     + (v.tab ? `<button class="go" data-a="livetab"${v.tabOK ? '' : ' aria-disabled="true"'}>Share a tab's audio…<small>${v.tabOK ? 'Start the song in another tab, then pick that tab and tick “Also share tab audio”' : 'Blocked on this page (it is embedded). Open the game in its own browser tab to use this.'}</small></button>` : '')
     + (v.mic ? `<button data-a="livemic"${v.micOK ? '' : ' aria-disabled="true"'}>Use the microphone<small>${v.micOK ? 'Play the music out loud near this device' : 'Blocked on this page (it is embedded). Open the game in its own browser tab to use this.'}</small></button>` : '')
     + (!v.tab && v.mic ? `<p>Sharing another tab's sound needs desktop Chrome or Edge; the microphone works here.</p>` : '')
-    + (err ? `<p class="err">${musEsc(err)}</p>` : '') + `<button data-a="pick">‹ Back</button>`, err ? 'button[data-a=pick]' : undefined);
+    + (err ? `<p class="err">${musEsc(err)}</p>` : '') + `<button data-a="pick">◂ Back</button>`, err ? 'button[data-a=pick]' : undefined);
 }
 function musLiveGo(kind) {   /* called straight from the click: the capture prompt needs the user's gesture */
   audioOn(); const v = musLiveAvail();
@@ -5310,7 +5813,7 @@ function musLiveGo(kind) {   /* called straight from the click: the capture prom
   if (!AC) { musLivePick('This browser cannot run audio here.'); return; }
   let p; try { p = kind === 'tab' ? LiveBeat.fromTab() : LiveBeat.fromMic(); } catch (e) { musLivePick((e && e.hint) || 'Capture failed.'); return; }
   const tok = MUS.tok = {};
-  musShow(`<h2>聴 — Listen along</h2><p class="msg">${kind === 'tab' ? 'Pick the tab that plays the song, and tick “Also share tab audio”.' : 'Allow the microphone when the browser asks.'}</p><button data-a="pick">Cancel</button>`);
+  musShow(`<h2>聴 — Listen along</h2><p class="msg" role="status" aria-live="polite">${kind === 'tab' ? 'Pick the tab that plays the song, and tick “Also share tab audio”.' : 'Allow the microphone when the browser asks.'}</p><button data-a="pick">Cancel</button>`);
   p.then(stream => { if (MUS.tok !== tok) { LiveBeat.release(stream); return; } musLiveStart(stream, kind); },
     e => { if (MUS.tok === tok) musLivePick((e && e.hint) || 'Capture failed.' + (/permission|policy/i.test(String(e && e.cause && e.cause.message)) ? ' This page may not be allowed to capture audio.' : '')); });
 }
@@ -5486,7 +5989,7 @@ function musLiveNudge(d) {
 }
 function musLiveHUD(t) {
   const L = MUS.live, up = H > W * 1.25, ink = hudInk(.8); if (!L) return;
-  const s = L.st || {}, yb = up ? H * 0.94 : H - 34 * DPR, yl = up ? H * 0.82 : GY * 0.42;   /* upright: in the empty foot of the frame, under the reflection */
+  const s = L.st || {}, yb = (up ? H * 0.94 : H - 34 * DPR) - SAFE.b * DPR, yl = up ? H * 0.82 : GY * 0.42;   /* upright: in the empty foot of the frame, under the reflection */
   if (L.lost) {
     const k = 0.55 + 0.45 * Math.sin(T.real / 260), big = L.lockT === null;
     txt('聴', W / 2, yl, big ? 44 : 30, ink, 'center', 800, 0.5 + 0.3 * k);
@@ -5502,19 +6005,46 @@ function musLiveHUD(t) {
 }
 /*}MUSLIVE*/
 /* ---------- the song picker and the results card (DOM, like Settings: keyboard, mouse and touch) ---------- */
+/* PLATES for the DOM panels: the canvas menus' materials, so the picker, results and Settings read as the same family.
+   paper = the main action (ink on washi, a red line inside), inkred = Music Play / another song (ink, red edge, red bar), ink = the rest (bone edge);
+   5 px corners; a gold ring for focus; a pressed plate sinks 1.5 px and darkens; each card is brushed in by an ink wipe (180 ms, it never blocks a press). */
+(function platesCSS() {
+  const st = document.createElement('style');
+  st.textContent = `html #mu .card,html #st .card{position:relative;box-shadow:inset 0 0 0 5px #1a1614,inset 0 0 0 6px rgba(217,180,92,.4)}
+html #mu button{border-radius:5px;background:rgba(16,13,12,.84);border:1.5px solid rgba(239,230,210,.8);color:#efe6d2}
+html #mu button small{color:rgba(239,230,210,.75)}
+html #mu .go,html #mu .foot .go{background:#efe6d2;color:#0b0909;border:1.5px solid rgba(11,9,9,.8);box-shadow:inset 0 0 0 3px #efe6d2,inset 0 0 0 4px rgba(158,15,24,.6);font-weight:800}
+html #mu .go small{color:rgba(11,9,9,.72);font-weight:600}
+html #mu .demo,html #mu button[data-a=another]{border:2px solid #c8302a;background:linear-gradient(rgba(200,48,42,.9),rgba(200,48,42,.9)) 7px 8px/3px calc(100% - 16px) no-repeat,rgba(16,13,12,.84);padding-left:18px}
+html #mu .drop{border:1.5px dashed rgba(239,230,210,.45);border-radius:5px;color:rgba(239,230,210,.75)}
+html #mu button:focus-visible,html #st button:focus-visible{outline:3px solid #d9b45c;outline-offset:3px}
+html #st button{border-radius:5px}html #st .close{background:rgba(16,13,12,.84);border:1.5px solid rgba(239,230,210,.8);color:#efe6d2;font-weight:800}
+html:not(.rm) #mu button:active,html:not(.rm) #st button:active{transform:translateY(1.5px);filter:brightness(.85)}
+html:not(.rm) #mu .card.in::after,html:not(.rm) #st .card.in::after{content:'';position:absolute;inset:0;background:#0b0909;border-radius:6px;pointer-events:none;z-index:3;transform-origin:100% 50%;animation:plateWipe .18s ease-out forwards}
+@keyframes plateWipe{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (hover:hover) and (pointer:fine){html #mu button:hover,html #st .close:hover{border-color:#d9b45c;background-color:rgba(40,33,29,.92)}html #mu .go:hover,html #mu .foot .go:hover{background-color:#faf4e6;border-color:rgba(11,9,9,.8);box-shadow:inset 0 0 0 3px #faf4e6,inset 0 0 0 4.5px rgba(158,15,24,.95)}html #mu .demo:hover,html #mu button[data-a=another]:hover{border-color:#e4503f;background-color:rgba(46,30,27,.9)}html #st .rows button:hover{border-color:#d9b45c;background:#332b27}html #st .mv1:hover{background:#3a3020}html #mu .drop:hover{border-color:rgba(217,180,92,.8);color:#efe6d2}}
+@media (prefers-reduced-motion:reduce){html #mu .card::after,html #st .card::after{display:none}html #mu button:active,html #st button:active{transform:none}}`;
+  document.head.appendChild(st); try { document.documentElement.classList.toggle('rm', !!SET.reduce); } catch (e) {}
+})();
 function musUI() {
   if (MUS.el) return MUS.el;
   const st = document.createElement('style');
-  st.textContent = `#mu{position:fixed;inset:0;background:rgba(11,9,9,.86);color:#efe6d2;font:15px/1.45 ${FONT};display:none;align-items:center;justify-content:center;z-index:9;padding:16px;box-sizing:border-box}
-#mu .card{width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;background:#1a1614;border:1px solid #5a514a;border-radius:6px;padding:18px}
+  st.textContent = `#mu{position:fixed;inset:0;background:rgba(11,9,9,.86);color:#efe6d2;font:15px/1.45 ${FONT};display:none;align-items:center;justify-content:center;z-index:9;padding:max(16px,var(--sat)) max(16px,var(--sar)) max(16px,var(--sab)) max(16px,var(--sal));box-sizing:border-box}
+#mu .card{width:min(440px,100%);max-height:calc(100dvh - max(16px,var(--sat)) - max(16px,var(--sab)));overflow:auto;box-sizing:border-box;background:#1a1614;border:1px solid #5a514a;border-radius:6px;padding:18px}
 #mu h2{margin:0 0 6px;font-size:22px}#mu p{margin:0 0 10px;color:#a89c88;font-size:13px}
 #mu button{width:100%;min-height:52px;text-align:left;background:#2a2522;color:#efe6d2;border:1px solid #4a423c;border-radius:4px;margin:6px 0;padding:6px 12px;font:inherit;cursor:pointer}
 #mu button small{display:block;color:#a89c88;font-size:12px}#mu button:focus-visible{outline:2px solid #d9b45c;outline-offset:2px}
-#mu .go{background:#9e0f18;border-color:#c8171f}#mu .demo{border-color:#d9b45c;background:#2e2618}#mu .drop{border:1px dashed #5a514a;border-radius:4px;padding:12px;text-align:center;color:#a89c88;font-size:13px;margin:6px 0}
+#mu .go{background:#9e0f18;border-color:#c8171f}#mu .go small{color:#f0dcc0}#mu .demo{border-color:#d9b45c;background:#2e2618}#mu .drop{border:1px dashed #5a514a;border-radius:4px;padding:12px;text-align:center;color:#a89c88;font-size:13px;margin:6px 0}
 #mu.over .drop{border-color:#d9b45c;color:#efe6d2;background:#2a2522}#mu .bar{height:6px;background:#2e2825;border-radius:3px;overflow:hidden;margin:12px 0 6px}#mu .bar i{display:block;height:100%;width:0;background:#d9b45c;transition:width .15s}
-#mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}`;
+#mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}
+#mu .foot{position:sticky;bottom:-11px;margin:4px -11px -11px;padding:2px 11px 5px;background:linear-gradient(rgba(26,22,20,0),#1a1614 10px);z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#mu .foot button{margin:4px 0;text-align:center}
+#mu canvas.poster{width:auto;max-width:100%;max-height:max(220px,calc(100dvh - 352px));margin:0}
+#mu .pk{position:relative;width:fit-content;max-width:calc(100% - 14px);margin:2px auto 10px;padding:9px 0 11px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}#mu .pk::before,#mu .pk::after{content:'';position:absolute;left:-7px;right:-7px;height:9px;border-radius:4px;background:linear-gradient(90deg,#b08a3e 0 9px,transparent 9px calc(100% - 9px),#b08a3e calc(100% - 9px)),linear-gradient(#4a3424,#2a1d14 55%,#140d08)}#mu .pk::before{top:0}#mu .pk::after{bottom:0;height:11px}#mu .pk canvas.poster{max-width:calc(100% - 16px);border:solid #6a1f1a;border-width:10px 7px 12px;box-sizing:content-box;border-radius:0;padding:1px;background:#c9a456;box-shadow:none}
+@media (min-width:700px) and (min-height:960px),(min-width:700px) and (min-height:700px) and (pointer:coarse){#mu .card{zoom:1.22;max-height:calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / 1.22)}}
+@media (max-height:520px) and (min-width:560px){#mu .card{width:min(760px,100%)}#mu .card:has(canvas.poster){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}#mu .card:has(canvas.poster) .pk{grid-row:1/span 3;margin:0 7px}#mu .card:has(canvas.poster) canvas.poster{height:calc(100dvh - 82px - max(16px,var(--sat)) - max(16px,var(--sab)));max-height:none;width:auto;margin:0}#mu .card:has(canvas.poster) .foot{position:static;margin:0;padding:0;background:none}
+#mu .card:has(.drop){display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}#mu .card:has(.drop)>h2,#mu .card:has(.drop)>p{grid-column:1/-1}#mu .card:has(.drop) .drop{align-self:stretch;display:flex;align-items:center;justify-content:center}#mu button{min-height:46px;margin:4px 0}}`;
   document.head.appendChild(st);
-  const el = MUS.el = document.createElement('div'); el.id = 'mu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Music Play');
+  const el = MUS.el = document.createElement('div'); el.id = 'mu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Music Play');
   document.body.appendChild(el);
   const inp = MUS.inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.style.display = 'none'; document.body.appendChild(inp);
   inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) musFile(f); inp.value = ''; });
@@ -5523,12 +6053,12 @@ function musUI() {
   ['pointerdown', 'touchstart'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   return el;
 }
-function musShow(html, focus) { const el = musUI(); el.innerHTML = '<div class="card">' + html + '</div>'; el.style.display = 'flex'; MUS.open = true; const f = el.querySelector(focus || 'button'); if (f) f.focus({ preventScroll: true }); }
+function musShow(html, focus) { const el = musUI(), was = MUS.open; el.innerHTML = '<div class="card">' + html + '</div>'; a11yTidy(el, 'Music Play'); el.style.display = 'flex'; if (!was) { const c = el.querySelector('.card'); if (c) c.classList.add('in'); } MUS.open = true; panelFit(el); const f = el.querySelector(focus || 'button'); if (f) f.focus({ preventScroll: true }); }
 function musHide() { if (MUS.el) MUS.el.style.display = 'none'; MUS.open = false; cv.focus(); }
 function musEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function musPick(err) {
   musShow(`<h2>音 — Music Play</h2><p>Bring a song. It plays, and the samurai fights to it on his own — every cut on the beat. The file never leaves this device.</p>
-<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${i ? 'Another demo' : 'Demo track'} — an original piece composed right here, no file needed · ${musDemoMeta(i).bpm} BPM · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '‹ Back' : '‹ Back (Esc)'}</button>`);
+<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${i ? 'Another demo' : 'Demo track'} — an original piece composed right here, no file needed · ${musDemoMeta(i).bpm} BPM · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
 }
 function musProg(k, msg) {
   if (!MUS.el || !MUS.open) return; const b = MUS.el.querySelector('.bar i'), m = MUS.el.querySelector('.msg');
@@ -5621,7 +6151,7 @@ async function musFile(f) {
 }
 async function musLoad(ab, name) {
   audioOn(); if (!AC) { musPick('This browser cannot play audio here.'); return; }
-  musShow(`<h2>音 — ${musEsc(name)}</h2><p class="msg">Listening…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
+  musShow(`<h2>音 — ${musEsc(name)}</h2><p class="msg" role="status" aria-live="polite">Listening…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
   const tok = MUS.tok = {}; MUS.buf = null;
   try {
     const buf = await AC.decodeAudioData(ab);
@@ -5633,7 +6163,7 @@ function musDemoMeta(i) { const f = musDemos()[i || 0], m = (f && f.meta) || {},
 async function musDemo(i) {   /* a built-in track: f(sampleRate) -> AudioBuffer comes from its own block when present */
   i = i || 0; const f = musDemos()[i];
   audioOn(); if (!AC || !f) { musPick('The demo track is not available in this build.'); return; }
-  musShow(`<h2>音 — ${musEsc(musDemoMeta(i).title)}</h2><p class="msg">Composing the demo track…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
+  musShow(`<h2>音 — ${musEsc(musDemoMeta(i).title)}</h2><p class="msg" role="status" aria-live="polite">Composing the demo track…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
   const tok = MUS.tok = {}; MUS.buf = null; MUS.tag = { title: musDemoMeta(i).title, artist: '' };
   try { const buf = await f(AC.sampleRate); if (MUS.tok !== tok) return; await musLoadBuf(buf, musDemoMeta(i).title, tok); } catch (e) { if (MUS.tok === tok) musPick('The demo track could not be composed here.'); }
 }
@@ -5665,7 +6195,8 @@ function musPoster(c) {
   x.save(); x.globalAlpha = 0.85; x.fillStyle = '#c8494a'; x.beginPath(); x.arc(Wp * 0.76, 250, 150, 0, Math.PI * 2); x.fill(); x.restore();   /* the sun */
   x.save(); x.globalAlpha = 0.16; x.fillStyle = INK; x.font = `700 190px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('終', Wp * 0.76, 258); x.restore();
   const wrap = (txt, font, maxW, maxL) => { x.font = font; const w = String(txt).split(/\s+/), L = []; let cur = ''; for (const t of w) { const tr = cur ? cur + ' ' + t : t; if (x.measureText(tr).width <= maxW || !cur) cur = tr; else { L.push(cur); cur = t; } } if (cur) L.push(cur); if (L.length > maxL) { L.length = maxL; L[maxL - 1] += '…'; } return L; };
-  let fs = 112, L; do { L = wrap(tg.title || 'Untitled', `800 ${fs}px ${FONT}`, Wp - 120, 3); fs -= 6; } while (fs > 54 && (L.length > 2 || L.some(l => x.measureText(l).width > Wp - 120)));
+  const TW = Wp * 0.76 - 150 - 84;   /* the title keeps to the left of the sun */
+  let fs = 112, L; do { L = wrap(tg.title || 'Untitled', `800 ${fs}px ${FONT}`, TW, 3); fs -= 6; } while (fs > 54 && (L.length > 2 || L.some(l => x.measureText(l).width > TW)));
   fs += 6; x.font = `800 ${fs}px ${FONT}`; x.fillStyle = INK; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   let y = 110 + fs * 0.8; for (const l of L) { x.fillText(l, 60, y); y += fs * 1.04; }
   if (tg.artist) { x.font = `700 40px ${FONT}`; x.fillStyle = '#4a3c33'; x.fillText('— ' + tg.artist, 64, y + 4); y += 44; }
@@ -5698,18 +6229,16 @@ function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.post
   const a = document.createElement('a'); a.download = name; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
 function musResults() {
   const s = MUS.stats, pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0;
-  musShow(`<canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} draws</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span></div>
-<button class="go" data-a="again">Again</button><button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${touchUI() ? 'Menu' : 'Menu (Esc)'}</button>`);
+  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} draws</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span></div>
+<div class="foot"><button class="go" data-a="again">Again</button><button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${touchUI() ? '◂ Title' : '◂ Title (Esc)'}</button></div>`);
   const pc = MUS.el.querySelector('canvas.poster'); if (pc) try { musPoster(pc); } catch (e) { pc.remove(); }
 }
-function musBtn() {   /* a real button, the mode's front door: red lacquer, gold edge, on every layout (its tap area is the bottom-left corner) */
-  const lab = touchUI() ? '♪ 音 MUSIC PLAY' : '♪ 音 MUSIC PLAY (U)'; ctx.font = `800 ${Math.round(14 * FS)}px ${FONT}`;
-  const bw = Math.min(196 * DPR, ctx.measureText(lab).width + 30 * DPR), bh = 40 * DPR, bx = 12 * DPR, by = H - 54 * DPR;
-  ctx.save(); ctx.fillStyle = 'rgba(158,15,24,.92)'; ctx.strokeStyle = COL.gold; ctx.lineWidth = 1.5 * DPR; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5 * DPR); else ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke(); ctx.restore();
-  let sz = 14; ctx.font = `800 ${Math.round(sz * FS)}px ${FONT}`; while (sz > 10 && ctx.measureText(lab).width > bw - 20 * DPR) { sz--; ctx.font = `800 ${Math.round(sz * FS)}px ${FONT}`; }
-  txt(lab, bx + bw / 2, by + bh / 2 + 1 * DPR, sz, '#f3e6c4', 'center', 800);
+function quitToTitle() {   /* leave a paused game for the title: the same clean slate as after a death, without the results */
+  if (G.music) { musToTitle(); return; }
+  erupts = []; arrows = []; fx = []; parts = []; decals = []; afters = []; texts = []; CUTS.length = 0;
+  Object.assign(G, { boss: null, hint: null, callout: null, cap: null, finale: null, roll: null, superFreeze: false, dim: 0, invert: 0 }); G.hintQ = []; held.L = held.R = null; rq = []; active = null;
+  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.attT = 900; G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
 }
-function musQuitBtn() { txt(touchUI() ? '◆ END SONG' : '◆ END SONG (Q)', 14 * DPR, H - 30 * DPR, 11, 'rgba(239,230,210,.75)', 'left', 700); }
 /* THE SKY IS THE SONG'S — on an upright phone the fight is a strip under a tall sky: the song's title is brushed across the top,
    the moon grows and rises behind the hills, breathes with the beat and the song's loudness, carries the movement's character
    (序 jo · 破 ha · 急 kyū, 間 ma for a breakdown) and an ensō that draws itself round it over each bar and closes on the downbeat. */
@@ -5798,7 +6327,7 @@ function musTitleA() {   /* the title and the kill captions share one slot: the 
 }
 function musTitle(M) {   // brushed in over the first two seconds, then it stays as ink on the sky
   const tA = musTitleA(); if (!M.up) return;
-  const k = clamp((M.t + 0.35) / 1.6, 0, 1), name = MUS.name || '', a = 0.62 * tA;
+  const k = clamp((M.t + 0.35) / 1.6, 0, 1), name = MUS.name || '', a = 0.62 * tA * (1 - clamp((cam.ly || 0) / (36 * DPR), 0, 1));   /* an upright pause lifts the sky: the title steps aside and the pause card names the song instead */
   if (k <= 0 || a < 0.01) return;
   let size = 46, lines = [name]; ctx.font = `800 ${Math.round(size * FS)}px ${FONT}`;
   const maxW = W * 0.84, fits = s => ctx.measureText(s).width <= maxW;
@@ -5831,7 +6360,7 @@ const MUS_GLY = { senko: '閃', stop: '刹', midare: '乱', meteor: '墜', kaze:
 function musLane(t) {   /* THE SCORE — an upright phone's empty foot of the frame carries the fight's score as an ink scroll: the beats as ticks (the bar lines longer), the song's momentum as a low ridge,
      and each draw to come as its character, sliding to the mark under him and flashing red as it lands. It steps back while a set-piece holds the frame. */
   const an = MUS.an, B = an.beats, pl = MUS.plan; if (!B.length) return;
-  const y = H * 0.905, x0 = W / 2, ahead = 3.2, pxs = (W * 0.5 - 14 * DPR) / ahead, past = 1.1, k0 = SET.reduce ? 0.8 : 1;
+  const y = H * 0.905 - SAFE.b * DPR, x0 = W / 2, ahead = 3.2, pxs = (W * 0.5 - 14 * DPR) / ahead, past = 1.1, k0 = SET.reduce ? 0.8 : 1;
   const hush = MUS.stand || bigCut() || G.roll || (G.letterT || 0) > 0.5 ? 0.35 : 1, A = 0.8 * hush * k0, X = tt => x0 + (tt - t) * pxs;
   ctx.save();
   ctx.fillStyle = `rgba(239,230,210,${0.16 * hush})`; ctx.fillRect(14 * DPR, y, W - 28 * DPR, Math.max(1, DPR));
@@ -5854,32 +6383,36 @@ function musLane(t) {   /* THE SCORE — an upright phone's empty foot of the fr
   ctx.restore();
 }
 function drawMusHUD() {
-  const pad = 16 * DPR, an = MUS.an, t = musClock();
-  if (!(H > W * 1.25)) txt('♪ ' + MUS.name, pad, pad + 8 * FS, 12, hudInk(.75), 'left', 700);
-  txt(G.kills + ' 斬', W / 2, pad + 6 * FS, 11, hudInk(.6), 'center', 600);
-  ctx.fillStyle = 'rgba(11,9,9,.55)'; ctx.fillRect(W - pad - 22 * DPR, pad, 6 * DPR, 18 * DPR); ctx.fillRect(W - pad - 12 * DPR, pad, 6 * DPR, 18 * DPR);
+  const pad = 16 * DPR, padT = pad + SAFE.t * DPR, an = MUS.an, t = musClock();
+  if (!(H > W * 1.25)) txt('♪ ' + MUS.name, pad + SAFE.l * DPR, padT + 8 * FS, 12, hudInk(.75), 'left', 700);
+  txt(G.kills + ' 斬', W / 2, padT + 6 * FS, 11, hudInk(.6), 'center', 600);
+  pauseBtn();
   if (!an) return;
   {   // the beat: an ink dot that thumps on every beat, a ring on the downbeat
     const B = MUS.dots || an.beats; let lo = 0, hi = B.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m] <= t) lo = m; else hi = m - 1; }
-    const age = t - B[lo], k = age >= 0 ? Math.exp(-age / 0.11) : 0, down = !MUS.dots && ((lo - an.down) % 4 + 4) % 4 === 0, x = W / 2, y = pad + 26 * FS;
+    const age = t - B[lo], k = age >= 0 ? Math.exp(-age / 0.11) : 0, down = !MUS.dots && ((lo - an.down) % 4 + 4) % 4 === 0, x = W / 2, y = padT + 26 * FS;
     ctx.fillStyle = down ? COL.red : hudInk(.7); ctx.beginPath(); ctx.arc(x, y, (2.5 + 3 * k) * FS, 0, TAU); ctx.fill();
     if (down && k > 0.05) { ctx.strokeStyle = `rgba(158,15,24,${k})`; ctx.lineWidth = 1.5 * FS; ctx.beginPath(); ctx.arc(x, y, (6 + 10 * (1 - k)) * FS, 0, TAU); ctx.stroke(); }
   }
   if (H > W * 1.25 && !an.free && SET.lane !== false) musLane(t);
   if (an.live) { musLiveHUD(t); return; }
-  const y = H - 8 * DPR, x0 = pad, x1 = W - pad, k = clamp(t / an.dur, 0, 1);   // the song: a thin line along the foot of the frame, the drops marked in gold
+  const y = H - 8 * DPR - SAFE.b * DPR, x0 = pad + SAFE.l * DPR, x1 = W - pad - SAFE.r * DPR, k = clamp(t / an.dur, 0, 1);   // the song: a thin line along the foot of the frame, the drops marked in gold
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, y, x1 - x0, 2 * DPR);
   ctx.fillStyle = COL.red; ctx.fillRect(x0, y, (x1 - x0) * k, 2 * DPR);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
 }
 addEventListener('keydown', e => {
+  if (e.repeat && (e.code === 'Escape' || e.code === 'KeyQ' || e.code === 'KeyU')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   /* held: one press (the two-step leave needs two real presses) */
   if (MUS.open) {
     if (e.code === 'Escape') { if (MUS.ended || !MUS.on) musToTitle(); e.preventDefault(); }
-    else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { const bs = [...MUS.el.querySelectorAll('button')], i = bs.indexOf(document.activeElement); bs[(i + (e.code === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); e.preventDefault(); }
+    else if (e.code === 'ArrowDown' || e.code === 'ArrowUp' || e.code === 'Tab') { const bs = [...MUS.el.querySelectorAll('button')], i = bs.indexOf(document.activeElement), fw = e.code === 'ArrowDown' || (e.code === 'Tab' && !e.shiftKey); if (bs.length) bs[(i + (fw ? 1 : bs.length - 1)) % bs.length].focus(); e.preventDefault(); }
     e.stopImmediatePropagation(); return;
   }
   if (e.code === 'KeyU' && G.mode === 'title' && !ST.open) { audioOn(); musPick(); e.preventDefault(); e.stopImmediatePropagation(); }
-  if (e.code === 'KeyQ' && G.mode === 'pause' && G.music) { musToTitle(); e.preventDefault(); e.stopImmediatePropagation(); }
+  if (e.code === 'KeyU' && G.mode === 'pause' && !ST.open) { audioOn(); pauseMusicPress(); e.preventDefault(); e.stopImmediatePropagation(); }
+  if (e.code === 'KeyU' && G.mode === 'play' && !ST.open) { G.mode = 'pause'; MENU.selMode = 'pause'; MENU.sel = 'music'; MENU.kb = true; e.preventDefault(); e.stopImmediatePropagation(); }   /* U mid-fight: pause with the ring on Music Play (a second U leaves) */
+  if (e.code === 'KeyU' && G.mode === 'over' && G.modeT > 1600 && !ST.open) { audioOn(); overToTitle(); musPick(); e.preventDefault(); e.stopImmediatePropagation(); }
+  if (e.code === 'KeyQ' && G.mode === 'pause') { quitPress(); e.preventDefault(); e.stopImmediatePropagation(); }
   if (MUS.live && G.music && (e.code === 'BracketLeft' || e.code === 'BracketRight')) { musLiveNudge(e.code === 'BracketRight' ? 0.01 : -0.01); e.preventDefault(); e.stopImmediatePropagation(); }   /* listening along: [ and ] move the beat 10 ms */
 }, true);
 addEventListener('dragover', e => { if (G.mode === 'title' || MUS.open) { e.preventDefault(); if (MUS.el) MUS.el.classList.add('over'); } });
@@ -6103,6 +6636,7 @@ async function composeDemo(sampleRate = 44100) {
   const g = 0.84 / (pk || 1); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; }
   return buf;
 }
+try { if (window.top === window) cv.focus({ preventScroll: true }); } catch (e) {}   /* embedded in another page, it waits to be clicked: it never steals that page's keyboard */
 composeDemo.meta = (function () {
   const B = 60 / 92.5, BAR = 4 * B, T0 = 0.26;
   const S = [[0, 8, 'intro', .45], [8, 22, 'build', .75], [22, 45, 'full', 1], [45, 49, 'breakdown', .5], [49, 58, 'return', .9], [58, 61, 'ending', .6]];

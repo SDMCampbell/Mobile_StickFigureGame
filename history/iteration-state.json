@@ -3,16 +3,16 @@
  "goal": "IAI is a browser iaijutsu brawler (single self-contained HTML, published as Samuel's 'One Button' artifact) played with two directional inputs on phone or desktop: hold to choose a draw, release to cut. This run refines its visual design and animation so every draw, hit, kill and idle moment looks and feels like a fluid, weighty, ink-painted samurai film, while staying instantly readable at a glance on a phone and at 60 fps.",
  "settings": {
   "rounds_per_cycle": 6,
-  "cycles_per_run": 1
+  "cycles_per_run": 6
  },
- "run_number": 7,
- "run_start_version": 192,
- "target_version": 198,
- "last_completed_version": 198,
- "strongest_version": 198,
+ "run_number": 9,
+ "run_start_version": 205,
+ "target_version": 241,
+ "last_completed_version": 241,
+ "strongest_version": 241,
  "in_progress_round": null,
- "next_round_brief": "Run 7 done (v193-v198). Strongest v198. Next questions: the owner's verdict on Never's opening on a real phone with sound (is 3.4 kills/bar from bar 2 right, or too much?); the beat glow amplitude (+6.8% sky luminance) and the hills' swell by eye; Listen along with a real Spotify/YouTube tab (drive gate uses absolute level -42..-32 dBFS: a quiet tab or a mic reads as no drive); Neon's kick entry at 15 s now jumps straight to \u7834 action (5.5 kills/bar at 15-30 s vs 1.4) - confirm the owner likes it; kata dash is rare on Never (field seldom empty).",
- "last_cycle_review": "Run 6 complete (v156-v192), pushed to main as b045902; the owner is now testing on the live site.",
+ "next_round_brief": "Starting brief for a future run (after run 9, v206-v241, menus). Strongest: v241 (release candidate). Protect: the menu materials (paper/inkred/ink/lacquer plates, kakejiku scrolls, gold ring), first-frame tap areas, ask-twice leaves (two real presses >= 200 ms apart, held keys ignored), the 400 ms resume hold, the scroll that reads, zero-inset layouts, the flash guard (<= 3 full-screen flashes/s), the screen-reader lines (#say short, #help keys), the duel bench and Music Play sync (stepped |max| 8.3 ms). Open: (1) real devices: notched iPhone, iPhone SE, Android, iPad, with VoiceOver/TalkBack and NVDA (everything here was emulated in headless Chromium); (2) the SE title's sound pill nearly touches the IAI hanko at 375x553; (3) a deliberate seal tap within 300 ms of a fighting press still draws a cut first (trade-off kept); (4) panelFit zooms DOM text down to 0.84 on the shortest screens (small text about 10 px there): a denser compact layout would be better; (5) the flash guard is a whole-screen proxy of WCAG 2.3.1, not a certified photosensitivity test. Ambitious: a shareable clip export of a Music Play run, or song-driven stages.",
+ "last_cycle_review": "Cycle 6 of run 9 (v236-241, final): title link is a keyboard stop and BEGIN says 'or touch left or right' (v236); paper hover legible under the ring (v237); screen-reader pass: canvas focused on its own page, short #say + #help description, panel names/glyphs/Back labels (v238, featured); tab icon, theme colour, description (v239); review must-fix: held Q/U/Esc no longer leave or flicker, confirm needs >= 200 ms; photosensitivity guard (v240, featured); review items 2-5: short Safari/SE/notch fits, link 12.5 px, letterbox lifts on the verdict (v241, RC, featured). Full RC regression green.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
   "Difficulty curve measured with scripted bots only; no human play-through",
@@ -26,9 +26,12 @@
   "run 6: real tab-audio/mic capture, Spotify DRM, real capture latency",
   "v132 cinematography sounds checked by offline level only, not by ear",
   "v45 time-dilated audio: state machine verified in headless Chromium; not heard on speakers.",
-  "v61 stingers and silences verified by offline render levels and code path, not heard."
+  "v61 stingers and silences verified by offline render levels and code path, not heard.",
+  "run 9: screen readers checked through the Chromium accessibility tree and Playwright aria_snapshot only; no NVDA, VoiceOver or TalkBack session",
+  "run 9: short Safari / SE / notch layouts emulated by viewport size and CSS inset variables, not on real devices",
+  "run 9: flash guard measured with a whole-screen luminance proxy of WCAG 2.3.1 in stepped headless play, not a certified PEAT-style analysis"
  ],
- "next_run_starting_brief": "Starting brief - Run 7 (after run 6, v156-v191, Music Play)\nStrongest: v191 (release candidate). Music Play: song file / drag-drop / two built-in demos (Neon Tide 128 BPM original; the Bait Shop Rag banjo re-creation, the owner's choice) / Listen along beta (tab audio on desktop Chrome/Edge, mic fallback).\nProtect: the song clock as master (stepped |max| 8.3 ms, 0 misses; real-time p95 ~14-20 ms); the never 142.67 s inverted Setsuna and ~210 s Mugen (drops ranked by impact); sparse openings and momentum-driven density (MUSDIR); entrances stepping in on the beat (95-100%); per-section tempo; capture-refusal and sandbox paths; the results poster; the normal game (duel bench, harness).\nOpen questions:\n1. Real-device session with sound: the mix, the hitstop-as-presentation feel, the 16th-note flurries, phone frame cost after drops and at the Mugen split (88 ms worst headless).\n2. Real Listen along on Spotify and YouTube tabs (DRM capture unknown) and a real mic; calibrate the default latency.\n3. Peaks still read busy on desktop (8.5 men on screen at never peaks); the loudness-match floor costs crowd thinning. Try depth layers or background fights.\n4. The ink score lane (on by default): owner's verdict.\nAmbitious direction: a \"music video export\" - record the fight with the song to a shareable clip in the browser (MediaRecorder on the canvas + the song), or song-specific stages (palette, weather and time of day driven by the song's key, tempo and sections).",
- "updated": "2026-12-20T02:28:49-05:00",
- "run_focus": "Run 7 (one cycle): songs that start fast should play fast. The owner (2026-12-20): 'On a song like Never, which starts with a pretty fast beat already, there should be more action happening in the game, even if it's not combat. Maybe we do some kind of flashing effect on that, on the background... For a song like Never, it already starts pretty fast, so the gameplay should already be going pretty fast in music mode.'"
+ "next_run_starting_brief": "Starting brief for a future run (after run 9, v206-v241, menus). Strongest: v241 (release candidate). Protect: the menu materials (paper/inkred/ink/lacquer plates, kakejiku scrolls, gold ring), first-frame tap areas, ask-twice leaves (two real presses >= 200 ms apart, held keys ignored), the 400 ms resume hold, the scroll that reads, zero-inset layouts, the flash guard (<= 3 full-screen flashes/s), the screen-reader lines (#say short, #help keys), the duel bench and Music Play sync (stepped |max| 8.3 ms). Open: (1) real devices: notched iPhone, iPhone SE, Android, iPad, with VoiceOver/TalkBack and NVDA (everything here was emulated in headless Chromium); (2) the SE title's sound pill nearly touches the IAI hanko at 375x553; (3) a deliberate seal tap within 300 ms of a fighting press still draws a cut first (trade-off kept); (4) panelFit zooms DOM text down to 0.84 on the shortest screens (small text about 10 px there): a denser compact layout would be better; (5) the flash guard is a whole-screen proxy of WCAG 2.3.1, not a certified photosensitivity test. Ambitious: a shareable clip export of a Music Play run, or song-driven stages.",
+ "updated": "2026-12-20T11:27:26-05:00",
+ "run_focus": "Run 9 (6 x 6), owner 2026-12-20: 'do an agile-loops run on refining the main and pause menus'. Scope: the title (main) menu and the pause screen, plus what they open and lead to (the Moves & Settings panel, the Music Play entry and picker hand-off, quit/resume), on desktop (mouse, keyboard), phone portrait and landscape (touch), with reduced motion."
 }
