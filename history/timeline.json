@@ -1,5 +1,5 @@
 {
- "current_best": 192,
+ "current_best": 198,
  "versions": [
   {
    "version": 0,
@@ -2316,6 +2316,78 @@
    "note": "Post-run hotfix by the PM after the artifact host warned that pages cannot download directly. Plain page: Save poster still downloads a real PNG ('IAI - Short12.png', PNG magic checked) with no console errors; harness ERRORS none. The artifact path is untestable headless (needs the viewer).",
    "path": "versions/v192/index.html",
    "date": "2026-12-19"
+  },
+  {
+   "version": 193,
+   "cycle": 33,
+   "title": "Absolute drive: a song that starts fast plays fast",
+   "direction": "core-interaction",
+   "hypothesis": "A song with a driving beat from bar 1 (Never: 128 BPM, a pulse on nearly every beat, 5 dB under its peak) gets men, kills and movement within the first bar or two, then still builds; beatless or quiet intros (Neon Tide, the rag, t120's hats, ambient, free) stay as sparse as before.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "New per-bar DRIVE on a fixed scale (tempo 85-125 BPM, kick+snare flux on the 8th grid vs between, hits/s, sub-bass share, level vs the song's loudest; median of 3; zero where the song or section has no pulse). It lifts the momentum floor (held through small dips, not through breakdowns) and lifts the \u5e8f opening rule where drive >= 0.45. Phone, first 60 s, v192 -> v193: Never first kill 7.7 -> 2.05 s, kills/bar 0-15 s 0.38 -> 3.38, 15-30 s 0.75 -> 4.62, 30-60 s 1.88 -> 4.94, men on screen 1.3 -> 3.0; Neon intro, rag, ambient, t_free unchanged (Neon first kill 7.53 s both, rag 8.05 s both); Neon's kick entry at 15 s now plays at once (15-30 s 1.38 -> 5.38 kills/bar). Never's sub-bass is 25 dB down in the opening (pulse in 200 Hz-2 kHz), so low-band presence is a bonus, not a gate. Sync never ALL |max| 8.3 ms 0 misses, Neon 8.3 ms 0 misses; entrances on the beat 96% never / 95% Neon; Setsuna 142.7 and Mugen 210.2 kept; harness ERRORS none. Films: r6/film_out/never_v193_open_phone.mp4 vs never_v192_open_phone.mp4.",
+   "path": "versions/v193/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 194,
+   "cycle": 33,
+   "title": "The beat world: the sky glows on the kick",
+   "direction": "visual-style",
+   "hypothesis": "With drive up, the world keeps time even when nobody is fighting: sky glow on the kick, moon throb, reeds pumped outward from him on each beat, a light ring on the wet ground, a 2% frame punch on downbeats, ash drifting at the tempo. Photosensitive-safe and its own setting.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "musBW() (per-frame beat state gated by bar drive, or 0.4 x momentum above 0.6 so slow songs get a little at full force), musBWs() (beat strength from onset, flash only on beats >= 0.34 s apart), musPunch(). Measured whole-song (stepped): glow onsets max 3 in any 1 s on never/Neon/t174, 2 on rag/ambient, 0 on t_free; first glow never 0.18 s, Neon 15.0 s (none in its beatless intro), rag 36.6 s. Peak glow raises the sky's mean relative luminance +6.8% (desk, flash on vs off on the same frame), sky only, decays in ~0.1 s; 0 beat-world frames with Reduce motion; Beat flash row in Settings (keyboard toggle verified; phone card fits). Frame cost phone headless 7.6-8.3 vs 7.35-7.5 ms (within noise to +0.8 ms). Sync never ALL max 8.3 ms 0 misses; Setsuna 142.7 / Mugen 210.2 kept; entrances on beat 96% never phone, 99% Neon desk (edge inset 1.2% W for the punch); harness ERRORS none.",
+   "path": "versions/v194/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 195,
+   "cycle": 33,
+   "title": "Shadow kata: he keeps the beat between draws",
+   "direction": "core-interaction",
+   "hypothesis": "In a driving passage the samurai is never just standing: between planned draws he steps, flicks and turns the blade and sheathes on the downbeat; with a man in reach his guard shifts on the beat; on empty ground he takes a sheathed afterimage dash.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "musKata(t) in musTick: fires only within 70 ms of a beat, only when gate >= 0.35, no act/hold/standoff, and the next planned release >= 0.34 s away; 8-step pose cycle (sheathe on 1, stance/deep step, cutHi/cutLo flick, spinBack/cutBack turn); near man (<48R) -> guard shift facing him; dash (pose 'dash', sword sheathed, afterimages every 28 ms for 170 ms) on a downbeat with ground clear 160R and 1.1 s free, at most every 6 kata moves, back toward where it began. Idle posing holds the kata pose for its beat (MUS.kataT). First 60 s, stepped: time standing still while driving, never 47% -> 25% (longest 2.37 -> 1.23 s), Neon 44% -> 29%, rag 60% -> 29% (rag only drives at its peak). Looked at: r7/shots/kata195_desk_sheet.jpg (dash at 0.15 s with afterimage trail, sword sheathed). Sync never ALL max 8.3 ms 0 misses, Neon desk 8.3 ms 0 misses; Setsuna 142.7 / Mugen 210.2 kept; entrances 96%; harness ERRORS none.",
+   "path": "versions/v195/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 196,
+   "cycle": 33,
+   "title": "Listen along drives too; the opening films",
+   "direction": "core-interaction",
+   "hypothesis": "Listen along gets the same drive baseline from what the live tracker knows (bpm, confidence, strong hits a second, level vs the loudest so far and an absolute level gate), so a tab playing Never plays fast as soon as the beat locks, while a quiet hats intro stays gentle.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "musLiveBar: live drive dl = T(bpm) x level-vs-max x absolute level gate (-42..-32 dBFS) x (0.6 conf + 0.4 hits/s); floor F held with -0.04/bar decay, dropped at once only when dl < 0.15; bar.e = max(L.m, F + 0.6(1-F)L.m), bar.d = dl (feeds the beat world and kata). Real-time Listen along (simulated tab capture, phone): never first bars after lock 0.27 -> 0.67 momentum, 0.62-0.69 held through 9-15 s (v195 0.38-0.53), contacts 31, 0 misses, contact vs predicted target median -1.8 ms p95 7.3; t120 hats intro unchanged (0.28, gate 0.06-0.12), contacts 96% within 20 ms; ambient unchanged. Films looked at (contact sheets): never_v196_open_phone/desk vs never_v192_open_phone/desk (r6/film_out), neon_v196_open_phone (\u5e8f intro sparse, 0 kills to 11 s), rag_v196_open_phone (\u5e8f sparse to 22 s). Desktop first 60 s never: first kill 11.4 -> 2.05 s, kills/bar 0-15 s 0.25 -> 4.12, on screen 1.4 -> 6.3; rag identical to v192; harness ERRORS none; flows CONSOLE none.",
+   "path": "versions/v196/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 197,
+   "cycle": 33,
+   "title": "The ink hills breathe with the beat",
+   "direction": "visual-style",
+   "hypothesis": "Besides the sky glow, the background moves on the beat without adding light: each ink ridge swells on the kick, far first and near 45 ms later, more on the downbeat, so the world reads as song-driven even with the Beat flash setting off.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "drawBG: ridge height x (1 + 0.06, downbeat 0.11, x gate x beat strength x exp(-age/0.13)), per-layer delay 45 ms; off with Reduce motion (musBW null). Pixel check (phone, centre column, Beat flash off, beat world on vs Reduce motion, same frame): 94 rows change 50 ms after a downbeat, 89 at 100 ms, 39 at 150 ms, 4 at 400 ms (moon throb + ridges). Frame cost phone headless: v196 7.81/7.98 vs v197 7.93/7.59 ms (noise). Discarded on the way (not snapshotted): capping the crowd by earned momentum under the drive floor - it changed nothing measurable (never desk on-screen 6.3 -> 6.2), because the waiting men are owed to draws, not limited by musCap. Harness ERRORS none.",
+   "path": "versions/v197/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 198,
+   "cycle": 33,
+   "title": "Release candidate: verified run 7",
+   "direction": "polish",
+   "hypothesis": "Everything run 7 added holds together with the run 6 guarantees: sync, entrances, set pieces, per-section tempo, Listen along, the normal game; the kata dash leaves no afterimages with Reduce motion.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Change: kata dash afterimages off with Reduce motion. Verified on v198: stepped sync ALL |max| 8.3 ms, 0 misses on never (258 draws, every kind), Neon desk (86), rag (96), t120 (38, max 6.6), long120x6 (247); Setsuna 142.7 / Mugen 210.2; entrances on beat 95% never phone, 99% Neon desk, 94% rag phone; per-section tempo sections identical to v192 on two_tempo and mix6 (all-truth contacts within 50 ms 98% / 94%, v192 98% / 95%: t140_half got 7 more draws on its weaker grid); harness ERRORS none; flows CONSOLE none; duel bench masher dies 8.7/8.3 s, reader wins 38.9/39.4 s with 0 HP lost; glow <=3 onsets in any 1 s, 0 beat-world frames with Reduce motion. First 60 s phone v192 -> v198: never first kill 7.68 -> 2.05 s, kills/bar 0-15 s 0.38 -> 3.38, 15-30 0.75 -> 4.75, 30-60 1.88 -> 4.88, men on screen 1.3 -> 3.1; Neon intro unchanged (first kill 7.53 s); rag identical; t120 hats intro 0 kills both; ambient and t_free unchanged. Plot r7/open60_v192_v198_phone.png.",
+   "path": "versions/v198/index.html",
+   "date": "2026-12-20"
   }
  ]
 }

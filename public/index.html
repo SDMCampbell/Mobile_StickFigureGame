@@ -2759,6 +2759,7 @@ function drawReeds(front) {
   const i0 = Math.floor(x0 / REED_GAP), i1 = Math.ceil(x1 / REED_GAP);
   ctx.lineCap = 'round';
   ctx.strokeStyle = front ? 'rgba(20,17,15,.92)' : 'rgba(58,50,44,.55)';
+  const BW = musBW();
   ctx.beginPath();
   for (let i = i0; i <= i1; i++) {
     const r = hash(i * 3.1);
@@ -2768,6 +2769,7 @@ function drawReeds(front) {
     const c = reedCut.get(i);
     if (c !== undefined) { const age = G.gtime - c; h *= age < 9000 ? 0.25 + 0.75 * clamp((age - 5000) / 4000, 0, 1) : 1; }
     let bend = Math.sin(T.real / 900 + x * 0.05) * 3 + Math.sin(T.real / 370 + x * 0.13) * 1.2 - 2;
+    if (BW) { const ag = BW.age - Math.abs(x - P.x) / (520 * R); if (ag > 0 && ag < 0.6) bend += sgn(x - P.x) * 7 * BW.g * BW.s * Math.exp(-ag / 0.12); }   /* each beat runs out through the reeds from him */
     for (const g of gusts) {
       const age = (G.gtime - g.t) / 1000, d = Math.abs(x - g.x);
       if (age < 1.6 && d < g.r) bend += (g.dir || sgn(x - g.x)) * 14 * (1 - d / g.r) * Math.exp(-age * 3) * Math.cos(age * 9);
@@ -3169,7 +3171,7 @@ function update(rdt) {
     cam.bz += (want - cam.bz) * (1 - Math.exp(-rdt / 900)); if (Math.abs(want - cam.bz) < 0.002) cam.bz = want;
     cam.z *= cam.bz / z0; R = 1 / cam.bz; portZoom();
   }
-  { const zt = cam.tz * cam.kz * cam.bz * (cam.mz || 1); cam.z += (zt - cam.z) * (1 - Math.exp(-rdt / (P.dead ? 260 : 90))); if (cam.cutZ) { cam.z = zt; cam.cutZ = 0; } }   /* Music Play's setups scale the frame (cam.mz); a cut lands it at once */
+  { const zt = cam.tz * cam.kz * cam.bz * (cam.mz || 1) * (1 + musPunch()); cam.z += (zt - cam.z) * (1 - Math.exp(-rdt / (P.dead ? 260 : 90))); if (cam.cutZ) { cam.z = zt; cam.cutZ = 0; } }   /* Music Play's setups scale the frame (cam.mz); a cut lands it at once */
   G.letter += (G.letterT - G.letter) * (1 - Math.exp(-rdt / 70));
   G.sun = Math.max(0, G.sun - rdt / 700);
   for (const w of G.washes) w.life -= rdt; G.washes = G.washes.filter(w => w.life > 0);
@@ -3282,7 +3284,8 @@ function updatePlayer(dt, gms) {
     else if (active && held[active]) {
       const k = tierOf(now() - held[active].t);
       setPose(k >= 2 ? 'deep' : 'stance', 22);
-    } else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
+    } else if (G.music && MUS.kataT > T.real) { /* the shadow kata holds its pose for the beat */ }
+    else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
     else if (P.poseT === 'sheathe') setPose('idle', 6);
   }
   if (P.poseRate !== Infinity) lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt));
@@ -3514,6 +3517,7 @@ function drawBG() {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // moon
   const MS = G.music && MUS.an ? musSky() : null, mx = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, my = MS ? MS.my : GY * 0.3, mr = MS ? MS.mr : Math.min(W, H) * 0.09;
+  { const BW = MS ? musBW() : null; if (BW && BW.flash > 0.02 && SET.bflash !== false) { const a = 0.32 * BW.g * BW.flash, rg = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, Math.max(W, H) * 0.85); rg.addColorStop(0, `rgba(255,249,236,${a.toFixed(3)})`); rg.addColorStop(0.45, `rgba(255,249,236,${(0.55 * a).toFixed(3)})`); rg.addColorStop(1, `rgba(255,249,236,${(0.12 * a).toFixed(3)})`); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, GY); } }   /* the sky glows on the kick */
   if (MS) musTitle(MS);
   ctx.fillStyle = G.boss ? 'rgba(158,15,24,.55)' : MS && MS.red > 0.01 ? `rgba(176,18,26,${0.32 + 0.4 * MS.red})` : PL.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
   ctx.fillStyle = PL.moonHi; ctx.beginPath(); ctx.arc(mx - mr * 0.25, my - mr * 0.15, mr * 0.85, 0, TAU); ctx.fill();
@@ -3523,12 +3527,13 @@ function drawBG() {
   // mountains
   const cols = PL.mtn;
   const par = [0.06, 0.15, 0.32], base = [GY * 0.66, GY * 0.82, GY * 0.95], amp = [GY * 0.32, GY * 0.2, GY * 0.11], fr = [1 / 260, 1 / 170, 1 / 110];
+  const BWm = MS ? musBW() : null;   /* the ink hills breathe with the beat: each ridge swells on the kick, the far one first, the near one a moment after — motion, not light */
   for (let l = 0; l < 3; l++) {
     ctx.fillStyle = cols[l]; ctx.beginPath(); ctx.moveTo(0, GY);
-    const step = W / 80;
+    const step = W / 80, ag = BWm ? BWm.age - 0.045 * l : -1, sw = ag > 0 ? 1 + (BWm.pos === 0 ? 0.11 : 0.06) * BWm.g * BWm.s * Math.exp(-ag / 0.13) : 1;
     for (let i = 0; i <= 80; i++) {
       const wx = ((i * step - W / 2) / S + cam.x * par[l]) * fr[l];
-      ctx.lineTo(i * step, base[l] - mtnH(l, wx) * amp[l]);
+      ctx.lineTo(i * step, base[l] - mtnH(l, wx) * amp[l] * sw);
     }
     ctx.lineTo(W, GY); ctx.closePath(); ctx.fill();
     if (l === 1) {   // the host on the ridge: the deeper the battle, the more spears stand against the sky - there is always more of them
@@ -3584,8 +3589,9 @@ function drawBG() {
   for (let i = 0; i < 6; i++) { const yy = GY + (GY - GY * 0.3) * 0.25 + i * mr2 * 0.22, ww = mr2 * (1 - i * 0.12) * (1 + 0.08 * Math.sin(T.real / 500 + i)); ctx.fillRect(mx2 - ww, yy, ww * 2, mr2 * 0.1); }
   // ash
   ctx.fillStyle = PL.fleck;
+  const BWa = musBW(), ak = BWa ? 1 + BWa.g * (clamp(BWa.bpm / 120, 0.6, 1.5) * 1.4 - 0.4 + 2.2 * BWa.kick) : 1;   /* the ash drifts at the tempo and gusts on the kick */
   for (const a of ASH) {
-    if (!G.ts) { a.y += a.v * 0.016 * (PL.snow ? 1.3 : 1); a.x += Math.sin(T.real / 2000 + a.y * 9) * 0.0004 * (PL.snow ? 3 : 1) - 0.0003; }   // in stopped time the ash hangs where it is
+    if (!G.ts) { a.y += a.v * 0.016 * (PL.snow ? 1.3 : 1) * ak; a.x += Math.sin(T.real / 2000 + a.y * 9) * 0.0004 * (PL.snow ? 3 : 1) - 0.0003; }   // in stopped time the ash hangs where it is
     if (a.y > 1) { a.y = 0; a.x = Math.random(); }
     const sx = (((a.x * W - cam.x * S * 0.5) % W) + W) % W, z = a.s * DPR * (PL.snow ? 3 : 1.5);
     if (PL.snow) { ctx.beginPath(); ctx.arc(sx, a.y * H, z / 2, 0, TAU); ctx.fill(); } else ctx.fillRect(sx, a.y * GY, z, z);
@@ -3713,6 +3719,7 @@ function draw() {
   formDrawGround(inv);
   // ground line + decals
   ctx.fillStyle = 'rgba(15,12,11,.5)'; ctx.fillRect(cam.x - 2000 * R, -2, 4000 * R, 2);
+  { const BW = musBW(); if (BW && BW.age < 0.6 && !P.hide) { const u = BW.age / 0.6, q = 1 - u, rx = 16 * R + VIEW * (BW.pos === 0 ? 0.95 : 0.6) * (1 - q * q); ctx.strokeStyle = `rgba(236,229,214,${(0.5 * BW.g * BW.s * q).toFixed(3)})`; ctx.lineWidth = (BW.pos === 0 ? 1.6 : 1) * R; ctx.beginPath(); ctx.ellipse(P.x, -1.5, rx, Math.max(1.2, rx * 0.035), 0, 0, TAU); if (BW.pos === 0) ctx.ellipse(P.x, -1.5, rx * 0.62, Math.max(1, rx * 0.022), 0, 0, TAU); ctx.stroke(); } }   /* the wet ground rings on the beat */
   for (const d of decals) {   // blood blots lying flat on the wet ground, spreading a little after they land
     if (d.mud) { ctx.fillStyle = `rgba(30,26,24,${d.a})`; ctx.fillRect(d.x - d.w / 2, -1.5, d.w, 1.8); continue; }
     const k = d.born === undefined ? 1 : easeOut(clamp((G.gtime - d.born) / 500, 0, 1)), w = d.w * (0.55 + 0.45 * k), y = d.y === undefined ? -1.5 : d.y;
@@ -4483,7 +4490,7 @@ function drawPause() {
 }
 
 /* ---------- settings (accessibility) ---------- */
-const SET = { reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shake: true, gore: true, sound: true, kcam: 'max', kv: 2, mvol: 0.8, lane: true };
+const SET = { reduce: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), shake: true, gore: true, sound: true, kcam: 'max', kv: 2, mvol: 0.8, lane: true, bflash: true };
 try { const sv = JSON.parse(localStorage.getItem('iai_set_v1') || '{}'); if (!sv.kv && sv.kcam === 'cine') sv.kcam = 'max'; sv.kv = 2; Object.assign(SET, sv); } catch (e) {}   // kv 2: MAX arrived as the default; the old default moves up with it, a deliberate Light or Off stays
 function applySettings() {
   COL.blood = SET.gore ? '#9e0f18' : '#1b1716'; COL.blood2 = SET.gore ? '#5e070b' : '#0d0b0a';
@@ -4491,7 +4498,7 @@ function applySettings() {
   try { localStorage.setItem('iai_set_v1', JSON.stringify(SET)); } catch (e) {}
 }
 const ST = { open: false, el: null };
-const SET_ROWS = [['reduce', 'Reduce motion & flashes', 'Softer flashes, no impact frames, gentler shake'], ['shake', 'Screen shake', ''], ['gore', 'Blood', 'Off: blood becomes black ink'], ['sound', 'Sound', ''], ['mvol', 'Music volume', 'Music Play: how loud the song plays under the sword'], ['lane', 'Score lane', 'Music Play, phone held upright: the coming cuts as an ink scroll at the foot'], ['kcam', 'Kill cam', 'Max: impact frames, cut-ins, crash zooms · Cinematic: zooms, tilt, slow-mo · Light: finales only · Off']];
+const SET_ROWS = [['reduce', 'Reduce motion & flashes', 'Softer flashes, no impact frames, gentler shake'], ['shake', 'Screen shake', ''], ['gore', 'Blood', 'Off: blood becomes black ink'], ['sound', 'Sound', ''], ['mvol', 'Music volume', 'Music Play: how loud the song plays under the sword'], ['lane', 'Score lane', 'Music Play, phone held upright: the coming cuts as an ink scroll at the foot'], ['bflash', 'Beat flash', 'Music Play: the sky glows softly on the kick (at most 3 a second; never with Reduce motion)'], ['kcam', 'Kill cam', 'Max: impact frames, cut-ins, crash zooms · Cinematic: zooms, tilt, slow-mo · Light: finales only · Off']];
 function stOpen() {
   if (ST.open) return; ST.open = true; if (G.mode === 'play') G.mode = 'pause';
   if (!ST.el) {
@@ -4727,6 +4734,30 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   const energy = momB;
   const bars = []; for (let i = dph; i < nB; i += 4) { let e = 0, n = 0; for (let j = i; j < Math.min(nB, i + 4); j++) { e += energy[j]; n++; } bars.push({ i, t: beats[i], e: e / n }); }
   const nBr = bars.length, raw = bars.map(b => b.e), barS = 4 * period / fps;
+  /* DRIVE — how hard the music is pushing on a fixed scale, the same for every song (momentum is measured against the song's own range; drive is not):
+     the tempo, how clearly the beat stands out of the flux (the kick and the snare on the eighth-note grid against what falls between),
+     how many hits a second, the low end, and the level against the song's own loudest. A song with a driving beat from bar 1 plays fast from bar 1. */
+  const drv = (() => {
+    const F = [], dbs = [];
+    for (let b = 0; b < nBr; b++) {
+      const i0 = bars[b].i, a = fr(bars[b].t), z = b + 1 < nBr ? fr(bars[b + 1].t) : Math.min(nF - 1, a + Math.round(4 * period)), n = Math.max(1, z - a), g = new Uint8Array(n);
+      for (let i = i0; i < Math.min(nB, i0 + 5); i++) { const f0 = fr(beats[i]), f1 = i + 1 < nB ? fr(beats[i + 1]) : f0 + Math.round(period); for (const f of [f0, Math.round((f0 + f1) / 2)]) for (let d = -2; d <= 2; d++) if (f + d >= a && f + d < z) g[f + d - a] = 1; }
+      let sOn = 0, nOn = 0, sOff = 0, nOff = 0, pkn = 0, el = 0, er = 0;
+      for (let t = a; t < z; t++) { const v = fLo[t] + fMid[t], tot = fLo[t] + fMid[t] + fHi[t]; if (g[t - a]) { sOn += v; nOn++; } else { sOff += v; nOff++; } el += eLo[t] * eLo[t]; er += rms[t] * rms[t];
+        if (t > 0 && t + 1 < nF && tot > 8 && tot >= fLo[t - 1] + fMid[t - 1] + fHi[t - 1] && tot > fLo[t + 1] + fMid[t + 1] + fHi[t + 1]) pkn++; }
+      const bp = i0 + 4 < nB ? 240 / (beats[i0 + 4] - beats[i0]) : 60 * fps / period;
+      F.push({ bpm: bp, onR: (sOn / Math.max(1, nOn)) / (sOff / Math.max(1, nOff) + 0.05), dens: pkn / (n / fps), low: Math.log10(el / (er + 1e-12) * N * N + 1e-9), db: 10 * Math.log10(er / n + 1e-12) });
+      dbs.push(F[b].db);
+    }
+    const top = dbs.slice().sort((x, y) => x - y)[Math.floor(0.9 * (dbs.length - 1))] || 0;
+    const d = F.map(f => { const T = clampN((f.bpm - 85) / 40, 0, 1), P = clampN((f.onR - 1.4) / 1.2, 0, 1), D = clampN((f.dens - 0.8) / 1.6, 0, 1), Lo = clampN((f.low - 4.4) / 0.6, 0, 1), Lv = clampN((f.db - top + 13) / 6, 0, 1) * clampN((f.db + 52) / 10, 0, 1);
+      f.T = T; f.P = P; f.D = D; f.Lo = Lo; f.Lv = Lv; return T * Lv * clampN(0.45 * P + 0.4 * D + 0.25 * Lo, 0, 1); });
+    const sm = d.map((v, b) => { const w = [d[b - 1], v, d[b + 1]].filter(x => x !== undefined).sort((x, y) => x - y); return w[w.length >> 1]; });   /* one odd bar is not a change */
+    if (tsec ? tsec.every(g => g.free) : bc < 2.2 && twMed < 0.6) sm.fill(0);   /* no pulse, no drive: a song with no beat stays free and calm */
+    else if (tsec) sm.forEach((v, b) => { const tb = bars[b].t - OFS; if (tsec.some(g => g.free && tb >= g.t0 - 0.5 && tb < g.t1)) sm[b] = 0; });
+    an_dbg.drv = F.map((f, b) => ({ t: +bars[b].t.toFixed(2), bpm: +f.bpm.toFixed(1), onR: +f.onR.toFixed(2), dens: +f.dens.toFixed(2), low: +f.low.toFixed(2), db: +f.db.toFixed(1), T: +f.T.toFixed(2), P: +f.P.toFixed(2), D: +f.D.toFixed(2), Lo: +f.Lo.toFixed(2), Lv: +f.Lv.toFixed(2), d: +sm[b].toFixed(2) }));
+    return sm;
+  })();
   /* the momentum a listener feels: it climbs no faster than a build can climb (it has to be earned), falls with the music, and a drop slams it straight up */
   const rawM = raw.map((v, b) => Math.max(v, Math.min(raw[b - 1] === undefined ? v : raw[b - 1], raw[b + 1] === undefined ? v : raw[b + 1])));   /* a one-bar fill or dropout is not a change of section */
   const RATE = 0.028 * barS, env0 = []; for (let b = 0; b < nBr; b++) env0.push(b ? Math.min(rawM[b], env0[b - 1] + RATE) : Math.min(rawM[0], 0.3));
@@ -4748,7 +4779,8 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     if (d.b - a < 4) continue; const top = 0.88 * env[d.b], e0 = env[a];
     for (let b = a; b < d.b; b++) env[b] = e0 + (top - e0) * Math.pow((b - a + 1) / (d.b - a), 1.3);   /* the build is the climb itself: it never reaches the drop's force before the drop */
   }
-  bars.forEach((br, b) => { br.raw = raw[b]; br.e = env[b]; });
+  for (let b = 0, Fh = 0; b < nBr; b++) { const F = 0.6 * clampN((drv[b] - 0.4) / 0.25, 0, 1); Fh = F >= Fh - 0.3 ? Math.max(F, Fh - 0.02) : F; env[b] = Math.max(env[b], Fh + 0.6 * (1 - Fh) * env[b]); }   /* the drive floor: a driving beat plays from bar 1 and still builds from there; a passing dip in the drive is held, a breakdown is not */
+  bars.forEach((br, b) => { br.raw = raw[b]; br.e = env[b]; br.d = drv[b]; });
   for (let i = 0; i < nB; i++) { let b = 0; while (b + 1 < nBr && bars[b + 1].i <= i) b++; energy[i] = env[b]; }
   const lifts = demoted.filter(d => keep.every(k => Math.abs(k.b - d.b) >= 8)).map(d => ({ b: d.b, t: d.t, s: 1 })); for (let b = 4; b < bars.length; b++) { const s = bars[b].rise, post = bars[b].raw; if (s > 0.1 && post > 0.75 && bars[b].raw > bars[b - 1].raw + 0.06 && !keep.some(d => Math.abs(d.b - b) < 8) && !lifts.some(d => Math.abs(d.b - b) < 8)) lifts.push({ b, t: bars[b].t, s }); }
   const lvl = e => e < 0.38 ? 0 : e < 0.7 ? 1 : 2, secs = [];
@@ -4767,7 +4799,7 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   /* onsets (for a song with no pulse): peaks of the envelope */
   const onsets = []; for (let t = 2; t < nF - 2; t++) if (on[t] > 1.5 && on[t] >= on[t - 1] && on[t] > on[t + 1] && on[t] >= on[t - 2] && on[t] >= on[t + 2]) onsets.push({ t: t / fps + OFS, s: on[t] });
   if (prog) prog(1);
-  return { bpm, period: period / fps, conf, beats, downbeats: beats.filter((_, i) => i >= dph && (i - dph) % 4 === 0), down: dph, bars: bars.map(b => ({ t: b.t, e: +b.e.toFixed(3), i: b.i, raw: +b.raw.toFixed(3) })), energy, loud, lo: bLo, hi: bHi, bon: bOn, drops: keep.map(d => d.t), lifts: liftK.map(d => d.t), turns, gaps, pulse: +bc.toFixed(2), free: tsec ? tsec.every(g => g.free) : bc < 2.2 && twMed < 0.6,   /* a steady pulse whose phase jumps (songs joined end to end) still has a beat to keep */ tsec: tsec ? tsec.map(g => ({ t0: g.t0 + OFS, t1: g.t1 + OFS, bpm: +g.bpm.toFixed(2), period: g.P / fps, free: g.free, pulse: g.pulse })) : null, sections, onsets, dur, fps };
+  return { bpm, period: period / fps, conf, beats, downbeats: beats.filter((_, i) => i >= dph && (i - dph) % 4 === 0), down: dph, bars: bars.map(b => ({ t: b.t, e: +b.e.toFixed(3), i: b.i, raw: +b.raw.toFixed(3), d: +b.d.toFixed(2) })), drive: +(drv.slice(0, 8).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(8, drv.length))).toFixed(2), energy, loud, lo: bLo, hi: bHi, bon: bOn, drops: keep.map(d => d.t), lifts: liftK.map(d => d.t), turns, gaps, pulse: +bc.toFixed(2), free: tsec ? tsec.every(g => g.free) : bc < 2.2 && twMed < 0.6,   /* a steady pulse whose phase jumps (songs joined end to end) still has a beat to keep */ tsec: tsec ? tsec.map(g => ({ t0: g.t0 + OFS, t1: g.t1 + OFS, bpm: +g.bpm.toFixed(2), period: g.P / fps, free: g.free, pulse: g.pulse })) : null, sections, onsets, dur, fps };
 }
 function clampN(v, a, b) { return v < a ? a : v > b ? b : v; }
 /* the pure entry point (no DOM, no audio graph): mono PCM in, the song's map out. Shared with any other module that needs the beat. */
@@ -5072,7 +5104,7 @@ function musScore(an, pl) {
   return out;
 }
 function musEnter(s, j, why) {   /* an entrance is seen on its beat: he steps into the frame at its edge on the beat itself (j > 0: stacked in behind him, all on the same beat) */
-  const e = musSpawn(s), k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), sx = s > 0 ? W - 4 - j * 15 * DPR : 4 + j * 15 * DPR, edge = cam.x + (cam.wx || 0) + (cam.hx || 0) + (sx - W / 2 - (cam.sx || 0)) / k;
+  const e = musSpawn(s), k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), ins = 4 + (musBW() ? 0.012 * W : 0), sx = s > 0 ? W - ins - j * 15 * DPR : ins + j * 15 * DPR, edge = cam.x + (cam.wx || 0) + (cam.hx || 0) + (sx - W / 2 - (cam.sx || 0)) / k;
   if ((edge - P.x) * s > 70 * R) e.x = edge; else e.x = P.x + s * 70 * R + s * j * 16;
   e.musIn = 1; e.musWhy = why || ''; return e;
 }
@@ -5207,6 +5239,7 @@ function musTick(rdt) {
   musQueue(t);
   musStand(t);
   musCam(t);
+  musKata(t);
   while (MUS.hi < pl.length) {
     const h = pl[MUS.hi]; if (h.t - t > 0.4 + Math.max(h.lead0 || 0, (h.stopMs || 0) / 1000)) break;
     MUS.stopMs = h.stopMs || 0;
@@ -5327,6 +5360,7 @@ function musLiveTick(t) {   /* true: nothing for the director to do yet */
   if (gapR > 400) musLiveFlush(t);   /* back from a pause: the plan is stale, the song went on without us */
   const s = L.h.state, r = L.h.raw; L.st = s;
   if (r) { L.eMax = Math.max(L.eMax * Math.exp(-Math.min(gapR, 200) / 1000 / 90), r.rms || 0, 1e-4); L.rmsMax = Math.max((L.rmsMax || 1e-4) * Math.exp(-Math.min(gapR, 200) / 1000 / 300), r.rms || 0); const kq = 1 - Math.exp(-Math.min(gapR, 200) / 1500); L.lvl = (L.lvl || r.rms || 0) + kq * ((r.rms || 0) - (L.lvl || 0)); L.lvlMax = Math.max((L.lvlMax || 1e-4) * Math.exp(-Math.min(gapR, 200) / 1000 / 150), L.lvl);   /* the loudness a listener feels: a second and a half of it, against the loudest the song has been */ L.silentT = (r.rms || 0) < 2e-4 ? L.silentT + gapR / 1000 : 0; } else L.silentT += gapR / 1000;
+  if (r && r.lastOnsetT >= 0 && r.lastOnsetT !== L.lastOn) { L.lastOn = r.lastOnsetT; (L.onT || (L.onT = [])).push(t); if (L.onT.length > 64) L.onT.shift(); }   /* the hits, for the drive */
   const ok = !!(r && r.locked && r.T > 0 && isFinite(r.tb) && s.confidence >= (L.lockT === null ? 0.4 : 0.2));
   const okS = ok && L.lockT === null ? (Math.abs(r.T - (L.T1 || 0)) < 0.02 * r.T ? (L.okN = (L.okN || 0) + gapR) : (L.okN = 0, L.T1 = r.T, 0)) >= 900 : ok;   /* the first lock must hold its tempo for most of a second: a wrong first guess is worse than a late one */
   if (okS) { if (L.lockT === null) { L.lockT = t; L.lockR = T.real; } L.lostT = null; musLiveGrid(t, r, s); }
@@ -5363,8 +5397,12 @@ function musLiveBar(kb, i, r, s) {
   const tgt = clamp(Math.pow((L.lvl || 0) / (L.lvlMax || 1), 1.6) * (0.7 + 0.3 * clamp(s.confidence / 0.6, 0, 1)), 0, 1), RATE = 0.028 * 4 * per;
   const m0 = L.m; L.m = L.dropBar !== undefined && kb >= L.dropBar && kb < L.dropBar + 8 ? Math.max(L.m, 0.92) : tgt > L.m ? Math.min(tgt, L.m + RATE) : L.m - 0.45 * (L.m - tgt);   /* momentum is earned bar by bar, falls with the music, and a drop slams it up */
   L.mPre.push(m0); if (L.mPre.length > 12) L.mPre.shift();
-  const lv = L.m >= 0.85 ? 2 : L.m >= 0.5 ? 1 : 0, bar = { t: B[i], i, e: +L.m.toFixed(3), raw: +tgt.toFixed(3), lv };
-  an.bars[kb] = bar; if (L.m >= 0.4 && an.openT >= 1e9) an.openT = B[i];
+  /* the drive, live: the tempo, how sure the beat is, the hits a second over the last four seconds, the level against the loudest so far — the same fixed scale as a file's */
+  const dens = (L.onT || []).filter(x => x > B[i] - 4).length / 4, dl = clamp((60 / per - 85) / 40, 0, 1) * clamp((20 * Math.log10((L.lvl || 1e-6) / (L.lvlMax || 1e-6)) + 13) / 6, 0, 1) * clamp((20 * Math.log10(L.lvl || 1e-6) + 42) / 10, 0, 1) * clamp(0.6 * clamp((s.confidence - 0.3) / 0.4, 0, 1) + 0.4 * clamp((dens - 0.5) / 1.0, 0, 1), 0, 1);   /* the tracker reports only the strong hits: its density scale is lower */
+  const F = 0.6 * clamp((dl - 0.4) / 0.25, 0, 1); L.Fh = dl >= 0.15 ? Math.max(F, (L.Fh || 0) - 0.04) : F;   /* live readings wobble: the floor eases down, and only a real fall (the beat gone) drops it at once */
+  const eb = Math.max(L.m, L.Fh + 0.6 * (1 - L.Fh) * L.m);   /* a driving beat plays at once; the earned momentum still builds above it */
+  const lv = eb >= 0.85 ? 2 : eb >= 0.5 ? 1 : 0, bar = { t: B[i], i, e: +eb.toFixed(3), raw: +tgt.toFixed(3), lv, d: +dl.toFixed(2) };
+  an.bars[kb] = bar; if (eb >= 0.4 && an.openT >= 1e9) an.openT = B[i];
   const mv = MUS.mov; mv.lv[kb] = lv; if (lv === 2) L.peaked = 1;
   const g = lv === 2 ? '急' : lv === 1 ? '破' : L.peaked ? '間' : '序'; if (mv.out[mv.out.length - 1].g !== g) mv.out.push({ g, t0: B[i] });
   MUS.plan.ph[kb] = { p8: kb % 8, ph: Math.floor(kb / 8) };
@@ -5694,17 +5732,63 @@ function musMoves(an) {   /* once per song: each bar's movement — 0 序/間 (q
   for (const d of an.drops) { const bi = bs.findIndex(x => Math.abs(x.t - d) < 0.3); if (bi >= 0) for (let j = bi; j < Math.min(lv.length, bi + 4); j++) lv[j] = 2; }
   let pk = lv.indexOf(2); if (pk < 0) pk = lv.length;   /* before the first peak: 序 until the music first turns a corner (or halfway), then 破 builds into it */
   const tp = bs[pk] ? bs[pk].t : an.dur, tt = (an.turns || []).find(x => x > tp * 0.2 && x < tp - 2), split = tt || tp / 2;
-  const op = (bs.find(x => x.e >= 0.4) || { t: an.dur }).t; for (let i = 0; i < pk; i++) lv[i] = bs[i].t < Math.max(split, op) - 0.1 ? 0 : bs[i].e >= 0.3 ? 1 : 0;   /* the opening stays 序 until the music has clearly built */
+  const op = (bs.find(x => x.e >= 0.4) || { t: an.dur }).t; for (let i = 0; i < pk; i++) if (!(bs[i].d >= 0.45)) lv[i] = bs[i].t < Math.max(split, op) - 0.1 ? 0 : bs[i].e >= 0.3 ? 1 : 0;   /* the opening stays 序 until the music has clearly built */
   let gr = 0; const gl = lv.map((l, i) => { if (l === 0 && i >= pk) { gr = 0; return -1; } gr = Math.max(gr, l); return gr; });   /* the movement only climbs (序 → 破 → 急) until the music falls quiet (間) */
   const out = []; gl.forEach((l, i) => { const g = l === 2 ? '急' : l === 1 ? '破' : l < 0 ? '間' : '序'; if (!out.length || out[out.length - 1].g !== g) out.push({ g, t0: bs[i].t }); });
   if (out.length) out[0].t0 = 0;
   return (MUS.mov = { an, out, lv });
 }
+/* THE BEAT WORLD — whenever the music drives, the world keeps time with it, fight or no fight: the sky glows on the kick, the moon throbs,
+   the reeds pump, the wet ground rings, the frame punches on the downbeat and the ash drifts at the tempo. Photosensitive-safe by design: a soft glow
+   of a few per cent of the sky's brightness on the sky alone, never more than three a second, nothing at all with Reduce motion; 'Beat flash' turns the glow off. */
+function musBWs(an) {   /* once per song: how hard each beat hits (its onset against the song's median beat) and whether it may flash (>= 0.34 s apart) */
+  if (MUS.bwA === an && MUS.bwN === an.beats.length) return MUS.bwS;
+  const B = an.beats, on = an.bon || [], v = on.slice().sort((a, b) => a - b), med = v[v.length >> 1] || 1, S0 = new Float32Array(B.length), F0 = new Uint8Array(B.length);
+  let last = -9; for (let i = 0; i < B.length; i++) { S0[i] = on.length ? clamp((on[i] || 0) / (1.3 * med), 0.3, 1) : 0.7; if (B[i] - last >= 0.34) { F0[i] = 1; last = B[i]; } }
+  MUS.bwA = an; MUS.bwN = B.length; MUS.bwF = F0; return (MUS.bwS = S0);
+}
+function musBW() {
+  if (!G.music || !MUS.an || MUS.an.free || SET.reduce || !MUS.an.beats.length) return null;
+  if (MUS.bwK === T.real && MUS.bwC !== undefined) return MUS.bwC;
+  const an = MUS.an, t = musNow(), b = musBeat(t); MUS.bwK = T.real; MUS.bwC = null; if (b.i < 0) return null;
+  const g = musGate(t); if (g < 0.02) return null;
+  const S0 = musBWs(an), s = S0[b.i] || 0.7, kick = s * Math.exp(-b.age / 0.09);
+  return (MUS.bwC = { g, s, kick, flash: MUS.bwF[b.i] ? kick : 0, down: b.pos === 0 ? Math.exp(-b.age / 0.12) : 0, age: b.age, pos: b.pos, bpm: an.bpm || 120 });
+}
+function musGate(t) {   /* how far the world keeps time now: drive opens it; a song that only builds gets a little of it at full force */
+  const an = MUS.an, bs = an.bars; let k = MUS.bwBk || 0; if (k >= bs.length || !bs[k] || bs[k].t > t) k = 0; while (k + 1 < bs.length && bs[k + 1] && bs[k + 1].t <= t) k++; MUS.bwBk = k;
+  const br = bs[k] || { d: 0, e: 0 }; return Math.max(clamp(((br.d || 0) - 0.3) / 0.35, 0, 1), 0.4 * clamp(((br.e || 0) - 0.6) / 0.3, 0, 1));
+}
+/* SHADOW KATA — while the music drives and nobody is within reach, he does not stand and wait: he keeps the beat with the sword. A step on the beat, a flick,
+   a turn, the blade home on the downbeat; now and then, with the ground empty and the next draw well off, a sheathed dash through nothing, leaving afterimages.
+   Only between draws: it never takes the beat a planned cut needs (the next release must be a third of a second off), and it is only a pose and a little ground. */
+const MUS_KATA = [['sheathe', 34], ['stance', 26], ['cutHi', 44], ['spinBack', 32], ['sheathe', 34], ['deep', 26], ['cutLo', 44], ['cutBack', 32]];
+function musKata(t) {
+  const K = MUS.kata || (MUS.kata = { bi: -1, n: 0, dsh: -9, x0: P.x, dT: -1e9, dir: 1 }), an = MUS.an;
+  if (T.real - K.dT < 170 && !SET.reduce) { if (T.real - (K.gT || 0) > 28) { K.gT = T.real; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: P.face, sc: 1, life: 300, max: 300, c: '#3a3431' }); if (afters.length > 70) afters.splice(0, afters.length - 70); } }
+  if (an.free || P.act || P.air || P.dead || P.hide || G.ts || (active && held[active]) || MUS.stand) return;
+  const b = musBeat(t + 0.035); if (b.i < 0 || b.i === K.bi) return; K.bi = b.i; if (b.age > 0.07) return;   /* on the beat or not at all */
+  if (musGate(t) < 0.35) return;
+  const near = enemies.find(e => !e.dead && !e.frozen && Math.abs(e.x - P.x) < 48 * R);
+  const nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9; if (gap < 0.34) return;
+  const pos = b.pos, step = MUS_KATA[(pos + 4 * (Math.floor((b.i - an.down) / 4) & 1)) % 8];
+  if (near) { P.face = sgn(near.x - P.x) || P.face; setPose(pos % 2 ? 'stance' : 'deep', 24); MUS.kataT = T.real + Math.min(380, 0.75 * (an.period || 0.5) * 1000); K.n++; return; }   /* a man in reach: no flourish, the guard shifts on the beat, eyes on him */
+  if (pos === 0 && gap > 1.1 && K.n - K.dsh >= 6 && !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 160 * R)) {   /* the ground is empty: through it, sword sheathed */
+    K.dsh = K.n; K.dir = P.x > K.x0 + 20 ? -1 : P.x < K.x0 - 20 ? 1 : -K.dir; P.face = K.dir; P.vx = K.dir * 560 * Math.min(1.6, Math.sqrt(R)); setPose('dash', Infinity); K.dT = T.real; MUS.kataT = T.real + 260; K.n++; return;
+  }
+  K.n++; setPose(step[0], step[1]); MUS.kataT = T.real + Math.min(420, 0.8 * (an.period || 0.5) * 1000);
+  if (step[0] === 'stance' || step[0] === 'deep') P.vx += P.face * 75; else if (step[0] === 'spinBack' || step[0] === 'cutBack') { P.face = -P.face; P.vx += P.face * 40; }
+  else if (step[0] === 'sheathe') P.ss = 0.05;
+}
+function musPunch() {   /* the frame leans in a breath on the downbeat (Screen shake and no big device running) */
+  if (!G.music || !SET.shake || G.ts || G.whip || G.impact > 0 || MUS.stand || !KMAX()) return 0;
+  const BW = musBW(); return BW ? 0.02 * BW.g * BW.down : 0;
+}
 function musSky() {
   const t = musClock(), b = musBeat(t), up = H > W * 1.25, an = MUS.an;
   let red = 0; for (const d of an.drops) { const a = t - d; if (a > -0.05 && a < 4 * an.period) red = Math.max(red, 1 - a / (4 * an.period)); }
   const pulse = an.free ? 0 : b.k * (0.25 + 0.75 * b.e) * (SET.reduce ? 0.4 : 1), base = up ? W * 0.27 : Math.min(W, H) * 0.1;
-  const mr = base * (1 + 0.035 * pulse + 0.12 * red), mx = up ? W * 0.56 - cam.x * S * 0.012 : W * 0.72 - cam.x * S * 0.03, my = up ? GY * 0.47 : GY * 0.3;
+  const BW = musBW(), mr = base * (1 + 0.035 * pulse + 0.12 * red + (BW ? 0.08 * BW.g * BW.kick : 0)), mx = up ? W * 0.56 - cam.x * S * 0.012 : W * 0.72 - cam.x * S * 0.03, my = up ? GY * 0.47 : GY * 0.3;
   return { t, b, up, mr, mx, my, red, pulse, sec: musSec(t) };
 }
 function musTitleA() {   /* the title and the kill captions share one slot: the title leaves in a tenth of a second before a caption is shown, and comes back only once the caption has gone */

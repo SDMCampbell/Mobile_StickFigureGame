@@ -3,16 +3,16 @@
  "goal": "IAI is a browser iaijutsu brawler (single self-contained HTML, published as Samuel's 'One Button' artifact) played with two directional inputs on phone or desktop: hold to choose a draw, release to cut. This run refines its visual design and animation so every draw, hit, kill and idle moment looks and feels like a fluid, weighty, ink-painted samurai film, while staying instantly readable at a glance on a phone and at 60 fps.",
  "settings": {
   "rounds_per_cycle": 6,
-  "cycles_per_run": 6
+  "cycles_per_run": 1
  },
- "run_number": 6,
- "run_start_version": 155,
- "target_version": 191,
- "last_completed_version": 192,
- "strongest_version": 192,
+ "run_number": 7,
+ "run_start_version": 192,
+ "target_version": 198,
+ "last_completed_version": 198,
+ "strongest_version": 198,
  "in_progress_round": null,
- "next_round_brief": "Run 6 is complete; see next_run_starting_brief.",
- "last_cycle_review": "Cycle 5 (v180-185), PM review: protected moments restored by ranking drops by impact (v180: Setsuna back at never 142.67, Mugen at 210, a Senba standoff on the first peak); Listen along (beta) built (v181: tab audio on desktop Chrome/Edge, mic fallback; simulated-stream sync median 4-11 ms on synthetic songs, 91% within 50 ms on never; real capture unverified) with faster drops (v185); per-section tempo (v182: 87 BPM half 24% -> 100% within 50 ms); reinforcements now enter on accents (v183: reinforce share 70% -> 11%) but men waiting at peaks only fell 13.5 -> 12.0; the portrait ink score lane (v184) fills the lower third subtly but reads a little like a rhythm-game lane (owner to judge; make it a setting). Open: listen-along keeps an old tempo ~12 s after an abrupt change; peak crowd; nothing verified by ear or on a real device. Directions tried: input source (listen along), analysis (per-section tempo), layout (ink score).",
+ "next_round_brief": "Run 7 done (v193-v198). Strongest v198. Next questions: the owner's verdict on Never's opening on a real phone with sound (is 3.4 kills/bar from bar 2 right, or too much?); the beat glow amplitude (+6.8% sky luminance) and the hills' swell by eye; Listen along with a real Spotify/YouTube tab (drive gate uses absolute level -42..-32 dBFS: a quiet tab or a mic reads as no drive); Neon's kick entry at 15 s now jumps straight to \u7834 action (5.5 kills/bar at 15-30 s vs 1.4) - confirm the owner likes it; kata dash is rare on Never (field seldom empty).",
+ "last_cycle_review": "Run 6 complete (v156-v192), pushed to main as b045902; the owner is now testing on the live site.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
   "Difficulty curve measured with scripted bots only; no human play-through",
@@ -29,6 +29,6 @@
   "v61 stingers and silences verified by offline render levels and code path, not heard."
  ],
  "next_run_starting_brief": "Starting brief - Run 7 (after run 6, v156-v191, Music Play)\nStrongest: v191 (release candidate). Music Play: song file / drag-drop / two built-in demos (Neon Tide 128 BPM original; the Bait Shop Rag banjo re-creation, the owner's choice) / Listen along beta (tab audio on desktop Chrome/Edge, mic fallback).\nProtect: the song clock as master (stepped |max| 8.3 ms, 0 misses; real-time p95 ~14-20 ms); the never 142.67 s inverted Setsuna and ~210 s Mugen (drops ranked by impact); sparse openings and momentum-driven density (MUSDIR); entrances stepping in on the beat (95-100%); per-section tempo; capture-refusal and sandbox paths; the results poster; the normal game (duel bench, harness).\nOpen questions:\n1. Real-device session with sound: the mix, the hitstop-as-presentation feel, the 16th-note flurries, phone frame cost after drops and at the Mugen split (88 ms worst headless).\n2. Real Listen along on Spotify and YouTube tabs (DRM capture unknown) and a real mic; calibrate the default latency.\n3. Peaks still read busy on desktop (8.5 men on screen at never peaks); the loudness-match floor costs crowd thinning. Try depth layers or background fights.\n4. The ink score lane (on by default): owner's verdict.\nAmbitious direction: a \"music video export\" - record the fight with the song to a shareable clip in the browser (MediaRecorder on the canvas + the song), or song-specific stages (palette, weather and time of day driven by the song's key, tempo and sections).",
- "updated": "2026-12-19T20:44:38-05:00",
- "run_focus": "Music Play: a new main-menu mode. The player loads a song (file upload / drag-drop; a built-in procedural demo track so it works with no file). The song plays and the samurai fights on his own, every cut, kill and cinematic device landing on the song's beats, bars and drops. Spotify/YouTube are a later question (no raw audio access; mic or tab-audio capture is the realistic route)."
+ "updated": "2026-12-20T02:28:49-05:00",
+ "run_focus": "Run 7 (one cycle): songs that start fast should play fast. The owner (2026-12-20): 'On a song like Never, which starts with a pretty fast beat already, there should be more action happening in the game, even if it's not combat. Maybe we do some kind of flashing effect on that, on the background... For a song like Never, it already starts pretty fast, so the gameplay should already be going pretty fast in music mode.'"
 }
