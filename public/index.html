@@ -761,6 +761,8 @@ const POSES = {
   cutRise:{ hip:[2,24], ch:[10,44], hd:[15,52], eF:[16,52], hF:[20,62], eB:[3,38], hB:[8,40], kF:[14,12], fF:[22,0], kB:[-11,11], fB:[-18,0], sw:1.35, dr:1 },
   cutSpin:{ hip:[0,24], ch:[-6,42], hd:[-9,50], eF:[-14,40], hF:[-26,36], eB:[-2,34], hB:[-8,30], kF:[10,12], fF:[16,0], kB:[-14,12], fB:[-22,0], sw:Math.PI - 0.15, dr:1 },
   hurt:   { hip:[-3,28], ch:[-9,46], hd:[-13,54], eF:[2,38], hF:[8,34], eB:[-14,40], hB:[-20,44], kF:[4,14], fF:[8,0], kB:[-8,14], fB:[-12,0], sw:0, dr:0 },
+  smoke:  { hip:[0,30], ch:[1,50], hd:[2.5,58.6], eF:[10,44], hF:[13.5,54.7], eB:[-4,39], hB:[3,30], kF:[6,15], fF:[9,0], kB:[-6,15], fB:[-9,0], sw:-0.2, dr:0 },   // the title: a kiseru at his lips, the other hand resting on the hilt (sw is the pipe's angle while the blade is home)
+  smokeLow:{ hip:[0,30], ch:[1,50], hd:[2,59.2], eF:[8,38.5], hF:[16,45], eB:[-4,39], hB:[3,30], kF:[6,15], fF:[9,0], kB:[-6,15], fB:[-9,0], sw:0.14, dr:0 },   // ...and lowered while the smoke leaves him
 };
 function clonePose(p) { const o = {}; for (const k of J) o[k] = [p[k][0], p[k][1]]; o.sw = p.sw; o.dr = p.dr; return o; }
 function lerpPoseInto(o, b, t) {
@@ -811,6 +813,7 @@ function buildFigure(p, st) {
   weapon(o, st.wpn, p, st);
   if (st.hakama) sleeve(p.ch, p.eF, p.hF);
   L(o, 'upper', p.ch, p.eF, 4.4, c); L(o, 'upper', p.eF, p.hF, 4.1, c);
+  if (st.pipe) pipePrims(o, pipeGeo(p));
   if (st.shield) fmShield(o, p);
   if (st.armor) {
     const ch = p.ch, ac = '#cfc4ab', ad = '#8e826c';
@@ -821,6 +824,14 @@ function buildFigure(p, st) {
     if (st.armor > 1) { o.push({ t: 2, g: 'upper', p: [ch[0] - 5, ch[1] - 7, ch[0] + 6, ch[1] - 7, ch[0] + 4, ch[1] - 19, ch[0] - 4, ch[1] - 19], c: ac }); L(o, 'upper', [ch[0] - 4, ch[1] - 11], [ch[0] + 5, ch[1] - 11], 0.8, ad); L(o, 'upper', [ch[0] - 4, ch[1] - 15], [ch[0] + 4, ch[1] - 15], 0.8, ad); }
   }
   return o;
+}
+/* the kiseru: a bamboo stem between a brass mouthpiece and a small upturned brass bowl, held a little short of the middle */
+function pipeGeo(p) {
+  const h = p.hF, ca = Math.cos(p.sw), sa = Math.sin(p.sw), at = d => [h[0] + ca * d, h[1] + sa * d], b = at(7);
+  return { m: at(-5.5), s0: at(-3.7), s1: at(5.3), b, cup: [b[0] - sa * 2, b[1] + ca * 2], em: [b[0] - sa * 2.9, b[1] + ca * 2.9] };
+}
+function pipePrims(o, g) {
+  L(o, 'weapon', g.s0, g.s1, 1.2, '#8a5a34'); L(o, 'weapon', g.m, g.s0, 1.4, '#c9a24a'); L(o, 'weapon', g.s1, g.b, 1.6, '#c9a24a'); L(o, 'weapon', g.b, g.cup, 1.9, '#c9a24a');
 }
 function hat(o, kind, h, st) {
   const x = h[0], y = h[1];
@@ -1052,8 +1063,7 @@ cv.addEventListener('pointerdown', e => {
     PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
   MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
-  if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; }
-    if (G.mode === 'title' && G.titleBox) { const tb = G.titleBox; if (x >= tb[0] && x <= tb[2] && y >= tb[1] && y <= tb[3]) { ptrSide[e.pointerId] = 'menu'; G.titleNudge = performance.now(); return; } } }   /* a tap on the instructions reads them: it does not start a run (the link's underline answers, so the tap is not lost) */   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
+  if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; } }   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
   if (G.mode === 'pause' && MENU.rects.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of MENU.rects) { if (r.id === 'sound' && r.y < H * 0.2) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); } if (x >= x0 - 12 * DPR && x <= x1 + 12 * DPR && y >= y0 && y <= y1) { ptrSide[e.pointerId] = 'menu'; return; } }   /* a near miss between the pause plates does nothing; the open painting around them still resumes */
   const side = x < playerScreenX() ? 'L' : 'R';
   ptrSide[e.pointerId] = sidePress(side);
@@ -2647,33 +2657,10 @@ function moveRef() {   // every draw, for the reference list in Moves & Settings
     [both + ' HOLD', 'Kasumi', 'stand still: cuts bloom all around you'], [both + ' LONG HOLD', 'Senba', 'half meter: a thousand blades fill the field'],
     ['FULL METER', 'Mugen', 'hold until the ring burns red'], ['✦ GOLD RING', 'Counter', 'Oni & Ronin only: release as it shuts - ×3']];
 }
-function titleRows() {
-  const rows = [['TAP', 'Senkō — flash-step through the ranks'], ['TAP · TAP · TAP', 'Shukuchi — tap in rhythm to chain the steps']];
-  for (const L of LESSONS) if (L.move !== 'senko' && KNOWN.has(L.move)) rows.push([inputLabel(L.input).toUpperCase(), L.name + ' — ' + L.does]);
-  if (KNOWN.has('mugen')) rows.push(['FULL METER', 'Mugen — hold until the ring burns red']);
-  return rows;
-}
 function wrapText(s, maxW) {   // ctx.font must already be set
   const out = []; let line = '';
   for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > maxW) { out.push(line); line = w; } else line = t; }
   if (line) out.push(line); return out;
-}
-// lay the title scroll out to fit the space it has: shrink the type before anything is cut off
-function titleLayout(rows, head, foot, pw, availH, f0) {
-  let k = 1, L;
-  for (let tries = 0; tries < 12; tries++, k *= 0.92) {
-    const fs = f0 * k, lh = fs * 1.55 * FS, pad = 12 * FS * k, gap = 10 * FS * k, inner = pw - 2 * pad;
-    ctx.font = `800 ${Math.round(fs * FS)}px ${FONT}`;
-    const colA = Math.max(...rows.map(r => ctx.measureText(r[0]).width)), headW = ctx.measureText(head).width;
-    ctx.font = `500 ${Math.round(fs * FS)}px ${FONT}`;
-    const dw = inner - colA - gap, wr = rows.map(r => wrapText(r[1], dw)), dMax = Math.max(...wr.map(w => Math.max(...w.map(x => ctx.measureText(x).width))));
-    ctx.font = `600 ${Math.round(fs * 0.92 * FS)}px ${FONT}`;
-    const fl = wrapText(foot, inner);
-    const nl = 1 + 0.5 + wr.reduce((a, w) => a + w.length, 0) + 0.5 + fl.length, h = nl * lh + 2 * pad;
-    L = { fs, lh, pad, gap, colA, wr, fl, h, blockW: colA + gap + dMax, ok: h <= availH && headW <= inner && dw > 60 * FS };
-    if (L.ok) break;
-  }
-  return L;
 }
 // a lesson card: the draw's name, its input and what it is for - over the sky, never in the way of the fight, and only for a few seconds
 function lessonUpdate() {
@@ -2805,7 +2792,7 @@ function drawReeds(front) {
     }
     ctx.moveTo(x, base); ctx.quadraticCurveTo(x + bend * 0.2, base + h * 0.6, x + bend, base + h);
   }
-  ctx.lineWidth = front ? 1.5 : 1.1; ctx.stroke();
+  ctx.lineWidth = (front ? 1.5 : 1.1) / Math.pow(cam.oz || 1, 0.6); ctx.stroke();   /* the title's close-up keeps the reeds fine */
 }
 
 /* =========================================================================
@@ -2836,10 +2823,12 @@ function startWave(n, joined) {   // joined: the next host arrives while the las
   if (joined) G.joinT = T.real;
 }
 function startGame() {
+  const op = G.mode === 'title' && (P.poseT === 'smoke' || P.poseT === 'smokeLow') ? { pose: P.pose, t: P.poseT, x: cam.x, y: cam.y } : null;   /* from the title's close-up: the opening shot (see THE OPENING SHOT) */
   erupts = []; enemies = []; arrows = []; fx = []; parts = []; pieces = []; decals = []; afters = []; texts = []; lumps = [];
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
   G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
+  if (op) { P.pose = op.pose; P.poseT = op.t; cam.x = op.x; cam.y = op.y; pipeDrop(); } else { PIPE.k = 0; PIPE.pc = null; }
   startWave(1);
   setTimeout(() => showHint('start'), 900);
 }
@@ -3190,7 +3179,8 @@ function update(rdt) {
   if (!isFinite(cam.fx)) cam.fx = 0; if (!isFinite(cam.fy)) cam.fy = 0; if (!isFinite(cam.fz)) cam.fz = 1; if (!isFinite(cam.x)) { cam.x = P.x; cam.vx = 0; } if (!isFinite(cam.y)) cam.y = 0;   // a bad number must never take the camera with it
   cam.kz += (cam.fz - cam.kz) * (1 - Math.exp(-rdt / 45));
   G.focus = (G.focus || 0) + ((T.real < cam.funtil && (cam.fw || 0) >= 1 ? Math.min(1, 0.35 + 0.2 * cam.fw) : G.finale ? 1 : 0) - (G.focus || 0)) * (1 - Math.exp(-rdt / (T.real < cam.funtil ? 50 : 200)));
-  cam.y += (cam.fy - cam.y) * (1 - Math.exp(-rdt / 90));
+  openStep(rdt);
+  cam.y += (cam.fy + (cam.oy || 0) - cam.y) * (1 - Math.exp(-rdt / 90));
   {   // air juggles: the camera rises with the highest fighter in the fight
     let top = P.dead ? 0 : P.y;
     for (const e of enemies) if (!e.dead && e.y > 8 && Math.abs(e.x - P.x) < 220) top = Math.max(top, e.y);
@@ -3202,7 +3192,7 @@ function update(rdt) {
     cam.bz += (want - cam.bz) * (1 - Math.exp(-rdt / 900)); if (Math.abs(want - cam.bz) < 0.002) cam.bz = want;
     cam.z *= cam.bz / z0; R = 1 / cam.bz; portZoom();
   }
-  { const zt = cam.tz * cam.kz * cam.bz * (cam.mz || 1) * (1 + musPunch()); cam.z += (zt - cam.z) * (1 - Math.exp(-rdt / (P.dead ? 260 : 90))); if (cam.cutZ) { cam.z = zt; cam.cutZ = 0; } }   /* Music Play's setups scale the frame (cam.mz); a cut lands it at once */
+  { const zt = cam.tz * cam.kz * cam.bz * (cam.mz || 1) * (cam.oz || 1) * (1 + musPunch()); cam.z += (zt - cam.z) * (1 - Math.exp(-rdt / (P.dead ? 260 : 90))); if (cam.cutZ) { cam.z = zt; cam.cutZ = 0; } }   /* Music Play's setups scale the frame (cam.mz); a cut lands it at once */
   G.letter += (G.letterT - G.letter) * (1 - Math.exp(-rdt / 70));
   G.sun = Math.max(0, G.sun - rdt / 700);
   for (const w of G.washes) w.life -= rdt; G.washes = G.washes.filter(w => w.life > 0);
@@ -3316,6 +3306,8 @@ function updatePlayer(dt, gms) {
       const k = tierOf(now() - held[active].t);
       setPose(k >= 2 ? 'deep' : 'stance', 22);
     } else if (G.music && MUS.kataT > T.real) { /* the shadow kata holds its pose for the beat */ }
+    else if (G.mode === 'title') { /* the title's pipe: titleUpdate holds the pose */ }
+    else if (P.poseT === 'smoke' || P.poseT === 'smokeLow') setPose('idle', 9);   /* the pipe has gone: the hand comes down to the hilt */
     else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
     else if (P.poseT === 'sheathe') setPose('idle', 6);
   }
@@ -3323,6 +3315,7 @@ function updatePlayer(dt, gms) {
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
   const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0);
+  PSTYLE.pipe = G.mode === 'title' && !P.act ? 1 : 0;
   P.prims = buildFigure(breathe(P.pose), pk > 0 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE);
   P.charging = chg;
   if (G.mode === 'play' && !P.dead && !G.letterT) { if (chg >= 0) cam.tz = 1 + (KMAX() ? 0.06 : 0.028) * (chg + 1); else if (!P.act && cam.tz > 1 && cam.tz < 1.32) cam.tz = 1; }
@@ -3346,6 +3339,7 @@ function breathe(p) {
   if (P.act || P.air) return p;
   const q = clonePose(p), b = Math.sin(T.real / 520) * 0.8;
   q.ch[1] += b; q.hd[1] += b; q.eF[1] += b * 0.6; q.eB[1] += b * 0.6;
+  if (P.poseT === 'smoke') q.hF[1] += b;   /* the pipe stays at his lips */
   return q;
 }
 function updateScarf(dt) {
@@ -3435,7 +3429,7 @@ function simWorld(dt, gms, rdt) {
       pc.slide -= dt * 1000; pc.x += pc.vx * dt; pc.y += pc.vy * dt;
       if (pc.slide <= 0) { pc.vx *= 1.8; pc.vy = 120; pc.vr = pc.vr2; }
     } else if (!pc.rest) {
-      pc.vy -= G_ACC * dt; pc.x += pc.vx * dt; pc.y += pc.vy * dt; pc.rot += pc.vr * dt;
+      pc.vy -= G_ACC * (pc.gk || 1) * dt; pc.x += pc.vx * dt; pc.y += pc.vy * dt; pc.rot += pc.vr * dt;
       if (pc.y < pc.base) {
         const hard = pc.vy < -260;
         if ((pc.fall || pc.kind === 'upper' || pc.kind === 'lower') && pc.vy < -430 && !pc.slam && T.real - (G.slamT || -1e9) > 110) {   // a body dropped from the sky lands with weight
@@ -3476,12 +3470,12 @@ function simWorld(dt, gms, rdt) {
   for (const t of texts) { t.life -= rdt / 1000; t.y += rdt / 1000 * 22; }
   texts = texts.filter(t => t.life > 0);
   // camera
-  const lead = P.dead ? 0 : P.face * 26 * R;
+  const lead = P.dead ? 0 : P.face * 26 * R * (1 - PIPE.e);   /* the opening shot holds him where the title had him and lets the lead in as it draws back */
   if (P.dead && G.deathX !== undefined && G.mode !== 'title') { const hd = G.deathHead, tx2 = hd && hd.life > 0 && T.real - G.deathT < 1900 ? lerp(G.deathX, hd.x, 0.7) : G.deathX; cam.x += (tx2 - cam.x) * (1 - Math.exp(-rdt / 260)); }
   const half = VIEW / Math.max(0.8, cam.z / cam.bz), mg = G.music && G.dolly ? 14 : 48, lean = P.dead || G.mode === 'title' ? cam.fx : clamp(cam.fx, -(half - mg * R), half - mg * R);   /* Music Play: following a falling line he may stand at the very edge */   // never lean the samurai out of frame
   const camX = !P.dead && P.act && P.act.camX !== undefined ? P.act.camX : null;   // a move that scatters him across the field names the point the camera follows
-  let tx = camX !== null ? camX + lean : P.x + lead + lean + (cam.mx || 0);
-  if (G.mode === 'title') tx = P.x + (H > W ? 0 : -VIEW * 0.3);
+  let tx = camX !== null ? camX + lean : P.x + lead + lean + (cam.mx || 0) + (cam.ox || 0);
+  if (G.mode === 'title') tx = P.x + (cam.ox || 0);
   if (G.boss && !G.boss.dead) tx = lerp(tx, (P.x + G.boss.x) / 2, 0.25);
   // spring camera: leads into dashes, overshoots a touch on arrival, then settles
   if (camX === null && P.act && /senko|rise|kaze|sky/.test(P.act.id) && P.act.t < 200) tx += P.act.dir * 46 * R;
@@ -3506,24 +3500,86 @@ function simWorld(dt, gms, rdt) {
 }
 
 /* ---------- title ---------- */
-// attract mode: ashigaru walk in from alternating sides and he cuts them down with a different draw each time
-const ATTRACT = [40, 600, 300, 900, 40, 600];
+/* THE OPENING SHOT — the title is a close-up: he stands in the rain with a kiseru, the smoke rising past the brim of his hat.
+   BEGIN: the pipe drops into the water, the camera draws back to the open field (SHOT_MS; a cut with Reduce motion) and the fight is on.
+   cam.oz multiplies the frame's zoom and cam.oy lowers its pivot to the ground, so his feet stay on the water line while he fills the sky;
+   cam.ox keeps him right of the words on a wide screen. None of it touches the fight's own camera terms (tz, kz, fz, mz). */
+const SHOT_MS = 1500;
+const PIPE = { k: 1, e: 1, z: 1, hold: 0, cyc: 600, glow: 0.35, wT: 0, pT: 0, wisp: [], puffs: [], pc: null, init: 0 };
+function closeZ() {   // how close the title stands: his hat just under the name (upright) or the top of the frame (wide), and never wider than the screen
+  const top = H > W ? GY * 0.2 + SAFE.t * DPR + 78 * FS : 40 * DPR + SAFE.t * DPR;
+  return clamp((GY - titleLiftWant() - top) / (74 * S), 1.5, H > W ? W / (62 * S) : 4.2);
+}
+function openStep(rdt) {   // every frame, before the camera settles
+  const was = PIPE.k;
+  if (!PIPE.init) { PIPE.init = 1; cam.cutZ = 1; cam.y = -40; }
+  if (G.mode === 'title') { PIPE.k = SET.reduce ? 1 : Math.min(1, PIPE.k + rdt / 1000); PIPE.z = closeZ(); PIPE.pc = null; }   /* how close is settled on the title and kept while the shot opens */
+  else if (G.mode !== 'pause' && PIPE.k > 0) { if (SET.reduce) PIPE.k = 0; else if (PIPE.hold > 0) PIPE.hold -= rdt; else PIPE.k = Math.max(0, PIPE.k - rdt / (SHOT_MS - 260)); }
+  if (SET.reduce && PIPE.k !== was) cam.cutZ = 1;
+  const k = PIPE.k, e = PIPE.e = k * k * (3 - 2 * k), kz = S * Math.max(0.2, cam.z);
+  cam.oz = Math.pow(PIPE.z, e); cam.oy = e > 0.001 ? -40 : 0;
+  cam.ox = H > W ? 0 : -W * (G.mode === 'title' ? 0.15 + 0.04 * e : 0.19 * e) / kz;
+  if (G.mode !== 'pause') smokeStep(rdt / 1000);
+  const pc = PIPE.pc;
+  if (pc && !pc.hit && pc.y <= pc.base + 0.01) {   // the pipe meets the water: a ring, a few drops, the ember dies with a hiss
+    pc.hit = 1; pc.vr *= 0.3; fx.push({ k: 'rip', x: pc.x, y: -2, r: 15, a: 0.75, life: 0.8, max: 0.8 });
+    for (let i = 0; i < 6; i++) parts.push({ x: pc.x + rnd(-2, 2), y: 2, vx: rnd(-34, 34), vy: rnd(40, 105), r: rnd(0.5, 1.1), life: rnd(0.25, 0.5), c: 'rgba(226,218,202,.8)' });
+    for (let i = 0; i < 5; i++) PIPE.puffs.push({ x: pc.x + rnd(-2, 2), y: 2.5, vx: rnd(-3, 3), vy: rnd(7, 13), r: rnd(1, 1.8), age: 0, life: rnd(0.9, 1.5) });
+    at(pc.x); tone(640, 250, 0.09, 0.11, 'sine'); noise(0.05, 1800, 700, 0.1, 'bandpass', 1.2); noise(0.34, 7400, 4200, 0.03, 'highpass', 0.7, 0.03);
+  }
+  if (pc && pc.life <= 0) PIPE.pc = null;
+}
+function pipeDrop() {   // BEGIN: his fingers open
+  const q = breathe(P.pose), g = pipeGeo(q), h = q.hF, o = [], w = toWorld(h[0], h[1], P.x, P.y, P.face, 1, 0);
+  pipePrims(o, g); for (const l of o) { l.x1 -= h[0]; l.y1 -= h[1]; l.x2 -= h[0]; l.y2 -= h[1]; }
+  PIPE.pc = { prims: o, x: w[0], y: w[1], face: P.face, sc: 1, rot: 0, vx: P.face * 13, vy: 30, vr: -4.6, gk: 0.2, life: 6, kind: 'weapon', rest: false, fountain: 0, base: 1.1 };
+  pieces.push(PIPE.pc); PIPE.hold = 260;
+  const em = toWorld(g.em[0], g.em[1], P.x, P.y, P.face, 1, 0); for (let i = 0; i < 4; i++) PIPE.puffs.push({ x: em[0] + rnd(-1, 1), y: em[1] + rnd(-1, 1), vx: rnd(-2, 5), vy: rnd(3, 9), r: rnd(0.9, 1.6), age: 0, life: rnd(1, 1.7) });   /* the ash shaken loose */
+}
+function smokeStep(dt) {
+  const W0 = PIPE.wisp, F = PIPE.puffs, wind = SET.reduce ? 0 : -2.2;
+  for (const w of W0) { w.age += dt; w.y += w.vy * dt; w.vy += (5.5 - w.vy) * dt * 0.5; w.x += wind * Math.min(1, w.age * 0.6) * dt; }
+  for (const f of F) { f.age += dt; f.x += (f.vx + wind * Math.min(1, f.age)) * dt; f.y += f.vy * dt; f.vx *= Math.exp(-1.7 * dt); f.vy += (4 - f.vy) * dt * 1.2; f.r += dt * (2.4 - f.age * 0.5); }
+  while (W0.length && W0[0].age >= W0[0].life) W0.shift();
+  for (let i = F.length - 1; i >= 0; i--) if (F[i].age >= F[i].life) F.splice(i, 1);
+}
 function titleUpdate(rdt, dt, gms) {
-  G.attT = (G.attT === undefined ? 900 : G.attT) - rdt;
-  if (G.attT <= 0 && enemies.length < 2 && !P.act) {
-    G.attSide = H > W ? -(G.attSide || 1) : 1;
-    const e = spawnEnemy(Math.random() < 0.7 ? 'grunt' : 'spear', G.attSide); e.x = P.x + G.attSide * (VIEW * 0.9 + 30); e.spd = 95;
-    G.attT = 2600;
+  // the smoking cycle: the pipe at his lips for a long draw (the ember brightens), then lowered while the smoke leaves him
+  if (G.modeT <= rdt + 1) { PIPE.cyc = 600; enemies.length = 0; if (T.real < 400) setPose('smoke', Infinity); }
+  PIPE.cyc = (PIPE.cyc + rdt) % 7600; const c = PIPE.cyc, lips = c < 3300, sec = rdt / 1000;
+  if (!P.act && !P.air) { setPose(lips ? 'smoke' : 'smokeLow', lips ? 4.5 : 3.2); P.face = 1; }
+  P.x += (0 - P.x) * (1 - Math.exp(-dt * 0.8));
+  PIPE.glow += ((lips && c > 1000 && c < 2700 ? 1 : 0.3) - PIPE.glow) * (1 - Math.exp(-rdt / 280));
+  const q = breathe(P.pose), g = pipeGeo(q);
+  PIPE.wT -= sec; if (PIPE.wT <= 0) {   /* the thread of smoke from the bowl */
+    PIPE.wT = 0.055; const em = toWorld(g.em[0], g.em[1], P.x, P.y, P.face, 1, 0);
+    PIPE.wisp.push({ x: em[0], y: em[1] + 0.3, vy: rnd(10.5, 12.5), age: 0, life: 3.3, ph: 0 }); if (PIPE.wisp.length > 90) PIPE.wisp.shift();
   }
-  if (!P.act && !P.air) {
-    const e = enemies.find(e => !e.dead && Math.abs(e.x - P.x) < 125);
-    if (e && G.modeT > 1200) execRelease({ side: e.x < P.x ? 'L' : 'R', ms: ATTRACT[(G.attN = (G.attN || 0) + 1) % ATTRACT.length] });
-  }
-  // drift back toward the middle between duels so he never walks off the scroll
-  if (!P.act && !enemies.length) { P.x += (0 - P.x) * (1 - Math.exp(-dt * 0.8)); if (H <= W && !held.L && !held.R) P.face = 1; }
+  if (!lips && c > 3750 && c < 5050) { PIPE.pT -= sec; if (PIPE.pT <= 0) {   /* the long breath out, from under the hat */
+    PIPE.pT = 0.075; const m = toWorld(q.hd[0] + 6.2, q.hd[1] - 2.9, P.x, P.y, P.face, 1, 0), u = 1 - (c - 3750) / 1300;
+    PIPE.puffs.push({ x: m[0], y: m[1], vx: P.face * rnd(9, 15) * (0.5 + 0.5 * u), vy: rnd(-1.5, 3), r: rnd(0.8, 1.4), age: 0, life: rnd(1.7, 2.6) });
+  } }
   updatePlayer(dt, gms);
   simWorld(dt, gms, rdt);
   G.callout = null; texts.length = 0;
+}
+function drawSmoke() {   // world space, over him: a pale thread that widens and wanders as it climbs, and the soft clouds of a breath
+  const W0 = PIPE.wisp, F = PIPE.puffs; if (!W0.length && !F.length) return;
+  ctx.save(); ctx.lineCap = 'round';
+  const sx = w => w.x + Math.sin(T.real / 640 - w.age * 1.7) * (0.15 + 1.05 * w.age) + Math.sin(T.real / 1430 + w.age * 0.9) * 0.5 * w.age;
+  for (let i = 1; i < W0.length; i++) {
+    const a = W0[i - 1], b = W0[i]; if (a.age - b.age > 0.2) continue;   /* a gap in the thread (he lowered the pipe, the page slept) is not bridged */
+    const u = a.age / a.life, al = 0.62 * Math.min(1, a.age * 5) * Math.pow(1 - u, 1.25);
+    ctx.strokeStyle = `rgba(245,240,230,${al.toFixed(3)})`; ctx.lineWidth = 0.45 + 3.1 * u;
+    ctx.beginPath(); ctx.moveTo(sx(a), a.y); ctx.lineTo(sx(b), b.y); ctx.stroke();
+  }
+  for (const f of F) { const u = f.age / f.life; ctx.fillStyle = `rgba(245,240,230,${(0.2 * Math.min(1, f.age * 6) * (1 - u)).toFixed(3)})`; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); }
+  if (G.mode === 'title' && PSTYLE.pipe) {   // the ember in the bowl
+    const g = pipeGeo(breathe(P.pose)), em = toWorld(g.em[0], g.em[1] - 0.5, P.x, P.y, P.face, 1, 0), gl = PIPE.glow;
+    ctx.fillStyle = `rgba(255,150,70,${(0.2 * gl).toFixed(3)})`; ctx.beginPath(); ctx.arc(em[0], em[1], 1.5 + 1.6 * gl, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(${Math.round(190 + 60 * gl)},${Math.round(58 + 70 * gl)},30,1)`; ctx.beginPath(); ctx.arc(em[0], em[1], 0.75 + 0.2 * gl, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* =========================================================================
@@ -3548,7 +3604,11 @@ function drawBG() {
   g.addColorStop(0, danger && PL === PAL[0] ? '#b9ad9a' : PL.sky[0]); g.addColorStop(0.65, PL.sky[1]); g.addColorStop(1, PL.sky[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // moon
-  const MS = G.music && MUS.an ? musSky() : null, mx = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, my = MS ? MS.my : GY * 0.3, mr = MS ? MS.mr : Math.min(W, H) * 0.09;
+  const MS = G.music && MUS.an ? musSky() : null; let mx = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, my = MS ? MS.my : GY * 0.3, mr = MS ? MS.mr : Math.min(W, H) * 0.09;
+  if (PIPE.e > 0.002) {   /* the opening shot: the moon stands large behind his shoulder and falls back to its place as the frame opens */
+    const e = PIPE.e, k = S * cam.z, fx0 = W / 2 + (P.x - cam.x) * k;
+    mx = lerp(mx, fx0 + (H > W ? 0.13 : 0.075) * W, e); my = lerp(my, GY - 50 * k, e); mr = lerp(mr, 22 * k, e); if (MS) { MS.mx = mx; MS.my = my; MS.mr = mr; }
+  }
   { const BW = MS ? musBW() : null; if (BW && BW.flash > 0.02 && SET.bflash !== false) { const a = 0.32 * BW.g * BW.flash, rg = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, Math.max(W, H) * 0.85); rg.addColorStop(0, `rgba(255,249,236,${a.toFixed(3)})`); rg.addColorStop(0.45, `rgba(255,249,236,${(0.55 * a).toFixed(3)})`); rg.addColorStop(1, `rgba(255,249,236,${(0.12 * a).toFixed(3)})`); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, GY); } }   /* the sky glows on the kick */
   if (MS) musTitle(MS);
   ctx.fillStyle = G.boss ? 'rgba(158,15,24,.55)' : MS && MS.red > 0.01 ? `rgba(176,18,26,${0.32 + 0.4 * MS.red})` : PL.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
@@ -3616,7 +3676,7 @@ function drawBG() {
   gg.addColorStop(0, PL.sheen[0]); gg.addColorStop(0.35, PL.sheen[1]); gg.addColorStop(1, PL.sheen[2]);
   ctx.fillStyle = gg; ctx.fillRect(0, GY, W, H - GY + (cam.ly || 0));
   // moon reflection, broken by ripples
-  const mx2 = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, mr2 = MS ? Math.min(MS.mr, Math.min(W, H) * 0.14) : Math.min(W, H) * 0.09;
+  const mx2 = mx, mr2 = Math.min(mr, Math.min(W, H) * (MS ? 0.14 : 0.09));
   ctx.fillStyle = G.boss ? 'rgba(158,15,24,.3)' : PL.moon.replace(/[\d.]+\)$/, '0.2)');
   for (let i = 0; i < 6; i++) { const yy = GY + (GY - GY * 0.3) * 0.25 + i * mr2 * 0.22, ww = mr2 * (1 - i * 0.12) * (1 + 0.08 * Math.sin(T.real / 500 + i)); ctx.fillRect(mx2 - ww, yy, ww * 2, mr2 * 0.1); }
   // ash
@@ -3752,7 +3812,7 @@ function draw() {
   const ranks = dep > 0.05 ? enemies.slice().sort((a, b) => (b.ln || 0) - (a.ln || 0)) : enemies;
   formDrawGround(inv);
   // ground line + decals
-  ctx.fillStyle = 'rgba(15,12,11,.5)'; ctx.fillRect(cam.x - 2000 * R, -2, 4000 * R, 2);
+  { const gl = 2 / Math.sqrt(cam.oz || 1); ctx.fillStyle = 'rgba(15,12,11,.5)'; ctx.fillRect(cam.x - 2000 * R, -gl, 4000 * R, gl); }
   { const BW = musBW(); if (BW && BW.age < 0.6 && !P.hide) { const u = BW.age / 0.6, q = 1 - u, rx = 16 * R + VIEW * (BW.pos === 0 ? 0.95 : 0.6) * (1 - q * q); ctx.strokeStyle = `rgba(236,229,214,${(0.5 * BW.g * BW.s * q).toFixed(3)})`; ctx.lineWidth = (BW.pos === 0 ? 1.6 : 1) * R; ctx.beginPath(); ctx.ellipse(P.x, -1.5, rx, Math.max(1.2, rx * 0.035), 0, 0, TAU); if (BW.pos === 0) ctx.ellipse(P.x, -1.5, rx * 0.62, Math.max(1, rx * 0.022), 0, 0, TAU); ctx.stroke(); } }   /* the wet ground rings on the beat */
   for (const d of decals) {   // blood blots lying flat on the wet ground, spreading a little after they land
     if (d.mud) { ctx.fillStyle = `rgba(30,26,24,${d.a})`; ctx.fillRect(d.x - d.w / 2, -1.5, d.w, 1.8); continue; }
@@ -3794,7 +3854,7 @@ function draw() {
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.3; ctx.drawImage(RC.c, 0, bandY, W, bandH); ctx.restore();
   }
   // ripples
-  ctx.strokeStyle = 'rgba(214,204,186,.22)'; ctx.lineWidth = 0.7;
+  ctx.strokeStyle = 'rgba(214,204,186,.22)'; ctx.lineWidth = 0.7 / Math.pow(cam.oz || 1, 0.6);
   for (let i = 0; i < 26; i++) {
     const rx = Math.floor(cam.x / 40) * 40 + (hash(i * 5.1 + Math.floor(cam.x / 40)) - 0.5) * 900, ry = -4 - hash(i * 2.7) * 60, w2 = 8 + hash(i) * 26;
     ctx.beginPath(); ctx.moveTo(rx - w2, ry); ctx.lineTo(rx + w2, ry); ctx.stroke();
@@ -3825,6 +3885,7 @@ function draw() {
   if (G.ts && G.mode !== 'title') drawTS();
   // player
   if (!P.dead && G.mode !== 'over' && !P.hide) drawPlayer(figC);
+  drawSmoke();
   drawReeds(true);
   // fx
   drawFX(inv);
@@ -3952,6 +4013,7 @@ function draw() {
   if (G.mode === 'play') { drawInputFeedback(); drawCaption(); }
   if (G.mode === 'play' || G.mode === 'pause') { HUDA = G.mode === 'play' ? 1 - 0.75 * clamp(G.focus || 0, 0, 1) : 1; ctx.globalAlpha = HUDA; drawHUD(); HUDA = 1; ctx.globalAlpha = 1; }
   if (G.mode === 'title') drawTitle();
+  else if (PIPE.e > 0.01 && G.mode === 'play') { drawRain(PIPE.e); if (PIPE.hold > 0 && G.titleAt) titleName(G.titleAt[0], G.titleAt[1], 9, clamp(PIPE.hold / 260, 0, 1)); }   /* the opening shot: the rain thins as the frame draws back, the name lifts off the sky */
   if (G.mode === 'over') drawOver();
   if (G.mode === 'pause') drawPause();
   else if (G.mode === 'play' && MENU.resT && !SET.reduce && performance.now() - MENU.resT < 160) drawPause(1 - (performance.now() - MENU.resT) / 160);   /* resume: the ink wash lifts off in 160 ms (play is already live) */
@@ -4476,63 +4538,49 @@ function kakeClose(qx, py, qw, ph2, un) {
   };
   ctx.save(); ctx.globalAlpha = Math.min(1, un * 3); rod(py, false); rod(py + ph2 * un, true); ctx.restore(); ctx.globalAlpha = HUDA;
 }
-const TLINK = '◆\u00a0Moves\u00a0&\u00a0Settings';   /* the scroll's footer names the panel; the phrase is a link that opens the Moves list */
-function titleLink(pre, cx, yy, fs0, un, ML) {   /* the footer's last words in red lacquer, underlined: a tap there opens 技 Moves (Back goes to Settings, then the title) */
-  const d = DPR, fs = Math.max(fs0, labSz(1, 12.5)); ctx.font = `600 ${Math.round(fs0 * FS)}px ${FONT}`; const pw = ctx.measureText(pre).width; ctx.font = `800 ${Math.round(fs * FS)}px ${FONT}`; const lw = ctx.measureText(TLINK).width;   /* the link keeps the 12.5 css px floor of anything you can press */
-  const lg = 6 * d, x0 = cx - (pw + lg + lw) / 2, lx = x0 + pw + lg, aw = Math.max(lw + 16 * d, 48 * d), ax = lx + lw / 2 - aw / 2, ah = 48 * d, bot = Math.min(yy + ah / 2, ML.top - 6 * d), ay = bot - ah;   /* its tap area stays clear of the plates: it grows up into the scroll, never down onto BEGIN */
-  const m = MENU.mp, rg = MENU.kb && !ST.open && !MUS.open && menuSel() === 'moves', hv = rg || !!(m && !ST.open && !MUS.open && m[0] >= ax && m[0] <= ax + aw && m[1] >= ay && m[1] <= ay + ah) || performance.now() - (G.titleNudge || -1e9) < 450;
-  txt(pre, x0, yy, fs0, 'rgba(11,9,9,.7)', 'left', 600); txt(TLINK, lx, yy, fs, LACQ, 'left', 800);
-  ctx.fillStyle = LACQ; ctx.globalAlpha = hv ? 1 : 0.55; ctx.fillRect(lx, yy + fs * FS * 0.62, lw, (hv ? 2 : 1) * d); ctx.globalAlpha = HUDA;
-  if (rg) { const fp = fs * FS, rx = lx - 3 * d, ry = yy - fp * 0.72, rw = lw + 6 * d, rh = fp * 1.5 + 3 * d, rr = (x, y, w, h, o, lw2, c) => { ctx.strokeStyle = c; ctx.lineWidth = lw2; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - o, y - o, w + 2 * o, h + 2 * o, 4 * d + o); else ctx.rect(x - o, y - o, w + 2 * o, h + 2 * o); ctx.stroke(); }; rr(rx, ry, rw, rh, 0, 2 * d, 'rgba(11,9,9,.9)'); rr(rx, ry, rw, rh, 2.5 * d, 3 * d, COL.gold); }   /* the keyboard's ring, as on the plates: an ink line, then gold */
-  if (un >= 1) { MENU.rects.push({ id: 'moves', x: ax, y: ay, w: aw, h: ah }); G.titleLinkBox = { id: 'moves', lab: TLINK, sub: '', kind: 'link', x: +(ax / d).toFixed(1), y: +(ay / d).toFixed(1), w: +(aw / d).toFixed(1), h: +(ah / d).toFixed(1), fontCss: +(fs * FS / d).toFixed(1), subCss: 0 }; }
+/* THE TITLE — a close-up and three plates. The name is brushed on, he smokes in the rain, and the whole of the controls is one line above BEGIN:
+   every draw is listed in Moves & Settings, and the battle teaches them one at a time. */
+function titleHint(coarse) { return coarse ? 'Tap or hold to attack' : 'Tap or hold  ←  or  →  to attack'; }
+function titleHintPx() { return Math.round(labSz(13, 14.5) * menuK() * FS); }
+function titleLiftWant() {   /* a short upright screen: the painting rises until his feet stand clear of the hint (the same lift as the upright pause) */
+  if (!(H > W)) return 0; const ML = titleMenuLayout(touchUI(), 2); if (ML.mode !== 'stack') return 0;
+  return Math.max(0, GY + 6 * DPR - (ML.top - 10 * DPR - titleHintPx() * 1.7));
 }
-function drawTitle() {
-  G.titleBox = null; G.titleLinkBox = null;
-  const coarse = touchUI(), rows = titleRows(), ML = titleMenuLayout(coarse, rows.length);
-  const cx = ML.cx, top = GY * 0.2 + (H > W ? SAFE.t * DPR : 0), t = SET.reduce ? 9 : G.modeT / 1000;   /* reduced motion: no brush-in, no unrolling */
-  drawRain(1);
-  // 居合 brushed on stroke by stroke (left-to-right ink reveal), then the name stamps in red
+function titleName(cx, top, t, a) {   // 居合 brushed on stroke by stroke (left-to-right ink reveal), then the name stamps in red
+  const hk = HUDA; HUDA = a; ctx.save(); ctx.globalAlpha = a;
   ctx.font = `800 ${Math.round(64 * FS)}px ${FONT}`; const kw = ctx.measureText('居合').width;
   ctx.save(); ctx.beginPath(); ctx.rect(cx - kw / 2 - 10, top - 50 * FS, (kw + 20) * easeOut(clamp(t / 0.7, 0, 1)), 100 * FS); ctx.clip();
   txt('居合', cx, top, 64, COL.ink, 'center', 800); ctx.restore();
-  if (t > 0.65) { const k = clamp((t - 0.65) / 0.2, 0, 1); hanko(cx + kw / 2 + 22 * FS, top - 18 * FS, 17 * FS * (1.6 - 0.6 * easeOut(k)), TITLE, true); }
+  if (t > 0.65) { const k = clamp((t - 0.65) / 0.2, 0, 1); ctx.globalAlpha = a; hanko(cx + kw / 2 + 22 * FS, top - 18 * FS, 17 * FS * (1.6 - 0.6 * easeOut(k)), TITLE, true); }
   txt('DRAW · CUT · SHEATHE', cx, top + 54 * FS, labSz(11, 12.5), 'rgba(11,9,9,.7)', 'center', 700, clamp((t - 0.5) / 0.25, 0, 1));
-  const ctrl = coarse ? 'Touch LEFT or RIGHT of the samurai' : '◀ A / ← / J      ▶ D / → / K      (Space = facing side)';
-  const all = LESSONS.every(L => KNOWN.has(L.move));
-  const foot = all ? 'Every draw is listed in ' + TLINK : 'More draws come in battle · all in ' + TLINK;
-  const pw = ML.pw, un = easeOut(clamp((t - 0.45) / 0.25, 0, 1));
-  menuClear();
-  const ua = 1;   /* the plates brush in from the first frame (menuRevK); the scroll unrolls once the name is down */
-  // the scroll hangs between the name and the samurai's hat (upright), above the menu (a wide screen's left column) or over the ground (a short wide screen), and its type shrinks before anything is cut off
-  const y0 = top + 84 * FS, f0 = labSz(H > W ? 14 : 11, 12.5); let y1 = ML.mode === 'col' ? ML.colTop : H > W ? Math.min(GY - 20 * DPR, screenOf(P.x, 100)[1]) : GY - 12 * DPR;
-  let Ly = titleLayout(rows, ctrl, foot, pw, y1 - y0 - 18 * FS, f0);
-  if (ML.mode === 'bar' && Ly.fs < f0 * 0.99) { y1 = Math.min(GY + (H - GY) * 0.3, ML.top - 10 * DPR); Ly = titleLayout(rows, ctrl, foot, pw, y1 - y0 - 18 * FS, f0); }   // a short wide screen: the scroll may hang over the water
-  const ph = Ly.h, lh = Ly.lh;
-  const py = y0 + Math.max(0, (y1 - y0 - ph - 18 * FS) * (ML.mode === 'col' ? 0.25 : H > W ? 0.5 : 0.62));
-  if (ML.mode === 'col') ML.place(py + ph + 18 * FS + 24 * DPR);   /* the menu hangs right under the scroll: one column of words, the duel alone on the right */
-  if (un <= 0) { drawTitleMenu(ML, ua); return; }
-  /* the scroll is a kakejiku hung in the painting: washi paper in a red-and-gold silk mount between two lacquered rods, on a cord;
-     ink for the words, red lacquer for the inputs. It unrolls downward from the top rod. */
-  const d = DPR, bw = Math.min(pw, Ly.blockW + 2 * Ly.pad + 28 * FS), mt = 9 * FS, sw = Math.max(bw, (() => { ctx.font = `700 ${Math.round(Ly.fs * FS)}px ${FONT}`; return ctx.measureText(ctrl).width + 2 * Ly.pad + 28 * FS; })());
-  const qw = Math.min(pw, sw), qx = cx - qw / 2, ph2 = ph + 2 * mt, hk = Math.min(22 * FS, Math.max(0, py - (top + 64 * FS)));
-  kakeOpen(qx, py, qw, ph2, mt, un, hk);
-  let yy = py + mt + Ly.pad + lh * 0.5;
-  txt(ctrl, cx, yy, Ly.fs, COL.ink, 'center', 700); yy += lh * 1.5;
-  const x0 = cx - Ly.blockW / 2 + Ly.colA;
-  rows.forEach((r, i) => {
-    txt(r[0], x0, yy, Ly.fs, LACQ, 'right', 800);
-    for (const l of Ly.wr[i]) { txt(l, x0 + Ly.gap, yy, Ly.fs, 'rgba(11,9,9,.86)', 'left', 500); yy += lh; }
-  });
-  yy += lh * 0.5;
-  for (const l of Ly.fl) { const li = l.indexOf(TLINK); if (li < 0) txt(l, cx, yy, Ly.fs * 0.92, 'rgba(11,9,9,.7)', 'center', 600); else titleLink(l.slice(0, li), cx, yy, Ly.fs * 0.92, un, ML); yy += lh; }
-  kakeClose(qx, py, qw, ph2, un);
-  G.titleBox = [qx - 12 * d, py - 4 * d, qx + qw + 12 * d, py + ph2 * un + 8 * d];   /* the scroll is for reading: a tap on it does not begin a run (its link opens the Moves) */
-  G.titleFit = { top: py, bottom: py + ph2, left: qx, right: qx + qw, ok: Ly.ok, fs: +(Ly.fs * FS / DPR).toFixed(1), rows: rows.length };   // read by tests
   if (G.best) txt('BEST ' + G.best, cx, top + 54 * FS + 18 * DPR, labSz(10, 12), 'rgba(11,9,9,.62)', 'center', 600, clamp((t - 0.5) / 0.25, 0, 1));
-  drawTitleMenu(ML, ua);
-  if (G.titleLinkBox) MENU.drawn.push(G.titleLinkBox);   /* after the plates, so their brush-in stagger is unchanged */
+  ctx.restore(); HUDA = hk; ctx.globalAlpha = hk;
 }
-function overToTitle() { if (G.mode !== 'over' || G.modeT <= 1600) return; G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.attT = 900; G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); }
+function drawTitle() {
+  G.titleBox = null; G.titleLinkBox = null;
+  const coarse = touchUI(), ML = titleMenuLayout(coarse, 2), d = DPR;
+  const cx = ML.cx, top = GY * 0.2 + (H > W ? SAFE.t * DPR : 0), t = SET.reduce ? 9 : G.modeT / 1000;   /* reduced motion: no brush-in */
+  G.titleAt = [cx, top];
+  drawRain(1);
+  titleName(cx, top, t, 1);
+  menuClear();
+  // the one line: bone on a dry-brush stroke, so it reads on the sky and on the water alike
+  const hint = titleHint(coarse), hp = titleHintPx(), ha = clamp((t - 0.45) / 0.25, 0, 1), under = top + 54 * FS + (G.best ? 18 * d + 12 * FS : 0);
+  let hy;
+  if (ML.mode === 'col') {   /* a wide screen: the line and the plates hang together in the left-hand block of words, between the name and the water */
+    const y0 = under + 30 * d, bh = hp * 2.5 + ML.SH, yb = y0 + Math.max(0, (GY - 8 * d - y0 - bh) * 0.45);
+    hy = yb + hp * 0.85; ML.place(yb + hp * 2.5);
+  } else if (ML.mode === 'bar') hy = under + 16 * d + hp;   /* a phone on its side: under the name, the plates in their tray at the foot */
+  else hy = ML.top - 10 * d - hp * 0.85;                    /* upright: right above BEGIN, under the thumb */
+  ctx.font = `800 ${hp}px ${FONT}`; const hw = ctx.measureText(hint).width;
+  if (ha > 0) {
+    ctx.save(); ctx.globalAlpha = ha * 0.8; inkSwash(cx - hw / 2 - hp * 1.1, hy - hp * 0.86, hw + hp * 2.2, hp * 1.72, '#0b0909'); ctx.restore();
+    ctx.font = `800 ${hp}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = ha; ctx.fillStyle = COL.bone; ctx.fillText(hint, cx, hy + d * 0.5); ctx.globalAlpha = 1;
+  }
+  G.titleFit = { top: hy - hp * 0.86, bottom: hy + hp * 0.86, left: cx - hw / 2 - hp * 1.1, right: cx + hw / 2 + hp * 1.1, ok: hw + hp * 2.2 <= W - 8 * d, fs: +(hp / d).toFixed(1), rows: 1, text: hint };   // read by tests
+  drawTitleMenu(ML, 1);
+}
+function overToTitle() { if (G.mode !== 'over' || G.modeT <= 1600) return; G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); }
 function labSz(size, minC) { return Math.max(size, minC * DPR / FS); }   /* a label's size in game units, never under minC css px (phones draw the game at 0.82x) */
 function drawOver() {
   const t = G.modeT / 1000;
@@ -4591,8 +4639,8 @@ function drawOver() {
    in MENU.rects, which the pointer handler reads (MENU.drawn: what was drawn, in css px, for the tests). */
 const MENU = { rects: [], drawn: [], sel: null, kb: !(window.matchMedia && matchMedia('(pointer:coarse)').matches), qArm: -1e9, selMode: null, said: '' };
 /* the keyboard walks the menu: Up/Down or Tab move a gold ring, Enter or Space press the ringed button; Left/Right (A/D/J/K) still begin or resume at once */
-const MENU_ORDER = { title: ['begin', 'music', 'set', 'sound', 'moves'], pause: ['resume', 'set', 'sound', 'music', 'quit'], over: ['again', 'ret'] };
-const MENU_SAY = { moves: 'Moves list, a link on the scroll', begin: 'Begin', music: 'Music Play', set: 'Moves and settings', resume: 'Resume', quit: 'Quit to title', sound: 'Sound', again: 'Again, a new run', ret: 'Back to the title' };
+const MENU_ORDER = { title: ['begin', 'music', 'set', 'sound'], pause: ['resume', 'set', 'sound', 'music', 'quit'], over: ['again', 'ret'] };
+const MENU_SAY = { begin: 'Begin', music: 'Music Play', set: 'Moves and settings', resume: 'Resume', quit: 'Quit to title', sound: 'Sound', again: 'Again, a new run', ret: 'Back to the title' };
 function menuSel() { const o = MENU_ORDER[G.mode]; if (!o) return null; if (MENU.selMode !== G.mode || !o.includes(MENU.sel)) { MENU.selMode = G.mode; MENU.sel = o[0]; } return MENU.sel; }
 function menuSay(s) { if (s === MENU.said) return; MENU.said = s; const el = document.getElementById('say'); if (el) el.textContent = s; }
 function menuHelp(s) { if (s === MENU.help) return; MENU.help = s; const el = document.getElementById('help'); if (el) el.textContent = s; }   /* the canvas's description: the keys for this screen, read when it takes focus, never announced on its own */
@@ -4690,20 +4738,19 @@ function menuAct(id) {
   else if (id === 'music') { audioOn(); if (G.mode === 'title') musPick(); else if (G.mode === 'pause') pauseMusicPress(); }
   else if (id === 'sound') { SET.sound = !SET.sound; applySettings(); }
   else if (id === 'set') stOpen();
-  else if (id === 'moves') { stOpen(); stMoves(); }   /* the title scroll's link: straight to the Moves list (Back: Settings, then the title) */
   else if (id === 'quit') { audioOn(); quitPress(); }
   else if (id === 'resume') resumePlay();
   else if (id === 'ret') overToTitle();
   else if (id === 'again') { if (G.mode === 'over' && G.modeT > 1600) { audioOn(); overToTitle(); startGame(); } }
 }
 /* the title's menu is one object in three shapes: upright, a column at the foot (BEGIN on paper, then Music Play and Moves & Settings), like the
-   pause menu; on a wide screen with the height for it, the same column hangs under the scroll in the left-hand block of words, so the
-   attract duel has the right of the screen to itself; on a short wide screen (a phone on its side), the three plates join into one bar
+   pause menu; on a wide screen with the height for it, the same column hangs under the name and the one line of controls in the left-hand
+   block of words, so the samurai's close-up has the right of the screen to itself; on a short wide screen (a phone on its side), the three plates join into one bar
    on an ink tray at the foot, BEGIN raised in the middle. */
 function titleMenuLayout(coarse, nRows) {
   const d = DPR, wide = H <= W, mb = (wide ? 14 : 24) * d + SAFE.b * d, ml = 24 * d + SAFE.l * d;
   const mL = coarse ? '♪ 音 MUSIC PLAY' : '♪ 音 MUSIC PLAY (U)', sL = coarse ? '◆ MOVES & SETTINGS' : '◆ MOVES & SETTINGS (O)';
-  const bL = '始  BEGIN', bS = coarse ? 'or touch left or right' : 'Enter · or any direction';   /* touch: the open field either side of him begins (the scroll reads instead, v231) */
+  const bL = '始  BEGIN', bS = '';   /* one word on the plate; the line above it is the whole of the controls (a touch or a direction anywhere else still begins) */
   const tight = !wide && H / d < 700, K = menuK();
   const bh = (tight ? 42 : 46) * d * K, ph = (tight ? 50 : 58) * d * K, g = (tight ? 6 : 8) * d * K, SH = ph + 2 * bh + 2 * g;
   const pw = wide ? Math.min(W - 20 * d, 470 * FS, W * 0.5 - 48 * d) : Math.min(W - 20 * d, 470 * FS);
@@ -4787,7 +4834,7 @@ const PLIFT = { v: 0, from: 0, tg: 0, ts: 0 };
 function pauseLiftStep() {
   if (G.mode === 'pause' && !SEALHINT.done) { SEALHINT.done = true; try { localStorage.setItem('iai_paused_v1', '1'); } catch (e) {} }   /* eased over 180 ms (instant with reduced motion); back down as play resumes */
   const now = performance.now();
-  let tg = 0; if (G.mode === 'pause' && !(W > H * 1.15)) { const c = touchUI(); tg = pauseMenuLayout(pauseMenuItems(c), c).lift || 0; }
+  let tg = 0; if (G.mode === 'pause' && !(W > H * 1.15)) { const c = touchUI(); tg = pauseMenuLayout(pauseMenuItems(c), c).lift || 0; } else if (G.mode === 'title') tg = titleLiftWant();
   if (Math.abs(tg - PLIFT.tg) > 8 * DPR || (tg === 0) !== (PLIFT.tg === 0)) { PLIFT.from = PLIFT.v; PLIFT.ts = now; } PLIFT.tg = tg;   /* a new target restarts the ease; the camera's own slow drift is just followed */
   PLIFT.v = SET.reduce ? tg : PLIFT.from + (PLIFT.tg - PLIFT.from) * easeOut(clamp((now - PLIFT.ts) / 180, 0, 1));
   cam.ly = PLIFT.v; G.pauseLift = +(PLIFT.v / DPR).toFixed(1);
@@ -4824,7 +4871,7 @@ function applySettings() {
   try { localStorage.setItem('iai_set_v1', JSON.stringify(SET)); } catch (e) {}
 }
 const ST = { open: false, el: null };
-const SET_ROWS = [['reduce', 'Reduce motion & flashes', 'Softer flashes, no impact frames, gentler shake'], ['shake', 'Screen shake', ''], ['gore', 'Blood', 'Off: blood becomes black ink'], ['sound', 'Sound', ''], ['kcam', 'Kill cam', 'Max: impact frames, cut-ins, crash zooms · Cinematic: zooms, tilt, slow-mo · Light: finales only · Off'], ['mvol', 'Music volume', 'Music Play: how loud the song plays under the sword'], ['fvol', 'Effects volume', 'Music Play: the sword and the hits under the song (the battle keeps its own mix)'], ['lane', 'Score lane', 'Music Play, phone held upright: the coming cuts as an ink scroll at the foot'], ['bflash', 'Beat flash', 'Music Play: the sky glows softly on the kick (at most 3 a second; never with Reduce motion)']];
+const SET_ROWS = [['reduce', 'Reduce motion & flashes', 'Softer flashes, no impact frames, gentler shake'], ['shake', 'Screen shake', ''], ['gore', 'Blood', 'Off: blood becomes black ink'], ['sound', 'Sound', ''], ['kcam', 'Kill cam', 'Max: impact frames, cut-ins, crash zooms · Cinematic: zooms, tilt, slow-mo · Light: finales only · Off'], ['mvol', 'Music volume', 'Music Play: how loud the song plays under the sword'], ['fvol', 'Effects volume', 'Music Play: the sword and the hits under the song (the battle keeps its own mix)'], ['lane', 'Cut ring', 'Music Play: the ring round the moon shows each cut before he makes it, riding round to the red mark at the top'], ['bflash', 'Beat flash', 'Music Play: the sky glows softly on the kick (at most 3 a second; never with Reduce motion)']];
 function stOpen() {
   if (ST.open) return; ST.open = true; if (G.mode === 'play') G.mode = 'pause';
   if (!ST.el) {
@@ -5770,7 +5817,7 @@ function musStart() {   // the world of the normal game, without its waves: the 
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
   Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [] });
-  cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom();
+  { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
   if (AC) {
@@ -5781,7 +5828,7 @@ function musStart() {   // the world of the normal game, without its waves: the 
 }
 function musToTitle() {
   musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; G.music = null; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
-  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.attT = 900; G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
+  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
   if (AC && AC.state === 'suspended') AC.resume();
 }
 function musEnd() {
@@ -5829,7 +5876,7 @@ function musLiveStart(src, kind, o) {   /* src: a capture MediaStream, or any Au
   duck(0.55, 50);
   const pl = []; pl.ph = [];
   Object.assign(MUS, { stand: null, dots: null, plan: pl, hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: 0, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], score: [], mov: { an, out: [{ g: '序', t0: 0 }], lv: [] } });
-  cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom();
+  { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }
   if (MUS.gain) MUS.gain.gain.value = 0;   /* the song plays elsewhere: the game plays none of it */
   MUS.t0 = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);
   let lat = -0.02; try { const v = localStorage.getItem('iai.liveLat.' + kind); if (v !== null && isFinite(+v)) lat = +v; } catch (e) {}   /* captured sound reaches the tracker late (measured ~15-30 ms through a media stream): the beat is pulled that much earlier until the player taps it in */
@@ -6237,11 +6284,11 @@ function quitToTitle() {   /* leave a paused game for the title: the same clean 
   if (G.music) { musToTitle(); return; }
   erupts = []; arrows = []; fx = []; parts = []; decals = []; afters = []; texts = []; CUTS.length = 0;
   Object.assign(G, { boss: null, hint: null, callout: null, cap: null, finale: null, roll: null, superFreeze: false, dim: 0, invert: 0 }); G.hintQ = []; held.L = held.R = null; rq = []; active = null;
-  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.attT = 900; G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
+  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
 }
 /* THE SKY IS THE SONG'S — on an upright phone the fight is a strip under a tall sky: the song's title is brushed across the top,
    the moon grows and rises behind the hills, breathes with the beat and the song's loudness, carries the movement's character
-   (序 jo · 破 ha · 急 kyū, 間 ma for a breakdown) and an ensō that draws itself round it over each bar and closes on the downbeat. */
+   (序 jo · 破 ha · 急 kyū, 間 ma for a breakdown) and wears the ring of the cuts to come (musRing). */
 function musBeat(t) {
   const an = MUS.an, B = an.beats; let lo = 0, hi = B.length - 1; if (!B.length || t < B[0]) return { i: -1, age: 9, k: 0, bar: 0, e: 0 };
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (B[m] <= t) lo = m; else hi = m - 1; }
@@ -6316,8 +6363,8 @@ function musPunch() {   /* the frame leans in a breath on the downbeat (Screen s
 function musSky() {
   const t = musClock(), b = musBeat(t), up = H > W * 1.25, an = MUS.an;
   let red = 0; for (const d of an.drops) { const a = t - d; if (a > -0.05 && a < 4 * an.period) red = Math.max(red, 1 - a / (4 * an.period)); }
-  const pulse = an.free ? 0 : b.k * (0.25 + 0.75 * b.e) * (SET.reduce ? 0.4 : 1), base = up ? W * 0.27 : Math.min(W, H) * 0.1;
-  const BW = musBW(), mr = base * (1 + 0.035 * pulse + 0.12 * red + (BW ? 0.08 * BW.g * BW.kick : 0)), mx = up ? W * 0.56 - cam.x * S * 0.012 : W * 0.72 - cam.x * S * 0.03, my = up ? GY * 0.47 : GY * 0.3;
+  const pulse = an.free ? 0 : b.k * (0.25 + 0.75 * b.e) * (SET.reduce ? 0.4 : 1), base = up ? W * 0.27 : Math.min(W, H) * 0.125;
+  const BW = musBW(), mr = base * (1 + 0.035 * pulse + 0.12 * red + (BW ? 0.08 * BW.g * BW.kick : 0)), mx = up ? W * 0.56 - cam.x * S * 0.012 : W * 0.72 - cam.x * S * 0.03, my = up ? GY * 0.49 : GY * 0.3;
   return { t, b, up, mr, mx, my, red, pulse, sec: musSec(t) };
 }
 function musTitleA() {   /* the title and the kill captions share one slot: the title leaves in a tenth of a second before a caption is shown, and comes back only once the caption has gone */
@@ -6342,44 +6389,55 @@ function musTitle(M) {   // brushed in over the first two seconds, then it stays
   ctx.restore();
   if (!MUS.an.free && MUS.an.bpm) txt(Math.round(MUS.an.bpm) + ' BPM', W / 2, yb + 26 * FS, 10, hudInk(1), 'center', 700, a * 0.75 * k);
 }
-function musMoonInk(M) {   // the movement's glyph on the moon, and the bar's ensō round it
-  const { mx, my, mr, b, sec } = M, an = MUS.an;
+function musMoonInk(M) {   // the movement's glyph on the moon, and round it the ring of the cuts to come
+  const { mx, my, mr, sec } = M;
   const ga = sec.t0 <= 0.5 ? clamp((M.t + 0.35) / 1.2, 0, 1) : clamp((M.t - sec.t0) / 0.6, 0, 1), gs = Math.round(mr * 1.15 / FS);
   ctx.save(); ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.clip();
   txt(sec.g, mx + mr * 0.04, my + mr * 0.06, gs, M.red > 0.05 ? '#1b1716' : hudInk(1), 'center', 800, (0.16 + 0.1 * M.pulse + 0.25 * M.red) * ga);
   ctx.restore();
-  if (an.free || b.i < 0) return;
-  const rr = mr * 1.13, a0 = -Math.PI / 2, sw = TAU * b.bar, down = b.pos === 0 && b.age < 0.25;
-  ctx.save(); ctx.lineCap = 'round';
-  ctx.strokeStyle = hudInk(0.1 + 0.18 * b.e); ctx.lineWidth = (1.5 + 2.5 * b.e) * FS * (M.up ? 1.3 : 1);
-  ctx.beginPath(); ctx.arc(mx, my, rr, a0, a0 + Math.max(0.02, sw)); ctx.stroke();
-  if (down && !SET.reduce) { const q = 1 - b.age / 0.25; ctx.strokeStyle = `rgba(158,15,24,${0.55 * q})`; ctx.lineWidth = 2 * FS * (1 + q); ctx.beginPath(); ctx.arc(mx, my, rr + (1 - q) * 14 * FS, 0, TAU); ctx.stroke(); }
-  ctx.restore();
+  if (SET.lane !== false) musRing(M);
 }
 const MUS_GLY = { senko: '閃', stop: '刹', midare: '乱', meteor: '墜', kaze: '風', kama: '鎌', kasumi: '霞', senba: '千', mugen: '無' };
-function musLane(t) {   /* THE SCORE — an upright phone's empty foot of the frame carries the fight's score as an ink scroll: the beats as ticks (the bar lines longer), the song's momentum as a low ridge,
-     and each draw to come as its character, sliding to the mark under him and flashing red as it lands. It steps back while a set-piece holds the frame. */
-  const an = MUS.an, B = an.beats, pl = MUS.plan; if (!B.length) return;
-  const y = H * 0.905 - SAFE.b * DPR, x0 = W / 2, ahead = 3.2, pxs = (W * 0.5 - 14 * DPR) / ahead, past = 1.1, k0 = SET.reduce ? 0.8 : 1;
-  const hush = MUS.stand || bigCut() || G.roll || (G.letterT || 0) > 0.5 ? 0.35 : 1, A = 0.8 * hush * k0, X = tt => x0 + (tt - t) * pxs;
-  ctx.save();
-  ctx.fillStyle = `rgba(239,230,210,${0.16 * hush})`; ctx.fillRect(14 * DPR, y, W - 28 * DPR, Math.max(1, DPR));
-  { const bs = an.bars; ctx.beginPath(); let st = 0;   /* the momentum ridge */
-    for (let k = 0; k < bs.length; k++) { const tb = bs[k].t, te = k + 1 < bs.length ? bs[k + 1].t : tb + 4 * an.period; if (te < t - past || tb > t + ahead) continue; const xa = Math.max(14 * DPR, X(tb)), xb = Math.min(W - 14 * DPR, X(te)), hy = y + (3 + 16 * bs[k].e) * FS; if (!st) { ctx.moveTo(xa, y); st = 1; } ctx.lineTo(xa, hy); ctx.lineTo(xb, hy); }
-    if (st) { ctx.lineTo(Math.min(W - 14 * DPR, X(t + ahead)), y); ctx.closePath(); ctx.fillStyle = `rgba(239,230,210,${0.1 * hush})`; ctx.fill(); } }   /* (the ridge hangs below the line, like the poster's ink hills reflected) */
-  let lo = 0; while (lo < B.length && B[lo] < t - past) lo++;
-  for (let i = lo; i < B.length && B[i] <= t + ahead; i++) {   /* the beats */
-    const x = X(B[i]), dn = ((i - (an.live ? (MUS.live ? MUS.live.i0 : 0) : an.down)) % 4 + 4) % 4 === 0, age = t - B[i], fl = age >= 0 && age < 0.15 ? 1 - age / 0.15 : 0, fd = clamp(1 - Math.abs(B[i] - t) / (B[i] > t ? ahead : past), 0, 1);
-    ctx.fillStyle = fl > 0 ? `rgba(200,40,40,${0.5 + 0.5 * fl})` : `rgba(239,230,210,${A * (0.35 + 0.65 * fd)})`; const hh = (dn ? 14 : 7) * FS; ctx.fillRect(x - 0.6 * DPR, y - hh / 2, 1.2 * DPR, hh);
+/* THE RING OF CUTS — round the moon, a clock of the fight to come. The red mark at the top is now, and the ring turns under it: whatever stands to the
+   right of the mark is on its way. A tick for every beat (the bar lines longer), gold for the song's drops, and each draw he is going to make as a bead
+   with its character beside it (閃 step, 乱 flurry, 墜 fall, 風 line cut, 鎌 霞 千 both-sides draws, 刹 time-stop, 無 Mugen), riding round to the mark and
+   struck red as the cut lands. Two bars are in sight. It steps back while a set-piece holds the frame. (v184-v241 drew this score as a lane at the foot of
+   an upright phone only, and the moon wore a ring that merely counted the bar.) */
+function musRing(M) {
+  const { mx, my, mr, t } = M, an = MUS.an, B = an.beats || [], pl = MUS.plan || [];
+  const per = an.period || 0.5, ahead = an.free ? 3.6 : clamp(8 * per, 2.6, 5.2), SPAN = TAU * 0.8, w = SPAN / ahead, past = TAU * 0.09 / w, top = -Math.PI / 2;
+  const gs = Math.max(0.13 * mr, 11.5 * DPR), gb = Math.max(0.19 * mr, 15 * DPR), rg = mr * 1.03 + gs * 0.78, rr = mr * 1.05 + gs * 1.62, u = Math.max(DPR, mr * 0.011);
+  const hush = MUS.stand || bigCut() || G.roll || (G.letterT || 0) > 0.5 ? 0.35 : 1, A = hush * (SET.reduce ? 0.85 : 1) * clamp((t + 0.35) / 0.8, 0, 1);
+  const ang = tt => top + (tt - t) * w, vis = tt => tt >= t ? clamp((ahead - (tt - t)) / (0.16 * ahead), 0, 1) * (0.62 + 0.38 * (1 - (tt - t) / ahead)) : clamp(1 + (tt - t) / past, 0, 1) * 0.8;
+  if (A < 0.01) return;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = hudInk(0.16 * A); ctx.lineWidth = 1.1 * u; ctx.beginPath(); ctx.arc(mx, my, rr, top - TAU * 0.09, top + SPAN); ctx.stroke();   /* the track: open where the far future joins the just-gone */
+  if (!an.free) {
+    let lo = 0, hi = B.length; while (lo < hi) { const m = (lo + hi) >> 1; if (B[m] < t - past) lo = m + 1; else hi = m; }
+    const d0 = an.live ? (MUS.live ? MUS.live.i0 : 0) : an.down;
+    for (let i = lo; i < B.length && B[i] <= t + ahead; i++) {   /* the beats */
+      const a = ang(B[i]), dn = ((i - d0) % 4 + 4) % 4 === 0, age = t - B[i], fl = age >= 0 && age < 0.15 ? 1 - age / 0.15 : 0, hh = (dn ? 0.085 : 0.04) * mr, ca = Math.cos(a), sa = Math.sin(a);
+      ctx.strokeStyle = fl > 0 ? `rgba(184,28,34,${(A * (0.5 + 0.5 * fl)).toFixed(3)})` : hudInk(A * vis(B[i]) * (dn ? 0.85 : 0.62)); ctx.lineWidth = (dn ? 1.9 : 1.3) * u;
+      ctx.beginPath(); ctx.moveTo(mx + ca * (rr - hh), my + sa * (rr - hh)); ctx.lineTo(mx + ca * (rr + hh * 0.6), my + sa * (rr + hh * 0.6)); ctx.stroke();
+    }
+    for (const dr of an.drops || []) if (dr > t - past && dr < t + ahead) {   /* a drop: gold across the track */
+      const a = ang(dr), ca = Math.cos(a), sa = Math.sin(a), hh = 0.12 * mr;
+      ctx.strokeStyle = `rgba(217,180,92,${(0.9 * A * Math.max(0.35, vis(dr))).toFixed(3)})`; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.moveTo(mx + ca * (rr - hh), my + sa * (rr - hh)); ctx.lineTo(mx + ca * (rr + hh), my + sa * (rr + hh)); ctx.stroke();
+    }
   }
-  for (const d of an.drops) if (d > t - past && d < t + ahead) { ctx.fillStyle = `rgba(217,180,92,${0.7 * hush})`; ctx.fillRect(X(d) - DPR, y - 12 * FS, 2 * DPR, 24 * FS); }
-  for (let k = Math.max(0, MUS.hi - 8); k < pl.length; k++) {   /* the draws: their characters */
+  let hit = 0, hitBig = false;
+  for (let k = Math.max(0, (MUS.hi || 0) - 8); k < pl.length; k++) {   /* the draws to come: a bead on the track, its character inside the ring */
     const h = pl[k]; if (h.t > t + ahead) break; if (h.t < t - past || h.miss) continue;
-    const big = h.kind === 'stop' || h.kind === 'mugen' || h.peak === 2 || h.set, age = t - h.t, fl = age >= -0.02 && age < 0.25 ? 1 - Math.max(0, age) / 0.25 : 0, fd = clamp(1 - Math.abs(h.t - t) / (h.t > t ? ahead : past), 0, 1);
-    const sz = (big ? 28 : 17) * (1 + 0.3 * fl), col = fl > 0 ? COL.blood : `rgba(239,230,210,1)`;
-    txt(MUS_GLY[h.kind] || '・', X(h.t), y - (big ? 30 : 22) * FS, sz, col, 'center', 800, (fl > 0 ? 0.95 : A * (0.3 + 0.7 * fd) * (big ? 1.25 : 1)) * hush);
+    const big = h.kind === 'stop' || h.kind === 'mugen' || h.peak === 2 || !!h.set, age = t - h.t, fl = age >= -0.02 && age < 0.25 ? 1 - Math.max(0, age) / 0.25 : 0, v = vis(h.t), a = ang(h.t), ca = Math.cos(a), sa = Math.sin(a);
+    if (fl > hit) { hit = fl; hitBig = big; }
+    ctx.fillStyle = fl > 0 ? `rgba(184,28,34,${(A * (0.6 + 0.4 * fl)).toFixed(3)})` : hudInk(A * v * 0.9); ctx.beginPath(); ctx.arc(mx + ca * rr, my + sa * rr, (big ? 3.6 : 2.4) * u * (1 + 0.6 * fl), 0, TAU); ctx.fill();
+    const px = (big ? gb : gs) * (1 + 0.3 * fl), rq = big ? rg + (gb - gs) * 0.2 : rg;
+    txt(MUS_GLY[h.kind] || '・', mx + ca * rq, my + sa * rq, px / FS, fl > 0 ? '#b81c22' : hudInk(1), 'center', 800, fl > 0 ? Math.max(A * v, 0.95 * hush) : A * v * (big ? 1 : 0.82));
   }
-  ctx.fillStyle = `rgba(158,15,24,${0.8 * hush})`; ctx.fillRect(x0 - DPR, y - 12 * FS, 2 * DPR, 24 * FS);   /* now: under him */
+  /* now: a red mark at the top of the ring, and a ring of red that opens from it as a cut lands */
+  ctx.strokeStyle = `rgba(158,15,24,${(0.9 * A).toFixed(3)})`; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.moveTo(mx, my - rr + 0.1 * mr); ctx.lineTo(mx, my - rr - 0.07 * mr); ctx.stroke();
+  ctx.fillStyle = `rgba(158,15,24,${(0.9 * A).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(mx, my - rr - 0.05 * mr); ctx.lineTo(mx - 0.045 * mr, my - rr - 0.125 * mr); ctx.lineTo(mx + 0.045 * mr, my - rr - 0.125 * mr); ctx.closePath(); ctx.fill();
+  if (hit > 0 && !SET.reduce) { ctx.strokeStyle = `rgba(158,15,24,${(0.5 * hit * A).toFixed(3)})`; ctx.lineWidth = (hitBig ? 3 : 1.8) * u * (1 + hit); ctx.beginPath(); ctx.arc(mx, my, rr + (1 - hit) * (hitBig ? 0.16 : 0.09) * mr, 0, TAU); ctx.stroke(); }
   ctx.restore();
 }
 function drawMusHUD() {
@@ -6394,7 +6452,6 @@ function drawMusHUD() {
     ctx.fillStyle = down ? COL.red : hudInk(.7); ctx.beginPath(); ctx.arc(x, y, (2.5 + 3 * k) * FS, 0, TAU); ctx.fill();
     if (down && k > 0.05) { ctx.strokeStyle = `rgba(158,15,24,${k})`; ctx.lineWidth = 1.5 * FS; ctx.beginPath(); ctx.arc(x, y, (6 + 10 * (1 - k)) * FS, 0, TAU); ctx.stroke(); }
   }
-  if (H > W * 1.25 && !an.free && SET.lane !== false) musLane(t);
   if (an.live) { musLiveHUD(t); return; }
   const y = H - 8 * DPR - SAFE.b * DPR, x0 = pad + SAFE.l * DPR, x1 = W - pad - SAFE.r * DPR, k = clamp(t / an.dur, 0, 1);   // the song: a thin line along the foot of the frame, the drops marked in gold
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, y, x1 - x0, 2 * DPR);

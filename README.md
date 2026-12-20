@@ -23,12 +23,14 @@ python3 -m http.server 8000 --directory public
 
 Settings (O on the title or pause screen): reduced motion, screen shake, blood, sound, and kill-cam strength.
 
+The title is a close-up of the samurai smoking a pipe in the rain, with one line of controls. BEGIN drops the pipe and the camera draws back into the fight. In Music Play (bring a song and he fights to it on his own) the ring round the moon shows each cut before he makes it, riding round to the red mark at the top.
+
 ## What's in the repo
 
 - `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v241).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v242).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v241.
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v242.
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
   - `history/reports/`: write-ups of individual iteration runs.
