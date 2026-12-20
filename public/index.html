@@ -4749,7 +4749,8 @@ function menuAct(id) {
    on an ink tray at the foot, BEGIN raised in the middle. */
 function titleMenuLayout(coarse, nRows) {
   const d = DPR, wide = H <= W, mb = (wide ? 14 : 24) * d + SAFE.b * d, ml = 24 * d + SAFE.l * d;
-  const mL = coarse ? '♪ 音 MUSIC PLAY' : '♪ 音 MUSIC PLAY (U)', sL = coarse ? '◆ MOVES & SETTINGS' : '◆ MOVES & SETTINGS (O)';
+  const mL = coarse ? '♪ 音 MUSIC PLAY (DESKTOP ONLY)' : '♪ 音 MUSIC PLAY (U) · DESKTOP ONLY',   /* for now Music Play is offered for desktop: the plate says so on every screen (it still opens on a phone) */
+     sL = coarse ? '◆ MOVES & SETTINGS' : '◆ MOVES & SETTINGS (O)';
   const bL = '始  BEGIN', bS = '';   /* one word on the plate; the line above it is the whole of the controls (a touch or a direction anywhere else still begins) */
   const tight = !wide && H / d < 700, K = menuK();
   const bh = (tight ? 42 : 46) * d * K, ph = (tight ? 50 : 58) * d * K, g = (tight ? 6 : 8) * d * K, SH = ph + 2 * bh + 2 * g;
@@ -4759,7 +4760,7 @@ function titleMenuLayout(coarse, nRows) {
   if (wide && colTop - (GY * 0.2 + 84 * FS) >= need) {   /* the left-hand column */
     L.mode = 'col'; L.cx = ml + pw / 2; L.colTop = colTop;
   } else if (wide) {
-    const mw = menuW(mL, 14, 13, 32 * d, 230 * d), sw = menuW(sL, 13, 13, 32 * d, 260 * d), bw = Math.min(260 * d, Math.max(menuW(bL, 17, 16, 64 * d, 300 * d), menuW(bS, 10.5, 11, 48 * d, 300 * d), 190 * d));
+    const mw = menuW(mL, 14, 13, 32 * d, 290 * d), sw = menuW(sL, 13, 13, 32 * d, 260 * d), bw = Math.min(260 * d, Math.max(menuW(bL, 17, 16, 64 * d, 300 * d), menuW(bS, 10.5, 11, 48 * d, 300 * d), 190 * d));
     const tot = mw + bw + sw + 2 * g;
     if (tot <= W - 2 * ml) {   /* the bar */
       const x0 = clamp(W / 2 - tot / 2, ml, W - ml - tot), by = H - mb - ph;
