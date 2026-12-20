@@ -5,14 +5,14 @@
   "rounds_per_cycle": 6,
   "cycles_per_run": 6
  },
- "run_number": 5,
- "run_start_version": 119,
- "target_version": 155,
- "last_completed_version": 155,
- "strongest_version": 155,
+ "run_number": 6,
+ "run_start_version": 155,
+ "target_version": 191,
+ "last_completed_version": 192,
+ "strongest_version": 192,
  "in_progress_round": null,
- "next_round_brief": "Run 5 complete.",
- "last_cycle_review": "Run 5 cycle 5 (v144-v149). Directions: polish (calmer settings verified), visual-style (eyes panel art, variety by turn, the Ronin's last look), performance (long session), core-interaction (hurt frame). Biggest difference: the eyes panel's face (v145) - the most-seen cut-in now reads as a person - and variety by turn (v146) against fatigue. Repetitive: verification rounds; fine at this stage. Next (last cycle): an independent check by a separate agent, then fix what it finds, then the end-of-run checks. Strongest: v149.",
+ "next_round_brief": "Run 6 is complete; see next_run_starting_brief.",
+ "last_cycle_review": "Cycle 5 (v180-185), PM review: protected moments restored by ranking drops by impact (v180: Setsuna back at never 142.67, Mugen at 210, a Senba standoff on the first peak); Listen along (beta) built (v181: tab audio on desktop Chrome/Edge, mic fallback; simulated-stream sync median 4-11 ms on synthetic songs, 91% within 50 ms on never; real capture unverified) with faster drops (v185); per-section tempo (v182: 87 BPM half 24% -> 100% within 50 ms); reinforcements now enter on accents (v183: reinforce share 70% -> 11%) but men waiting at peaks only fell 13.5 -> 12.0; the portrait ink score lane (v184) fills the lower third subtly but reads a little like a rhythm-game lane (owner to judge; make it a setting). Open: listen-along keeps an old tempo ~12 s after an abrupt change; peak crowd; nothing verified by ear or on a real device. Directions tried: input source (listen along), analysis (per-section tempo), layout (ink score).",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
   "Difficulty curve measured with scripted bots only; no human play-through",
@@ -20,11 +20,15 @@
   "Root cause of one non-finite camera value seen once in a long run (v87) was not found; a guard was added and it did not recur in soak tests",
   "Run 3 audio (swath ripple run, chain tones, voice rate-limits) judged by offline render levels and call counts only, not by ear",
   "Run 3 performance measured in headless Chromium with software rendering (60fps at 80-100 alive); no real phone or GPU measured",
+  "run 6: claude.ai artifact sandbox capture permissions (handled as blocked)",
+  "run 6: no real phone/tablet or GPU",
+  "run 6: nothing heard by ear (mix, demo tracks, SFX over music)",
+  "run 6: real tab-audio/mic capture, Spotify DRM, real capture latency",
+  "v132 cinematography sounds checked by offline level only, not by ear",
   "v45 time-dilated audio: state machine verified in headless Chromium; not heard on speakers.",
-  "v61 stingers and silences verified by offline render levels and code path, not heard.",
-  "v132 cinematography sounds checked by offline level only, not by ear"
+  "v61 stingers and silences verified by offline render levels and code path, not heard."
  ],
- "next_run_starting_brief": "Starting brief - Run 6 (after run 5, v120-v155, Kill cam: MAX)\nStrongest: v155. Kill cam MAX is the default (saved Cinematic migrates to MAX once; Light/Off kept).\nProtect: the red-sun counter impact and the ink-splash landing (the reviewer's favourites); one-panel-at-a-time director by priority; lessons and formation hints win over victim/triptych panels; roll call only while a formation approaches; Cinematic/Light/Off unchanged from v119 (paper impact only, no cut-ins); reduced motion = no MAX devices; duel readability (masher dies <9 s, reader wins ~39 s with 0 HP lost); MAX held time 25-31% (cap 35%).\nOpen questions:\n1. Nobody has heard the new sounds (whip, impK, glass, gather, cut-in knock) or played MAX on a real phone. First job: a real-device session.\n2. Victim and triptych panels are still the most frequent device (6-9/min at battle scale) and the reviewer found them the least valuable. Try cutting them further, or tie them to records (best swath, a new rank) instead of weight.\n3. Stills can't show the speed ramp, whip pan or duel hand-held. Judge them in motion (screen capture) before tuning.\n4. The lesson card for wave 5 (Counter) now blocks the first split panel of the duel. Decide whether the first counter should get its standoff anyway.\n5. Roll calls are skipped when the player is already on the formation (phone 3/5 in bot play). Consider introducing at spawn time, off-screen arrow plus stamp.",
- "updated": "2026-12-16T23:10:41-05:00",
- "run_focus": "Cinematography boosted to the max: a new Kill cam: MAX setting, on by default (Cinematic / Light / Off stay as calmer choices). Priorities: impact frames (more, more styles), manga-style cut-in panels (eyes, blade, victim, split screens), camera moves (crash zooms, whip pans, dutch angles, orbits, push-ins); shake and screen FX secondary. In MAX the slowed/frozen cap may rise from ~22% to ~30-35% at battle scale; other levels keep today's budget."
+ "next_run_starting_brief": "Starting brief - Run 7 (after run 6, v156-v191, Music Play)\nStrongest: v191 (release candidate). Music Play: song file / drag-drop / two built-in demos (Neon Tide 128 BPM original; the Bait Shop Rag banjo re-creation, the owner's choice) / Listen along beta (tab audio on desktop Chrome/Edge, mic fallback).\nProtect: the song clock as master (stepped |max| 8.3 ms, 0 misses; real-time p95 ~14-20 ms); the never 142.67 s inverted Setsuna and ~210 s Mugen (drops ranked by impact); sparse openings and momentum-driven density (MUSDIR); entrances stepping in on the beat (95-100%); per-section tempo; capture-refusal and sandbox paths; the results poster; the normal game (duel bench, harness).\nOpen questions:\n1. Real-device session with sound: the mix, the hitstop-as-presentation feel, the 16th-note flurries, phone frame cost after drops and at the Mugen split (88 ms worst headless).\n2. Real Listen along on Spotify and YouTube tabs (DRM capture unknown) and a real mic; calibrate the default latency.\n3. Peaks still read busy on desktop (8.5 men on screen at never peaks); the loudness-match floor costs crowd thinning. Try depth layers or background fights.\n4. The ink score lane (on by default): owner's verdict.\nAmbitious direction: a \"music video export\" - record the fight with the song to a shareable clip in the browser (MediaRecorder on the canvas + the song), or song-specific stages (palette, weather and time of day driven by the song's key, tempo and sections).",
+ "updated": "2026-12-19T20:44:38-05:00",
+ "run_focus": "Music Play: a new main-menu mode. The player loads a song (file upload / drag-drop; a built-in procedural demo track so it works with no file). The song plays and the samurai fights on his own, every cut, kill and cinematic device landing on the song's beats, bars and drops. Spotify/YouTube are a later question (no raw audio access; mic or tab-audio capture is the realistic route)."
 }
