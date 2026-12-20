@@ -1,5 +1,5 @@
 {
- "current_best": 242,
+ "current_best": 243,
  "versions": [
   {
    "version": 0,
@@ -2915,6 +2915,18 @@
    "featured": true,
    "note": "Post-run addition (owner request, not part of a loop run). Title: the instruction scroll and the attract duel are gone; the camera stands close on him (cam.oz, pivot on the ground, 4.2x on a 390x844 phone, 3.3x on 1280x800), he smokes a kiseru (poses smoke/smokeLow, a 7.6 s cycle: a draw with the ember brightening, then a breath out), a thread of smoke climbs past his hat and the moon stands large behind his shoulder. The controls are one line above BEGIN: 'Tap or hold to attack' (touch) / 'Tap or hold <- or -> to attack' (keys); BEGIN lost its second line; every draw is still listed in Moves & Settings. BEGIN (or a touch or direction anywhere): the pipe leaves his hand, tumbles and lands in the water with a ring and a hiss, and the frame draws back to the field in 1.5 s while the rain thins and the name lifts; Music Play opens the same way; AGAIN after a death skips it; Reduce motion cuts straight to the wide frame. Back on the title the camera eases in over 1 s. A short upright screen (375x553) lifts the painting so his feet clear the line. Music Play: the bar-counting enso round the moon and the score lane at the foot of an upright phone (v184) are replaced by one ring round the moon on every screen (musRing): red mark at the top is now, two bars in sight, a tick per beat, gold for drops, each coming draw a bead with its character riding round to the mark and struck red as the cut lands; the Settings row is now 'Cut ring'. Checked in headless Chromium by stepped frames: title and BEGIN sequence at 390x844, 375x553, 844x390, 768x1024, 1280x800 and with reduced motion; touch BEGIN, quit to title, Music Play from the title, keyboard begin, AGAIN; a keyboard bot to wave 2 at both sizes and Music Play stepped to 75 s: no console errors. Not checked: the run-9 menu test scripts (not in the repo), real devices, the pipe's sounds by ear.",
    "path": "versions/v242/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 243,
+   "cycle": 41,
+   "title": "Music Play's plate says Desktop Only",
+   "direction": "polish",
+   "hypothesis": "If the title's Music Play plate says it is for desktop, a phone player is not surprised by a mode that is not ready for a phone yet.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition (owner request, 'for now'). The title's Music Play plate reads 'MUSIC PLAY (DESKTOP ONLY)' on touch screens and 'MUSIC PLAY (U) \u00b7 DESKTOP ONLY' with a keyboard; the plate still opens Music Play everywhere, and the pause menu's Music Play item is unchanged. The landscape bar lets the plate be up to 290 css px wide so the label keeps its 13 px. Measured from MENU.drawn in headless Chromium at 390x844, 375x553, 844x390, 667x375, 768x1024 (label 13-17 px, inside its plate) and 1280x800 (16 px); no console errors.",
+   "path": "versions/v243/index.html",
    "date": "2026-12-20"
   }
  ]
