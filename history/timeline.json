@@ -1,5 +1,5 @@
 {
- "current_best": 241,
+ "current_best": 242,
  "versions": [
   {
    "version": 0,
@@ -2903,6 +2903,18 @@
    "featured": true,
    "note": "Review 9b items 2-5. Short screens: the Music pause moves the song's name and time onto RESUME's sub-line when the sky can't hold the block (pmus.py crops at safari 390x664, se 375x553, small; phone and tablet unchanged); panelFit() zooms a card that would scroll (floor 0.84) and the poster height subtracts insets: review domfit/domfit2 now report no card scroll and no overlap at all 9 cases (before: picker 59 px and Moves 83 px at SE, Settings 36/71 px with insets, results DRAWS under the buttons at 360x640). Title link 11.5 -> 12.5 css px (safelay: only the link's box changed). Real death: letterbox lifts from 0.9 s (realdeath shots desk/phone/land looked at: \u6563 and TITLE clear). Item 6 (seal tap within 300 ms of a fighting press) judged and kept as the documented trade-off. RC regression: harness ERRORS none; quit/iso/keys/rm/over/resumehit2 (0 HP)/hover/safelay(only link)/holdkey pass; full menushots 11 states x 8 views no errors, no small targets, no overlaps, no card scrolls; duel bench masher dies 8.4-8.6 s, reader wins 38.9-39 s 0 HP lost; msync3 Neon desk |max| 8.3 ms 0 misses, never phone |max| 8.3 ms 0 misses; play.py desk/phone ERRORS []; 13 featured run-9 versions + v241 load, begin and pause with no console errors.",
    "path": "versions/v241/index.html",
+   "date": "2026-12-20"
+  },
+  {
+   "version": 242,
+   "cycle": 41,
+   "title": "The opening shot: a pipe in the rain, one line of controls, and the ring of cuts round the moon",
+   "direction": "core-interaction",
+   "hypothesis": "If the title is a close-up of him smoking with one line of controls, and BEGIN drops the pipe and pulls the camera back into the fight, the game opens like a film instead of a manual; and if the cuts to come ride round the moon to a red mark, Music Play's moon ring finally says something.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Post-run addition (owner request, not part of a loop run). Title: the instruction scroll and the attract duel are gone; the camera stands close on him (cam.oz, pivot on the ground, 4.2x on a 390x844 phone, 3.3x on 1280x800), he smokes a kiseru (poses smoke/smokeLow, a 7.6 s cycle: a draw with the ember brightening, then a breath out), a thread of smoke climbs past his hat and the moon stands large behind his shoulder. The controls are one line above BEGIN: 'Tap or hold to attack' (touch) / 'Tap or hold <- or -> to attack' (keys); BEGIN lost its second line; every draw is still listed in Moves & Settings. BEGIN (or a touch or direction anywhere): the pipe leaves his hand, tumbles and lands in the water with a ring and a hiss, and the frame draws back to the field in 1.5 s while the rain thins and the name lifts; Music Play opens the same way; AGAIN after a death skips it; Reduce motion cuts straight to the wide frame. Back on the title the camera eases in over 1 s. A short upright screen (375x553) lifts the painting so his feet clear the line. Music Play: the bar-counting enso round the moon and the score lane at the foot of an upright phone (v184) are replaced by one ring round the moon on every screen (musRing): red mark at the top is now, two bars in sight, a tick per beat, gold for drops, each coming draw a bead with its character riding round to the mark and struck red as the cut lands; the Settings row is now 'Cut ring'. Checked in headless Chromium by stepped frames: title and BEGIN sequence at 390x844, 375x553, 844x390, 768x1024, 1280x800 and with reduced motion; touch BEGIN, quit to title, Music Play from the title, keyboard begin, AGAIN; a keyboard bot to wave 2 at both sizes and Music Play stepped to 75 s: no console errors. Not checked: the run-9 menu test scripts (not in the repo), real devices, the pipe's sounds by ear.",
+   "path": "versions/v242/index.html",
    "date": "2026-12-20"
   }
  ]
