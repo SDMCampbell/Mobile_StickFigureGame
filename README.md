@@ -2,11 +2,11 @@
 
 A browser action game built around iaijutsu: every attack is a draw from the sheath. It plays with two inputs (left and right) on desktop or a phone, and scales from a close-up duel at wave 1 to cutting through whole ranks by wave 10.
 
-The whole game is one self-contained file, `public/index.html`. There is no build step and it loads nothing from the network.
+The whole game is one self-contained file, `public/index.html`. There is no build step and the page loads nothing from the network; the one exception is Music Play's example song in `public/music/`, fetched only when a player picks it.
 
 ## Play
 
-Open `public/index.html` in a browser, or serve the folder:
+Open `public/index.html` in a browser, or serve the folder (the example song needs it served):
 
 ```
 python3 -m http.server 8000 --directory public
@@ -28,9 +28,9 @@ The title is a close-up of the samurai smoking a pipe in the rain, with one line
 ## What's in the repo
 
 - `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v243).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v244), and `music/`, the example song for Music Play (Doog Goes Round, the owner's own).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v243.
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v244.
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
   - `history/reports/`: write-ups of individual iteration runs.

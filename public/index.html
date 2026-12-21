@@ -5059,7 +5059,7 @@ async function musAnalyze(x, sr, prog, yieldFn) {
       if (yieldFn && w % 25 === 24) await yieldFn();
     }
     { const v = wins.map(x => x.s).sort((x, y) => x - y); twMed = v[v.length >> 1] || 0; }
-    const same = L => { const q = bestP / L; return Math.abs(q - 1) < 0.04 || Math.abs(q - 2) < 0.08 || Math.abs(q - 0.5) < 0.02; };
+    const same = L => { const q = bestP / L; return Math.abs(q - 1) < 0.04 || Math.abs(q - 2) < 0.08 || Math.abs(q - 0.5) < 0.02 || Math.abs(q - 1.5) < 0.06 || Math.abs(q - 2 / 3) < 0.027; };   /* three against two is the same pulse felt in triplets (a swung intro), not a change of tempo */
     const runs = []; let cur = null;
     for (let w = 0; w < wins.length; w++) {
       const W2 = wins[w], weak = W2.s < 0.4, diff = !weak && !same(W2.L);   /* a window with no pulse to speak of is its own kind: a stretch of them is played free */
@@ -6106,7 +6106,7 @@ function musHide() { if (MUS.el) MUS.el.style.display = 'none'; MUS.open = false
 function musEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function musPick(err) {
   musShow(`<h2>音 — Music Play</h2><p>Bring a song. It plays, and the samurai fights to it on his own — every cut on the beat. The file never leaves this device.</p>
-<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${i ? 'Another demo' : 'Demo track'} — an original piece composed right here, no file needed · ${musDemoMeta(i).bpm} BPM · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
+<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${f.file ? 'Example song' + (f.artist ? ' — ' + musEsc(f.artist) : '') : 'Composed here, no file needed'}${musDemoMeta(i).bpm ? ' · ' + musDemoMeta(i).bpm + ' BPM' : ''} · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
 }
 function musProg(k, msg) {
   if (!MUS.el || !MUS.open) return; const b = MUS.el.querySelector('.bar i'), m = MUS.el.querySelector('.msg');
@@ -6206,10 +6206,33 @@ async function musLoad(ab, name) {
     if (MUS.tok !== tok) return; await musLoadBuf(buf, name, tok);
   } catch (e) { if (MUS.tok === tok) musPick('That file is not audio this browser can decode.'); }
 }
-function musDemos() { return [typeof composeDemoHi === 'function' && composeDemoHi, typeof composeDemo === 'function' && composeDemo].filter(Boolean); }   /* the built-in tracks, each its own block: Neon Tide (128 BPM) first, the Bait Shop Rag second */
-function musDemoMeta(i) { const f = musDemos()[i || 0], m = (f && f.meta) || {}, d = m.bars && m.bpm ? m.bars * 240 / m.bpm + 3.5 : 0; return { title: m.title || 'Demo track', bpm: m.bpm || '', len: d ? Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0') : '' }; }
+/*MUSSONG{*/
+/* THE EXAMPLE SONG — a real track kept beside the page in music/ and fetched only when it is picked, so the page itself still opens at once.
+   bpm is the tempo the game's own listener finds in a song, so the picker and the results sheet agree; 0 where it finds no steady beat and the row leaves the tempo out. More songs go in this list. */
+const MUS_SONGS = [
+  { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 116, len: '4:41' }
+];
+async function musSong(d) {   /* fetch the file, then it goes the way of any song the player brings */
+  audioOn(); if (!AC) { musPick('This browser cannot play audio here.'); return; }
+  musShow(`<h2>音 — ${musEsc(d.title)}</h2><p class="msg" role="status" aria-live="polite">Fetching the song…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
+  const tok = MUS.tok = {}; MUS.buf = null; let ab;
+  try {
+    const r = await fetch(d.file); if (!r.ok) throw 0;
+    const n = +r.headers.get('content-length') || 0;
+    if (r.body && n) {   /* the bar fills as the song arrives */
+      const rd = r.body.getReader(), parts = []; let o = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; if (MUS.tok !== tok) { rd.cancel(); return; } parts.push(value); o += value.length; musProg(0.9 * Math.min(1, o / n)); }
+      const u = new Uint8Array(o); o = 0; for (const c of parts) { u.set(c, o); o += c.length; } ab = u.buffer;
+    } else ab = await r.arrayBuffer();
+  } catch (e) { if (MUS.tok === tok) musPick(location.protocol === 'file:' ? 'The example song needs the game opened from a web address. A song of your own and the demo tracks still work here.' : 'That song could not be fetched. Check the connection and try again.'); return; }
+  if (MUS.tok !== tok) return;
+  MUS.tag = { title: d.title, artist: d.artist || '' }; await musLoad(ab, musLabel(MUS.tag));
+}
+/*}MUSSONG*/
+function musDemos() { return MUS_SONGS.concat([typeof composeDemoHi === 'function' && composeDemoHi, typeof composeDemo === 'function' && composeDemo].filter(Boolean)); }   /* the example song first, then the built-in tracks, each its own block: Neon Tide (128 BPM), then the Bait Shop Rag */
+function musDemoMeta(i) { const f = musDemos()[i || 0]; if (f && f.file) return f; const m = (f && f.meta) || {}, d = m.bars && m.bpm ? m.bars * 240 / m.bpm + 3.5 : 0; return { title: m.title || 'Demo track', bpm: m.bpm || '', len: d ? Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0') : '' }; }
 async function musDemo(i) {   /* a built-in track: f(sampleRate) -> AudioBuffer comes from its own block when present */
-  i = i || 0; const f = musDemos()[i];
+  i = i || 0; const f = musDemos()[i]; if (f && f.file) return musSong(f);
   audioOn(); if (!AC || !f) { musPick('The demo track is not available in this build.'); return; }
   musShow(`<h2>音 — ${musEsc(musDemoMeta(i).title)}</h2><p class="msg" role="status" aria-live="polite">Composing the demo track…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
   const tok = MUS.tok = {}; MUS.buf = null; MUS.tag = { title: musDemoMeta(i).title, artist: '' };
