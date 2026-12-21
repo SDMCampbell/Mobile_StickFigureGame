@@ -1,5 +1,5 @@
 {
- "current_best": 285,
+ "current_best": 286,
  "versions": [
   {
    "version": 0,
@@ -3431,6 +3431,18 @@
    "featured": false,
    "note": "No change to the game this round. Reduced motion at 390x844: Kuruma, Kagero and Maikaze fall back to the plain Tsuiraku, Kazekiri and Kamaitachi as designed, chain links show the dash again, and Tsumuji, Uragiri, Kawarimi (with its afterimage) and the Kage's blink with its hint remain. Lowest quality forced on every frame at 390x844, and reduced motion with lowest quality together at 1280x800: every variation completes, nothing leaves the frame, no errors. Flashing, measured as whole-screen relative luminance per frame over 1.5 s of each move, plain against its variation: Tsumuji, Maikaze, Uragiri and Kawarimi add no brightness change at all; Kuruma and Kagero show the same two changes as the plain Tsuiraku and Kazekiri they replace (their existing impact frame and dimming), with the same size of step. So the run added no flashing. Plain Kamaitachi hides the samurai for 5 frames in v250 too; that is the old move, not this run.",
    "path": "versions/v285/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 286,
+   "cycle": 47,
+   "title": "Release candidate: a second song, the full regression, and every milestone opened",
+   "direction": "navigation",
+   "hypothesis": "If anything in the run moved a cut off its beat on a song other than the one every earlier check used, or broke an earlier milestone's snapshot, a whole-song comparison on a second song and opening every featured version will show it.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "No change to the game; the code is v281's and this is the version the run ends on. Second song (136 bpm, whole song, every variation at its normal odds): 131 of 131 cuts, none missed, and every cut's distance from its planned time identical to v250's (mean -0.22 ms, -22.00 to +8.33); the variations came up inside it (Uragiri 3, Tsumuji 6, Kuruma 2, Maikaze 3, Kagero 1). Full regression once more: state equal to v268 with variations silenced in eleven line-ups at both sizes over 300 frames (taps, holds, both sides, a chain, an archer's shot, a Kage's leap, a hit taken, a death); each forced variation equal to its plain move in fifteen line-ups at both sizes; 120 taps (about half plain, a quarter Uragiri or Kawarimi, a quarter Setsuna, none twice running, never unseen more than 3 frames); real keys and touch at three sizes; two two-minute arena runs at a 400 ms reaction (10 and 11 Kage blinks, none cost a life); frame cost in a 34-man crowd at phone size unchanged within noise (median 12 ms a frame in software rendering). Every featured version of the run (v251, 253, 254, 257, 260, 261, 263, 265, 267, 269) opens, starts, and shows the thing it is featured for, with no errors.",
+   "path": "versions/v286/index.html",
    "date": "2026-12-21"
   }
  ]
