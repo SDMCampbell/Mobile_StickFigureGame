@@ -756,6 +756,7 @@ const POSES = {
   plunge: { hip:[0,36], ch:[3,52], hd:[6,60], eF:[10,42], hF:[12,27], eB:[4,40], hB:[10,29], kF:[8,28], fF:[2,18], kB:[-6,26], fB:[-10,16], sw:-1.52, dr:1 },
   land:   { hip:[0,16], ch:[8,33], hd:[13,41], eF:[18,24], hF:[26,12], eB:[4,26], hB:[16,14], kF:[16,12], fF:[22,0], kB:[-14,6], fB:[-22,0], sw:-1.3, dr:1 },
   sheathe:{ hip:[0,30], ch:[0,51], hd:[1,60], eF:[8,40], hF:[10,32], eB:[-3,40], hB:[2,31], kF:[5,15], fF:[8,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },
+  notoUp: { hip:[0,29], ch:[3,49], hd:[6,58], eF:[14,42], hF:[24,36.5], eB:[-6,41], hB:[-3,32], kF:[6,15], fF:[9,0], kB:[-6,14], fB:[-9,0], sw:Math.PI+0.185, dr:1, sy:1 },   // nōtō standing: the scabbard drawn back in the left hand, the point of the blade at its mouth
   notoIn:{ hip:[0,15], ch:[7,33], hd:[11,41], eF:[14,27], hF:[19,21], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // nōtō: on one knee, the last of the blade sliding home
   noto:   { hip:[0,15], ch:[6,32], hd:[9,40], eF:[12,25], hF:[14,19], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // ...and closed
   kneel:  { hip:[0,15], ch:[7,32], hd:[11,40], eF:[-4,30], hF:[-22,26], eB:[5,26], hB:[10,20], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:Math.PI+0.28, dr:1 },
@@ -766,11 +767,11 @@ const POSES = {
   smoke:  { hip:[0,30], ch:[1,50], hd:[2.5,58.6], eF:[10,44], hF:[13.5,54.7], eB:[-4,39], hB:[3,30], kF:[6,15], fF:[9,0], kB:[-6,15], fB:[-9,0], sw:-0.2, dr:0 },   // the title: a kiseru at his lips, the other hand resting on the hilt (sw is the pipe's angle while the blade is home)
   smokeLow:{ hip:[0,30], ch:[1,50], hd:[2,59.2], eF:[8,38.5], hF:[16,45], eB:[-4,39], hB:[3,30], kF:[6,15], fF:[9,0], kB:[-6,15], fB:[-9,0], sw:0.14, dr:0 },   // ...and lowered while the smoke leaves him
 };
-function clonePose(p) { const o = {}; for (const k of J) o[k] = [p[k][0], p[k][1]]; o.sw = p.sw; o.dr = p.dr; return o; }
+function clonePose(p) { const o = {}; for (const k of J) o[k] = [p[k][0], p[k][1]]; o.sw = p.sw; o.dr = p.dr; o.sy = p.sy || 0; o.nt = p.nt || 0; return o; }
 function lerpPoseInto(o, b, t) {
   for (const k of J) { o[k][0] += (b[k][0] - o[k][0]) * t; o[k][1] += (b[k][1] - o[k][1]) * t; }
   let d = b.sw - o.sw; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
-  o.sw += d * t; o.dr = b.dr;
+  o.sw += d * t; o.dr = b.dr; if (o.sy) o.sy += ((b.sy || 0) - o.sy) * t; o.nt = 0;
 }
 
 /* =========================================================================
@@ -796,7 +797,7 @@ function buildFigure(p, st) {
   L(o, 'upper', p.ch, p.eB, 4.2, c); L(o, 'upper', p.eB, p.hB, 4, c);
   // scabbard
   if (st.sheath) {
-    const sa = [p.hip[0] + 7, p.hip[1] + 3], sb = [p.hip[0] - 25, p.hip[1] - 3];
+    const sy = p.sy || 0, sa = [p.hip[0] + 7 - 10 * sy, p.hip[1] + 3 - 1.8 * sy], sb = [p.hip[0] - 25 - 10 * sy, p.hip[1] - 3 - 1.8 * sy];   // sy: the scabbard drawn back through the belt to meet the blade (saya-biki)
     L(o, 'lower', sa, sb, 3.2, c);
     if (!p.dr) {
       L(o, 'lower', sa, [sa[0] + 9, sa[1] + 2], 2.6, st.wrap || st.hilt || c);
@@ -868,8 +869,9 @@ function weapon(o, kind, p, st) {
     L(o, 'weapon', at(-8), at(0), 3, st.wrap || st.hilt || st.c);
     if (st.wrap) for (const d of [-6.5, -4.5, -2.5]) L(o, 'weapon', at(d), at(d + 0.9), 3.2, st.hilt);
     if (st.wrap) o.push({ t: 1, g: 'weapon', x: at(0.3)[0], y: at(0.3)[1], r: 2.1, c: '#9a7a3a' });
-    L(o, 'weapon', at(0), at(st.wlen || 44), 2.4, st.blade || '#1a1716');
-    L(o, 'weapon', at(2), at((st.wlen || 44) - 2), 0.8, st.edge || '#cfc6b2');
+    let bl = st.wlen || 44; if (p.nt) bl = clamp((p.hip[0] + 7 - 10 * p.sy - h[0]) * ca + (p.hip[1] + 3 - 1.8 * p.sy - h[1]) * sa, 2.5, bl);   // sliding home: only the steel still outside the scabbard is drawn
+    L(o, 'weapon', at(0), at(bl), 2.4, st.blade || '#1a1716');
+    L(o, 'weapon', at(2), at(bl - 2), 0.8, st.edge || '#cfc6b2');
   } else if (kind === 'sword') {
     L(o, 'weapon', at(-5), at(0), 2.8, st.c); L(o, 'weapon', at(0), at(30), 2.4, '#2a2522');
     L(o, 'weapon', at(2), at(28), 0.7, '#a89c88');
@@ -979,14 +981,23 @@ function skid(x, dir) { for (let i = 0; i < 7; i++) parts.push({ x: x - dir * rn
    the pose and back. Only the drawing changes: every hit still lands on the frame it always did. */
 const TWN = { dash: [34, 0.5], dashFly: [36, 0.45], dashBrake: [36, 0.45], follow: [70, 0.3], kneel: [70, 0.3], spinBack: [70, 0.3], land: [45, 0.5], hurt: [40, 0.5], stance: [50, 0.3], deep: [50, 0.3], plunge: [50, 0.4], air: [50, 0.4], notoIn: [50, 0.4], noto: [40, 0.3], sheathe: [60, 0.3] };
 const backOut = u => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2);
-function setPose(name, rate) {
+function swDelta(a, b) {   // the way round for the blade from angle a to angle b: the short way, unless that goes down through the ground
+  let d = b - a; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+  const lo = Math.min(a, a + d), hi = Math.max(a, a + d); for (const q of [-Math.PI / 2, 3 * Math.PI / 2, -5 * Math.PI / 2]) if (q > lo + 0.05 && q < hi - 0.05) { d -= sgn(d) * TAU; break; }
+  return d;
+}
+function setPose(name, rate, ms) {
   const snap = rate === Infinity;
+  if (name === 'sheathe' && (P.noto || P.pose.dr)) {   /* NŌTŌ — the blade no longer vanishes when a move ends: it is brought round to the mouth of the scabbard (drawn back to meet it) and slid home, in the time the move already allowed before its click */
+    if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), d: swDelta(P.pose.sw, POSES.notoUp.sw) }; P.tw = null; P.at = null; }
+    P.poseT = name; P.poseRate = snap ? 14 : rate; return;
+  }
+  P.noto = null; P.pose.nt = 0;
   if (snap && (P.tw ? P.tw.to === name : P.at === name)) { P.poseT = name; P.poseRate = Infinity; return; }   // the same drawing, held
   P.poseT = name; P.poseRate = rate === undefined ? 18 : rate;
   if (!snap) { P.tw = null; P.at = null; return; }
   const to = POSES[name], k = TWN[name] || [50, 0.4], fr = clonePose(P.pose);
-  let d = to.sw - fr.sw; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
-  { const lo = Math.min(fr.sw, fr.sw + d), hi = Math.max(fr.sw, fr.sw + d); for (const q of [-Math.PI / 2, 3 * Math.PI / 2, -5 * Math.PI / 2]) if (q > lo + 0.05 && q < hi - 0.05) { d -= sgn(d) * TAU; break; } }   // never down through the ground: the blade goes the other way round
+  const d = swDelta(fr.sw, to.sw);
   P.tw = { to: name, from: fr, t: 0, dur: k[0], k0: k[1], dsw: d, back: !!to.dr, fresh: 1 }; P.at = null;
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
@@ -997,7 +1008,17 @@ function tweenPose(e) {
   const w = P.tw, a = w.from, b = POSES[w.to], o = P.pose;
   for (const k of J) { o[k][0] = a[k][0] + (b[k][0] - a[k][0]) * e; o[k][1] = a[k][1] + (b[k][1] - a[k][1]) * e; }
   if (o.fF[1] < 0) o.fF[1] = 0; if (o.fB[1] < 0) o.fB[1] = 0;
-  o.sw = a.sw + w.dsw * e; o.dr = b.dr;
+  o.sw = a.sw + w.dsw * e; o.dr = b.dr; o.sy = a.sy + ((b.sy || 0) - a.sy) * clamp(e, 0, 1); o.nt = 0;
+}
+function notoStep(ms) {
+  const n = P.noto, o = P.pose, A = 0.42; n.t += ms; const u = n.t / n.dur;
+  if (u >= 1) {   // home
+    P.pose = clonePose(POSES.sheathe); P.noto = null; P.at = 'sheathe';
+    const g = toWorld(P.pose.hip[0] + 7, P.pose.hip[1] + 3, P.x, P.y, P.face, 1, 0); fx.push({ k: 'star', x: g[0], y: g[1], r: 4.5, life: 0.11, max: 0.11 }); return;
+  }
+  const a = u < A ? n.from : POSES.notoUp, b = u < A ? POSES.notoUp : POSES.sheathe, e = u < A ? easeOut(u / A) : Math.pow((u - A) / (1 - A), 1.6);   // round to the mouth quickly; then in, gathering speed to the click
+  for (const k of J) { o[k][0] = a[k][0] + (b[k][0] - a[k][0]) * e; o[k][1] = a[k][1] + (b[k][1] - a[k][1]) * e; }
+  o.dr = 1; o.sw = u < A ? n.from.sw + n.d * e : POSES.notoUp.sw; o.sy = u < A ? n.from.sy + (1 - n.from.sy) * e : 1 - e; o.nt = u < A ? 0 : 1;
 }
 function tweenStep(ms) {
   const w = P.tw; if (w.fresh) { w.fresh = 0; return; }
@@ -1007,7 +1028,7 @@ function tweenStep(ms) {
 }
 function resetPlayer() {
   Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, face: 1, hp: 5, inv: 0, air: false, hide: false, peek: 0, act: null, dead: false, hurtT: 0, trail: [], ss: 0, ssV: 0 });
-  P.pose = clonePose(POSES.idle); P.poseT = 'idle'; P.tw = null; P.at = 'idle';
+  P.pose = clonePose(POSES.idle); P.poseT = 'idle'; P.tw = null; P.noto = null; P.at = 'idle';
   P.scarf = []; for (let i = 0; i < 9; i++) P.scarf.push({ x: -i * 5, y: 50, px: -i * 5, py: 50 });
 }
 resetPlayer();
@@ -2134,6 +2155,7 @@ function mvKaze(dir) {
       }
       if (m.stage === 1 && m.marks.length) { cam.tz = 1.16; }
       if (m.t > 260 && m.stage === 1 && m.marks.length && !m.ducked) { m.ducked = 1; duck(0.08, 60); }
+      if (m.t > 262 && m.stage === 1) setPose('sheathe', 14);   // the blade is on its way home before the click
       if (m.t > 330 && m.stage === 1) { m.stage = 2; setPose('sheathe', Infinity); duck(0.55, 10); SFX.click(); if (m.marks.length) duck(0.06, 40); }
       if (m.t > 430 && m.stage === 2) {
         m.stage = 3; duck(0.55, 30); cam.tz = 1; G.letterT = 0;
@@ -2290,6 +2312,7 @@ function mvSenba() {
       if (m.t < 170) { setPose('deep', Infinity); return; }
       if (m.stage === 0) { m.stage = 1; setPose('follow', Infinity); SFX.shing(P.x); SFX.tear(P.x); G.flash = 0.25; G.flashC = '#fff8e8'; }
       if (m.t > 260 && m.stage === 1) { m.stage = 2; duck(0.08, 60); }
+      if (m.t > 345 && m.stage === 2) setPose('sheathe', 12);
       if (m.t > 430 && m.stage === 2) { m.stage = 3; setPose('sheathe', Infinity); duck(0.55, 10); SFX.click(P.x); if (SET.kcam !== 'off') { SFX.breath(P.x, true); G.track = { t0: T.real, dur: 18 * 32 + 520 }; } }
       while (m.stage >= 3 && m.ci < n && m.t >= 480 + m.ci * 32) {   // near to far, alternating sides
         const i = m.ci++, side = i % 2 ? -1 : 1, dist = 34 + (i >> 1) * (VIEW - 30) / (n / 2);
@@ -2313,7 +2336,7 @@ function mvChiburi() {
         const tip = toWorld(P.pose.hF[0] + Math.cos(P.pose.sw) * 40, P.pose.hF[1] + Math.sin(P.pose.sw) * 40, P.x, P.y, P.face, 1, 0);
         for (let i = 0; i < 14; i++) parts.push({ x: tip[0], y: tip[1], vx: dir * rnd(60, 260), vy: rnd(-120, 60), r: rnd(0.8, 1.8), life: rnd(0.4, 0.8), c: COL.blood, blood: 1 });
         SFX.swish(P.x, Math.random() < 0.5);
-      } else if (m.t > 420) setPose('sheathe', 7);
+      } else if (m.t > 420) setPose('sheathe', 7, 390);   // unhurried: nobody is left to hurry for
       if (m.t > 820 && !m.clk) { m.clk = 1; SFX.click(); }
     }
   };
@@ -2349,6 +2372,7 @@ function mvMugen(dir) {
         hitstop(18);
       }
       if (m.t >= tA && m.stage === 0) { m.stage = 1; P.x = m.x0; P.face = dir; setPose('follow', Infinity); }
+      if (m.t >= tA + 120 && m.stage === 1) setPose('sheathe', 10);
       if (m.t >= tA + 220 && m.stage === 1) { m.stage = 2; setPose('sheathe', Infinity); SFX.click(); G.mu = { t0: T.real, split: 0 }; }
       if (m.t >= tA + 420 && m.stage === 2) {
         m.stage = 3; G.superFreeze = false; G.dim = 0;
@@ -2858,7 +2882,7 @@ function startGame() {
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
   G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
-  if (op) { P.pose = op.pose; P.poseT = op.t; P.tw = null; P.at = null; cam.x = op.x; cam.y = op.y; pipeDrop(); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
+  if (op) { P.pose = op.pose; P.poseT = op.t; P.tw = null; P.noto = null; P.at = null; cam.x = op.x; cam.y = op.y; pipeDrop(); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
   startWave(1);
   setTimeout(() => showHint('start'), 900);
 }
@@ -3341,7 +3365,7 @@ function updatePlayer(dt, gms) {
     else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
     else if (P.poseT === 'sheathe') setPose('idle', 6);
   }
-  if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
+  if (P.noto) notoStep(gms); else if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
   const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
