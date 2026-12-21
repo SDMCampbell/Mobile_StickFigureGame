@@ -1,5 +1,5 @@
 {
- "current_best": 281,
+ "current_best": 282,
  "versions": [
   {
    "version": 0,
@@ -3383,6 +3383,18 @@
    "featured": false,
    "note": "First of the verification rounds. A new script (ver.js) plays every variation at one screen size, draws two full-screen frames of each, and counts frames in which the samurai is on the field but outside the picture. At 390x844 at 2x: Tsumuji, Kuruma, Maikaze, Uragiri, Kawarimi, the counter Kawarimi on an Oni, the Kage's blink (unanswered and answered) and a blink chain link all stay inside the frame with their name plates under the fight and clear of the meter, and no errors. One finding: Kagero showed him at the far end five frames before the camera got there (he stood 8 to 100 px outside the right edge). Plain Kazekiri has the same overrun, eleven frames, and has had it since before this run; it is left alone and noted for the next run. The fix is in the drawing only: he already stands at the far end and the line is already marked, but he is not shown until he is inside the frame, and never later than 110 ms of real time. Filmed: the camera now travels along the pale images and he appears at the end of it. On desktop nothing changes (he was already in frame). State with variations silenced matches v268 over 300 frames; forced Kagero equals plain Kazekiri in four line-ups at both sizes. Also settled this round: the Kage's hint, until now checked by state only, was filmed on screen at phone size (two lines under the score, inside the frame, readable over the moon). A 90-second arena run at this size: 113 kills, 5 blinks, no life lost to one, no errors. A harness note: my line-ups show the 'wave cleared' banner and a lesson card because they jump straight into a wave; neither comes from the game.",
    "path": "versions/v281/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 282,
+   "cycle": 47,
+   "title": "Verification, short phone (375x553): nothing to fix",
+   "direction": "navigation",
+   "hypothesis": "If the short screen crops anything this run added (a turned figure against the top edge, a name plate, the Kage's hint), a full-screen frame of every variation at 375x553 will show it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No change to the game this round; the build is v281's. At 375x553 at 2x every variation was played and drawn full-screen: nothing leaves the frame (0 frames with the samurai outside it), Kuruma's wheel and Maikaze's flip clear the top with room to spare, the name plates sit under the fight and above the meter, the Kage's hint breaks into two lines that fit the width, and no errors. Inside a song at this size three were filmed where they fall (Music Play's Uragiri at 5.6 s, Kagero at 56.3 s, Kuruma at 46.7 s): Kagero's far end is inside the frame there, so he appears on time, and Kuruma's wheel sits just under the count banner without covering it. One item left open from v258 was also closed: enemies running in were filmed; the legs open and close in step. I cannot judge from stills whether the feet slide at that speed.",
+   "path": "versions/v282/index.html",
    "date": "2026-12-21"
   }
  ]
