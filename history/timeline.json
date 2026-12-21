@@ -1,5 +1,5 @@
 {
- "current_best": 262,
+ "current_best": 263,
  "versions": [
   {
    "version": 0,
@@ -3155,6 +3155,18 @@
    "featured": false,
    "note": "Being hit was one pose, and the held red frame showed him still standing at ease because the new pose had not begun. Now three: the contact frame (chest driven back, head and arms left behind, a foot off the ground) is set outright so the held frame shows it; then the lean back while he slides; then a low braced step with the hand back at the hilt before he stands. The same goes for the shove from a charging formation. Also this round, before the review: played in real time with real keys at 1280x800 and touch at 390x844 and 844x390 with all three chance variations at their normal odds (begin, taps both sides, a hold, pause; Uragiri and Setsuna came up on their own; no errors), and measured frame cost in a six-man scene over 1,350 frames: 8.5 ms a frame with variations silenced, 9.7 ms with every move forced to its variation (software rendering, so real devices sit well under this). Checked: film strip at 390x844 (2x) of the hit; game state with variations silenced matches v250 frame for frame, including the hit itself; no console errors.",
    "path": "versions/v262/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 263,
+   "cycle": 44,
+   "title": "KAGERO: Kazekiri without the run, by chance",
+   "direction": "core-interaction",
+   "hypothesis": "If the long hold sometimes shows no dash at all (he is gone, a pale image of him is cutting beside every man of the line at once, and he is standing at the far end), the wind splitter gets a version that uses the teleport the owner asked about, with the line marked, held and felled exactly as before.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The third chance attack animation and the second use of the teleport. About one Kazekiri in four (VAR.kage 0.3, own dice, never twice running, battle only, not under reduced motion) is KAGERO, 'Heat Haze'. After the same low breath he vanishes with the upright stroke of ink; as the hidden sweep passes each man, a pale image of him in one of five cuts stands beside that man with one brush stroke across him, the angle changing from man to man; then he is at the far end in the finish pose, the blade goes home and the line falls one by one exactly as Kazekiri's does (the images go out down the line with the falling). There is no single ink line: the strokes are the line. Found and fixed on the way: Kazekiri's subtitle has been drawing as '0' instead of 'Wind Splitter' since Music Play's sixteenths were added (a second 'sub' key in the move replaced the first); it reads 'Wind Splitter' again. Checked in headless Chromium, stepped: film strips at 390x844 (2x) with three men and with a mixed line of eight, and at 1280x800; with Kagero forced, kills, positions, combo, health and move clock match plain Kazekiri frame for frame at both sizes in four line-ups (three men, eight mixed with an Oni and a man behind, two on the left, nobody); variations silenced still match v250 for every move; no console errors.",
+   "path": "versions/v263/index.html",
    "date": "2026-12-21"
   }
  ]

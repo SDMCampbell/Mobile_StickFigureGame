@@ -1011,7 +1011,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -2226,23 +2226,33 @@ function mvMidare(dir) {
 /* KAZEKIRI — long hold: cross the whole line, sheathe, everything falls apart */
 function mvKaze(dir) {
   const ct = counterFor(dir, 380 * R);
+  /* KAGERO - by chance there is no run to see: he is gone from where he stood, a pale image of him is cutting beside every man of the line at once,
+     and he is standing at its far end. The line is marked, held and falls exactly as Kazekiri's does. */
+  const kg = !G.music && G.mode === 'play' && !SET.reduce && !G.kageLast && vrnd() < VAR.kage; G.kageLast = kg;
+  const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
-    id: 'kaze', name: ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, sub: G.musSub || 0,
+    id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
     dir, x0: P.x, x1: P.x + dir * (G.music ? Math.min(370 * R, VIEW * 1.35) : 370 * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
     upd(m) {
       if (m.t < 70) { if (!m.ci) { m.ci = 1; if (!G.music || musCine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
       if (m.t < 190) {
         const k = easeOut((m.t - 70) / 120), px = P.x;
         P.x = lerp(m.x0, m.x1, k);
+        m.gh = m.gh || [];
+        if (kg) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 380, 'deep'); vanishFx(m.x0, 0, dir); SFX.air(m.x0); } }
+        else {
         dashPose(k); afterimage(); P.ss = 0.42; P.ssV = 0;
-        m.gh = m.gh || []; while (m.gh.length < 9 && m.gh.length <= Math.floor(k * 8.99)) { const g = ghost(P.x, 0, dir, 1700); if (!g) break; m.gh.push(g); }   // he is seen all along the line at once
-        region(px, P.x + dir * 20, -10, 140, e => { if (!e.frozen) { e.frozen = true; m.marks.push(e); } });
+        while (m.gh.length < 9 && m.gh.length <= Math.floor(k * 8.99)) { const g = ghost(P.x, 0, dir, 1700); if (!g) break; m.gh.push(g); }   // he is seen all along the line at once
+        }
+        region(px, P.x + dir * 20, -10, 140, e => { if (!e.frozen) { e.frozen = true; m.marks.push(e);
+          if (kg) { const n = m.marks.length, hy = Math.max(0, e.y); if (m.gh.length < 14) { const g = ghost(e.x - dir * 27, hy, dir, 1700, KP[(n * 2 + (m.x0 | 0)) % 5]); if (g) m.gh.push(g); } hazeArc(e.x - dir * 4, hy + 40, dir, n); }
+        } });
         return;
       }
       if (m.stage === 0) {
         m.stage = 1; P.x = m.x1;
-        setPose('follow', Infinity); arrive(dir, 220);
-        inkLine(m.x0 - dir * 40, m.x1 + dir * 40, 42);
+        if (kg) { P.hide = false; snapPose('follow'); vanishFx(m.x1, 0, -dir); arrive(dir, 220); }
+        else { setPose('follow', Infinity); arrive(dir, 220); inkLine(m.x0 - dir * 40, m.x1 + dir * 40, 42); }
         shake(0.2);
         for (const e of m.marks) { e.cutMark = 1; }
       }
@@ -2257,7 +2267,7 @@ function mvKaze(dir) {
         }
         // the line falls one body at a time, nearest first, while the camera dollies back along the cut
         const order = m.marks.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
-        const stp = m.sub || clamp(700 / Math.max(1, order.length), 14, 75);   // Music Play: one man per sixteenth
+        const stp = m.s16 || clamp(700 / Math.max(1, order.length), 14, 75);   // Music Play: one man per sixteenth
         if (m.gh) for (const g of m.gh) { const d = Math.abs(g.x - P.x) / Math.max(1, Math.abs(m.x1 - m.x0)); g.life = g.max = 200 + d * (stp * order.length + 280); }   // the ghosts go out one by one, back down the line with the falling   // a long line falls as one wave, not a slow count
         order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { dir, heavy: true, armor: 3, style: 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
         if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && (!G.music || musCine('imp'))) { if (KMAX()) { G.impLine = { x0: m.x0, x1: P.x, y: 45, dir }; impact((m.x0 + P.x) / 2, 45, 100, 'neg'); } else impact(P.x, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
@@ -2523,6 +2533,10 @@ function crescent(r, a0, a1, th, col, edge) {
     for (let i = 2; i <= n; i++) { const a = lerp(a0, a1, i / n); ctx.lineTo(Math.cos(a) * (r - 0.4), Math.sin(a) * (r - 0.4)); }
     ctx.stroke();
   }
+}
+function hazeArc(x, y, dir, n) {   /* one stroke across one man, at an angle that changes from man to man; no dice of the game's are used */
+  const a = [-0.75, 0.55, -0.15, 0.9, -1.0, 0.25][n % 6];
+  fx.push({ k: 'arc', x: x + dir * 22, y: y + [4, -5, 0, 7, -2, -7][n % 6], dir, r: 40, a, w: 6, life: 0.3, max: 0.3 });
 }
 function whirlArc(x, y, dir, r, i) {   /* one half turn of the blade round him, seen from the side: the near half and the far half by turns */
   fx.push({ k: 'whirl', x, y, dir, r, i, life: 0.2, max: 0.2 });
