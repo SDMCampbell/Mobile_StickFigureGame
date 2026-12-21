@@ -2297,11 +2297,14 @@ function mvKaze(dir) {
       }
       if (m.stage === 0) {
         m.stage = 1; P.x = m.x1;
-        if (kg) { P.hide = false; snapPose('follow'); vanishFx(m.x1, 0, -dir); arrive(dir, 220); }
+        if (kg) { m.rv = T.real; arrive(dir, 220); }   /* he is shown once the frame has reached him (below) */
         else { setPose('follow', Infinity); arrive(dir, 220); inkLine(m.x0 - dir * 40, m.x1 + dir * 40, 42); }
         shake(0.2);
         for (const e of m.marks) { e.cutMark = 1; }
       }
+      /* KAGERO's arrival is the picture the whole variation is for. On an upright phone the line is longer than the frame and the camera is still on its way, so he waits
+         unseen until he is inside it - never longer than 110 ms of real time. Drawing only: he already stands at the far end and the line is already marked. */
+      if (m.rv) { const sx = screenOf(P.x, 40)[0]; if ((sx > W * 0.1 && sx < W * 0.9) || T.real - m.rv > 110) { m.rv = 0; P.hide = false; snapPose('follow'); vanishFx(m.x1, 0, -dir); } }
       if (m.stage === 1 && m.marks.length) { cam.tz = 1.16; }
       if (m.t > 260 && m.stage === 1 && m.marks.length && !m.ducked) { m.ducked = 1; duck(0.08, 60); }
       if (m.t > 262 && m.stage === 1) setPose('sheathe', 14);   // the blade is on its way home before the click

@@ -1,5 +1,5 @@
 {
- "current_best": 280,
+ "current_best": 281,
  "versions": [
   {
    "version": 0,
@@ -3371,6 +3371,18 @@
    "featured": false,
    "note": "Review round. Rerun on the whole build before anything was changed: real keys at 1280x800 (begin, taps, a hold through to Tsuiraku, Esc to pause) and real touch at 390x844 and 844x390, no errors; 120 taps in battle (about half plain, a quarter Uragiri or Kawarimi, a quarter Setsuna; no variation twice running, the samurai never unseen for more than 3 frames, no life lost); and a whole song in Music Play at both sizes with every variation at its normal odds: 168 of 168 cuts on the phone and 166 of 166 on desktop, none missed, every cut's distance from its planned time identical to v250 (mean +0.07 ms, from -17.33 to +8.00). The one change: filmed side by side with v279 at 2x, Kuruma's turned afterimages piled into a pale cloud over the wheel; now every other frame leaves one, and the black figure and the ring read cleanly. Drawing only: with variations silenced the state matches v268 over 300 frames in five line-ups, and the forced wheel still equals plain Tsuiraku in four line-ups at both sizes.",
    "path": "versions/v280/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 281,
+   "cycle": 47,
+   "title": "Verification, upright phone (390x844): Kagero's reappearance waits for the camera",
+   "direction": "navigation",
+   "hypothesis": "On an upright phone Kazekiri's line is longer than the frame. If Kagero's reappearance at the far end waits until the camera has reached him, the player sees the one frame the variation exists for instead of an empty frame followed by a man already standing there.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "First of the verification rounds. A new script (ver.js) plays every variation at one screen size, draws two full-screen frames of each, and counts frames in which the samurai is on the field but outside the picture. At 390x844 at 2x: Tsumuji, Kuruma, Maikaze, Uragiri, Kawarimi, the counter Kawarimi on an Oni, the Kage's blink (unanswered and answered) and a blink chain link all stay inside the frame with their name plates under the fight and clear of the meter, and no errors. One finding: Kagero showed him at the far end five frames before the camera got there (he stood 8 to 100 px outside the right edge). Plain Kazekiri has the same overrun, eleven frames, and has had it since before this run; it is left alone and noted for the next run. The fix is in the drawing only: he already stands at the far end and the line is already marked, but he is not shown until he is inside the frame, and never later than 110 ms of real time. Filmed: the camera now travels along the pale images and he appears at the end of it. On desktop nothing changes (he was already in frame). State with variations silenced matches v268 over 300 frames; forced Kagero equals plain Kazekiri in four line-ups at both sizes. Also settled this round: the Kage's hint, until now checked by state only, was filmed on screen at phone size (two lines under the score, inside the frame, readable over the moon). A 90-second arena run at this size: 113 kills, 5 blinks, no life lost to one, no errors. A harness note: my line-ups show the 'wave cleared' banner and a lesson card because they jump straight into a wave; neither comes from the game.",
+   "path": "versions/v281/index.html",
    "date": "2026-12-21"
   }
  ]
