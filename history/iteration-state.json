@@ -8,14 +8,14 @@
  "run_number": 10,
  "run_start_version": 250,
  "target_version": 286,
- "last_completed_version": 263,
- "strongest_version": 263,
+ "last_completed_version": 264,
+ "strongest_version": 264,
  "in_progress_round": {
-  "version": 264,
-  "started": "2026-12-21T15:07:16-05:00",
+  "version": 265,
+  "started": "2026-12-21T15:08:46-05:00",
   "step": 1
  },
- "next_round_brief": "Run 10 round 14 (v264). Strongest: v263. Every one-sided attack now has a chance version (Senko: Uragiri plus the three older ones; Midare: Tsumuji; Tsuiraku: Kuruma; Kazekiri: Kagero). Next: the two-sided moves (Kamaitachi, Kasumi), then Music Play.",
+ "next_round_brief": "Run 10 round 15 (v265). Strongest: v264. Five chance animations exist, all battle only. Next: Music Play. Build a sync check (a whole demo song in stepped time: every cut's time against its planned time, kills, misses), run it with variations silenced against v250, then with each forced, and allow in Music Play only those whose numbers are identical. Uragiri needs care there: its held breath is real time and Music Play has no slow motion.",
  "last_cycle_review": "Cycle 2 of run 10 (v257-262): enemies wind up, overshoot and leave a smear on their blows (v257, featured); they walk and run with lifted knees and a counter-swing (v258); men who are hit take a jolt, a whipped head and a stagger step, kills come apart from a shock pose, and Uragiri's man feels it coming (v259); TSUMUJI, Midare thrown as a whirl (v260, featured, core-interaction); KURUMA, Tsuiraku falling as a wheel (v261, featured, core-interaction); the samurai's own hit reaction in three poses (v262). Biggest difference: the two new attack animations, because they answer the owner's second ask and prove the pattern (same hits, different drawing, forced-against-plain check frame for frame). What became repetitive: three of six rounds were again pose polish. Two directions tried (visual-style, core-interaction). More ambitious next: put the chance variations and Uragiri into Music Play without moving a single cut off the beat; a variation for the long hold and the two-sided moves; then a bolder use of the teleport.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -37,6 +37,6 @@
   "v258: the enemies' full running stride on a wide field was not caught on film (they had slowed to a walk by the time they were in frame); only its pose numbers were checked"
  ],
  "next_run_starting_brief": "Starting brief for a future run (after run 9, v206-v241, menus). Strongest: v241 (release candidate). Protect: the menu materials (paper/inkred/ink/lacquer plates, kakejiku scrolls, gold ring), first-frame tap areas, ask-twice leaves (two real presses >= 200 ms apart, held keys ignored), the 400 ms resume hold, the scroll that reads, zero-inset layouts, the flash guard (<= 3 full-screen flashes/s), the screen-reader lines (#say short, #help keys), the duel bench and Music Play sync (stepped |max| 8.3 ms). Open: (1) real devices: notched iPhone, iPhone SE, Android, iPad, with VoiceOver/TalkBack and NVDA (everything here was emulated in headless Chromium); (2) the SE title's sound pill nearly touches the IAI hanko at 375x553; (3) a deliberate seal tap within 300 ms of a fighting press still draws a cut first (trade-off kept); (4) panelFit zooms DOM text down to 0.84 on the shortest screens (small text about 10 px there): a denser compact layout would be better; (5) the flash guard is a whole-screen proxy of WCAG 2.3.1, not a certified photosensitivity test. Ambitious: a shareable clip export of a Music Play run, or song-driven stages.",
- "updated": "2026-12-21T15:07:16-05:00",
+ "updated": "2026-12-21T15:08:46-05:00",
  "run_focus": "Run 10 (6 x 6), owner 2026-12-21: 'do an agile-loops run refining the animations - adding some extra frames/details so that everything looks smoother + new attack animations that have a chance to trigger along with the current implementation + I wonder if we could implement a new type of attack/animation/movement some kind of instant transmission \"teleports behind you kid\" animation'. Scope: (1) in-between frames and detail for the samurai and the enemies (draws, cuts, steps, sheathing, walking, wind-ups, hits, falls, idling), (2) new attack animations that trigger by chance beside the existing ones without changing when a cut lands, (3) a teleport-behind attack. Protect: input timing and hit timing, Music Play sync (cuts on their beats), the duel's counter window, 60 fps at scale, reduced motion, the flash guard. v242-v250 were post-run additions between runs 9 and 10; this run starts from v250."
 }

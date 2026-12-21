@@ -966,7 +966,7 @@ function brush(x1, y1, x2, y2, w, c) {
   ctx.beginPath(); ctx.arc(x2, y2, w2, 0, TAU); ctx.fill();
 }
 function figOrg(x, y, r) {   /* where the samurai's figure is drawn from when a move turns him over (m.rot): he turns about his middle, not his feet */
-  if (x === undefined) { x = P.x; y = P.y; r = P.act && P.act.rot || 0; }
+  if (x === undefined) { x = P.x; y = P.y + (P.act && P.act.lift || 0); r = P.act && P.act.rot || 0; }   /* m.lift: a height that is only drawn (he does not leave the ground as far as the fight is concerned) */
   return r ? [x + P.face * 34 * Math.sin(r), y + 34 * (1 - Math.cos(r)), r] : [x, y, 0];
 }
 function toWorld(lx, ly, x, y, face, sc, rot) {
@@ -1011,7 +1011,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -2354,15 +2354,22 @@ function chordCounter(range) { return counterFor(P.face, range) || counterFor(-P
 /* KAMAITACHI — tap both: he is gone for a blink, then back where he stood on one knee, the blade clicking home - and the cuts go out from him in a wave, both ways */
 function mvKamaitachi() {
   const ct = chordCounter(160 * R), ANG = [0.5, 1.05, 0.3];
+  /* MAIKAZE - by chance the draw is seen: he goes up on the spot and over backwards once, the blade drawing a hoop round him, and comes down on the knee
+     Kamaitachi ends on. The click and the cuts come when and where Kamaitachi's do. */
+  const mk = !G.music && G.mode === 'play' && !SET.reduce && !G.maiLast && vrnd() < VAR.mai; G.maiLast = mk;
   return {
-    id: 'kama', name: ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
+    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: mk ? 'Dancing Wind · stationary' : 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {
       if (m.stage === 0) {   // gone: the draw is heard, not seen
-        m.stage = 1; ghost(P.x, 0, P.face, 150, 'stance'); P.hide = true; P.trail.length = 0; SFX.shing(P.x); dust0(P.x, 4);
+        m.stage = 1; P.trail.length = 0; SFX.shing(P.x); dust0(P.x, 4);
+        if (mk) snapPose('wheel'); else { ghost(P.x, 0, P.face, 150, 'stance'); P.hide = true; }
       }
       if (m.stage === 1) {   // for an instant he is glimpsed on either side - and nowhere
+        if (mk) { const k = clamp(m.t / 100, 0, 1); m.lift = 54 * Math.sin(Math.PI * k); m.rot = TAU * k * k * (3 - 2 * k); P.ss = 0; P.ssV = 0; if (k >= 1) { m.lift = 0; m.rot = 0; P.trail.length = 0; } }
+        else {
         if (m.t >= 30 && !m.g1) { m.g1 = 1; ghost(P.x + 76 * R, 0, 1, 130, 'cutMid'); }
         if (m.t >= 62 && !m.g2) { m.g2 = 1; ghost(P.x - 76 * R, 0, -1, 130, 'cutHi'); }
+        }
         if (m.t < 100) return;
         m.stage = 2; P.hide = false; setPose('notoIn', Infinity); P.peek = 6; P.ss = -0.14; P.ssV = 0; dust0(P.x, 5); if (!G.music || musCine('inh')) cutIn('blade', { face: P.face, pop: true, close: 65, dur: 420 });
       }
@@ -3503,10 +3510,10 @@ function updatePlayer(dt, gms) {
     const swing = P.lastSw === undefined ? 0 : Math.abs(Math.atan2(Math.sin(P.pose.sw - P.lastSw), Math.cos(P.pose.sw - P.lastSw)));
     if (o[2] && P.lastO && P.lastO[2]) {   /* turning over: the tip's path between two frames is an arc, so it is filled in, not drawn as a chord */
       const L = P.lastO, n = Math.min(9, Math.floor(Math.abs(o[2] - L[2]) / 0.3));
-      for (let j = 1; j <= n; j++) { const q = j / (n + 1), oo = figOrg(lerp(L[0], P.x, q), lerp(L[1], P.y, q), lerp(L[2], o[2], q)); P.trail.push({ a: tp(oo, 6), b: tp(oo, 46), age: 0 }); }
+      for (let j = 1; j <= n; j++) { const q = j / (n + 1), oo = figOrg(lerp(L[0], P.x, q), lerp(L[1], P.y + (P.act && P.act.lift || 0), q), lerp(L[2], o[2], q)); P.trail.push({ a: tp(oo, 6), b: tp(oo, 46), age: 0 }); }
     }
     if (swing > 0.04 || o[2] || (P.act && /senko|kaze|rise|sky/.test(P.act.id) && Math.abs(P.x - (P.lastX || P.x)) > 6)) P.trail.push({ a, b, age: 0 });
-    P.lastSw = P.pose.sw; P.lastX = P.x; P.lastO = [P.x, P.y, o[2]];
+    P.lastSw = P.pose.sw; P.lastX = P.x; P.lastO = [P.x, P.y + (P.act && P.act.lift || 0), o[2]];
   }
   for (const s of P.trail) s.age += gms;
   const tmax = P.act && P.act.rot ? 26 : 10;
