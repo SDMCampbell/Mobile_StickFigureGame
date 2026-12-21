@@ -1,5 +1,5 @@
 {
- "current_best": 279,
+ "current_best": 280,
  "versions": [
   {
    "version": 0,
@@ -3359,6 +3359,18 @@
    "featured": false,
    "note": "Tried first and rejected within the round: making his head whip round faster. Filmed before and after at 2x, the head under the hat moves two units and the two strips cannot be told apart, so it was taken out. Kept: when the Kage completes his blink and the samurai is standing free (no move running, no button held, so a player's aim is never taken from them), he turns to face him with the same edge-on turn a side press gives. Filmed: he goes edge-on on the frame the Kage appears and is facing the knife two frames later. The answer window is unchanged (bot at 100, 300 and 450 ms: Kage dead, no life lost). Also looked over this round, with nothing needing a change: the title at 390x844, 375x553, 844x390, 768x1024 and 1280x800 against v250 side by side (identical: the run's standing life, footwork and springs do not leak into it); the opening pipe cut on BEGIN with the new tweens and noto (stance, the cut, the halves falling, the blade home with its glint, the camera pulling back); and the full teleport exchange, filmed: the Kage comes up behind, the tap comes out as Kawarimi, the Kage stabs the image, and is cut from behind, marked \u898b\u5207. Variations silenced match v268 over 300 frames; no console errors.",
    "path": "versions/v279/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 280,
+   "cycle": 46,
+   "title": "Cycle 5 review: every check rerun on the whole build, and the Falling Wheel's ghost images thinned",
+   "direction": "visual-style",
+   "hypothesis": "If the Falling Wheel leaves a ghost image on every other frame instead of every frame, the turning figure itself stays readable inside the ring instead of being buried under a pale cloud of its own copies.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Review round. Rerun on the whole build before anything was changed: real keys at 1280x800 (begin, taps, a hold through to Tsuiraku, Esc to pause) and real touch at 390x844 and 844x390, no errors; 120 taps in battle (about half plain, a quarter Uragiri or Kawarimi, a quarter Setsuna; no variation twice running, the samurai never unseen for more than 3 frames, no life lost); and a whole song in Music Play at both sizes with every variation at its normal odds: 168 of 168 cuts on the phone and 166 of 166 on desktop, none missed, every cut's distance from its planned time identical to v250 (mean +0.07 ms, from -17.33 to +8.00). The one change: filmed side by side with v279 at 2x, Kuruma's turned afterimages piled into a pale cloud over the wheel; now every other frame leaves one, and the black figure and the ring read cleanly. Drawing only: with variations silenced the state matches v268 over 300 frames in five line-ups, and the forced wheel still equals plain Tsuiraku in four line-ups at both sizes.",
+   "path": "versions/v280/index.html",
    "date": "2026-12-21"
   }
  ]
