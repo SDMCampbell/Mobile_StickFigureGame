@@ -1,5 +1,5 @@
 {
- "current_best": 254,
+ "current_best": 255,
  "versions": [
   {
    "version": 0,
@@ -3059,6 +3059,18 @@
    "featured": true,
    "note": "A new Senko variation, URAGIRI (Behind you), the owner's third ask. When a tap finds one killable man alone on open ground it is taken about three times in ten and never twice running (in practice a little under a quarter of such steps; Setsuna keeps its own quarter). There is no dash: an afterimage and an upright stroke of ink close where he stood; 60 ms later he is 31 units behind the man, edge-on and filling out, facing the man's back, blade still home with a hand of steel showing; the man is held and a red '!' rises over him; the world runs at a tenth speed for the 150 ms breath (choreographed in real time, like Setsuna), then time snaps back to full speed for the draw: a level cut from behind through the in-betweens of v251, the head goes the way he came from, and the noto of v253 follows. Same damage as the step it replaces; he ends 15 units short of the step's usual place and facing back. Its own dice (vrnd) decide it, so taking or not taking it never shifts the game's other random choices; chances live in a VAR table exposed on __IAI (0 silences, 1 forces). Not in Music Play yet: there the cut must land on the planned latency. A new fx, vline, fades in real time so it closes while the world is held. Checked in headless Chromium, stepped: film strips at 390x844 of the whole move (gone 3 frames, behind 9, hitstop on the cut 5, head off, noto, glint); 240 single-man taps (grunt, archer, kage, alternating sides) at 390x844 and at 1280x800 with Reduce motion: 51 and 55 Uragiri, 63 and 58 Setsuna, the rest plain steps, never two Uragiri running, every man killed, no hit taken, he is never left hidden, no console errors; with VAR.ura = 0 the game state still matches v250 frame for frame for every move.",
    "path": "versions/v254/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 255,
+   "cycle": 42,
+   "title": "Follow-through: the kasa, the sleeves and the hakama trail and settle",
+   "direction": "polish",
+   "hypothesis": "If the hat and the cloth ride a few frames behind a quick move, swing past and settle, the figure reads as a man in clothes with weight, and the end of every step gets two or three more frames of life for free.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The kasa, the haori sleeves and the hakama were welded to the joints. Each now trails its anchor on a damped spring (the chest for the hat and the hakama hems, the underside of each forearm for the sleeves), stepped in game time so a held or slowed frame holds the cloth too, and limited to 9 or 10 units so a teleport cannot throw it across the field. During the dash the hat sits back with its front brim lifted and the hems stream behind; on arrival the sleeves and hems swing forward past the body and settle over about a quarter of a second. Afterimages take the cloth as it was when they were struck. Only the samurai has cloth, so only he changes. Checked in headless Chromium, stepped and seeded: a zoomed film strip of a Senko at 390x844 shows the tilted brim through the flight frames and the sleeves and hem swinging through and back over the eight frames after he stops; game state with the chance variations silenced matches v250 frame for frame for every move at 390x844 and 1280x800; no console errors.",
+   "path": "versions/v255/index.html",
    "date": "2026-12-21"
   }
  ]
