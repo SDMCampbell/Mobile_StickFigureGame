@@ -6232,7 +6232,8 @@ async function musLoad(ab, name) {
 /* THE EXAMPLE SONG — a real track kept beside the page in music/ and fetched only when it is picked, so the page itself still opens at once.
    bpm is the tempo the game's own listener finds in a song, so the picker and the results sheet agree; 0 where it finds no steady beat and the row leaves the tempo out. More songs go in this list. */
 const MUS_SONGS = [
-  { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 174, len: '4:41' }
+  { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 174, len: '4:41' },
+  { file: 'music/look-it-up.mp3', title: 'Look It Up', artist: 'dooged', bpm: 128, len: '1:30' }
 ];
 async function musSong(d) {   /* fetch the file, then it goes the way of any song the player brings */
   audioOn(); if (!AC) { musPick('This browser cannot play audio here.'); return; }
