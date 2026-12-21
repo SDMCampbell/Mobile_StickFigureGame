@@ -1,5 +1,5 @@
 {
- "current_best": 284,
+ "current_best": 285,
  "versions": [
   {
    "version": 0,
@@ -3419,6 +3419,18 @@
    "featured": false,
    "note": "No change to the game this round. A new script (kb.js) plays in real time with real key events at 1280x800 and again at 768x1024, every variation forced: D and the left arrow each gave Uragiri, a short hold Tsumuji, a longer hold on A Kuruma, a full hold Kagero, A and D together Maikaze, A and D held the plain Kasumi (it has no variation). Each showed its own name plate, killed the men in front of it (1, 1, 2, 2, 3, 2), ended, and left the samurai visible and standing. Then Esc paused, Esc resumed, quitting to the title and beginning again worked, with no errors. Every variation was also drawn full-screen at both sizes with nothing outside the frame. Kasumi, Senba and Mugen, which this run did not touch, still match v250 frame for frame.",
    "path": "versions/v284/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 285,
+   "cycle": 47,
+   "title": "Verification, reduced motion, lowest quality and flashing: nothing to fix",
+   "direction": "navigation",
+   "hypothesis": "If a variation behaves differently from its design when motion is reduced or the quality governor is at its lowest (a turned figure that should be off, an afterimage that should stay, a samurai left unseen), or adds flashing the plain move does not have, running each one under those settings and measuring the screen's brightness frame by frame will show it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No change to the game this round. Reduced motion at 390x844: Kuruma, Kagero and Maikaze fall back to the plain Tsuiraku, Kazekiri and Kamaitachi as designed, chain links show the dash again, and Tsumuji, Uragiri, Kawarimi (with its afterimage) and the Kage's blink with its hint remain. Lowest quality forced on every frame at 390x844, and reduced motion with lowest quality together at 1280x800: every variation completes, nothing leaves the frame, no errors. Flashing, measured as whole-screen relative luminance per frame over 1.5 s of each move, plain against its variation: Tsumuji, Maikaze, Uragiri and Kawarimi add no brightness change at all; Kuruma and Kagero show the same two changes as the plain Tsuiraku and Kazekiri they replace (their existing impact frame and dimming), with the same size of step. So the run added no flashing. Plain Kamaitachi hides the samurai for 5 frames in v250 too; that is the old move, not this run.",
+   "path": "versions/v285/index.html",
    "date": "2026-12-21"
   }
  ]
