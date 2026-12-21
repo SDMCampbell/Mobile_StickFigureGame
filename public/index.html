@@ -1998,6 +1998,7 @@ function mvSenko(dir) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
       if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
+      else if (k < 1 && m.flow >= 3 && !SET.reduce && !G.music) { if (!P.hide) { P.hide = true; m.bl = 1; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
       else
       if (k < 1) { dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
@@ -2021,6 +2022,7 @@ function mvSenko(dir) {
       }
       if (k >= 1 && !m.done) { if (G.combo > m.c0 || m.cut.length) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; } }   // a step that cuts keeps the chain alive; a step into nothing ends it
       if (k >= 1 && !m.done) { m.done = true; if (!m.um) streak(m.x0, m.x1, 40, COL.ink, 5 + m.flow); m.fin = m.vr === 'click' ? 'kneel' : pick(['follow', 'follow', 'kneel', 'spinBack']); setPose(m.fin, Infinity); arrive(dir, m.fin === 'kneel' ? 220 : 150); if (m.fin === 'kneel') { P.ss = -0.28; skid(P.x, dir); }
+        if (m.bl) { P.hide = false; snapPose(m.fin); P.trail.length = 0; vanishFx(P.x, 0, -dir); }
         if (m.um) { P.hide = false; P.face = -dir; snapPose('cutMid'); P.trail.length = 0; vanishFx(P.x, 0, -dir); if (m.tg) m.tg.uraT = 0; } }
       if (m.um && m.done && m.t > 150) setPose('sheathe', 14); else
       if (m.t > (m.fin === 'kneel' ? 205 : 170)) setPose('sheathe', m.fin === 'kneel' ? 11 : 14);

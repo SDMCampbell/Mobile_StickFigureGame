@@ -1,5 +1,5 @@
 {
- "current_best": 272,
+ "current_best": 273,
  "versions": [
   {
    "version": 0,
@@ -3275,6 +3275,18 @@
    "featured": false,
    "note": "Filmed first. The archer stood at full draw like a statue for a second and then simply had an empty bow; the Kage held one crouch, turned over, and then hung in one stiff pose for seventeen frames until he landed. Now the archer raises the bow from his side as he draws (full draw at 55% of the wind-up, as before by the time the danger mark matters), leans back into it, the string hand trembles more as the shot nears, he settles in the last 150 ms, and on the loose the string hand flies back, the bow arm rocks forward and the bow tips over in the hand. The Kage's crouch coils in its last 150 ms (lower, knife drawn back, free hand toward the ground); in the air he is tucked on the way up and opens on the way down, the knife coming over the top and the legs reaching for the ground. Also: the samurai's body, when he dies on the struck frame, keeps both feet on the ground (since v262 it hung in slow motion with one foot in the air). All drawing only: wind-up lengths, the arrow, the leap's arc and the hit are untouched. Checked: film strips at 390x844 (2x) of both attacks; variations silenced match v268 frame for frame over 300 frames in thirteen line-ups including an archer's shot, a Kage's leap and the samurai's death; no console errors.",
    "path": "versions/v272/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 273,
+   "cycle": 45,
+   "title": "SHUKUCHI: from the fourth link of a chain there is no step left to see",
+   "direction": "core-interaction",
+   "hypothesis": "If a chain of steps kept in rhythm stops being drawn as dashes from its fourth link (he is at one end of the ink stroke, then at the other), the chain's name, 'shrinking the earth', comes true on screen and a player who keeps the rhythm is paid with the teleport.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "A chain already quickens and lengthens each link and leaves a standing ghost at every one. From the fourth link on (SHUKUCHI x4 and up), in battle, the dash figure is no longer drawn: the upright stroke of ink closes where he stood, the men on the way are cut by a blade nobody sees, the ink streak joins the two places, and he is standing at the far end in his finish. The step itself is the plain step: same sweep, same reach, same end, so nothing about timing or safety changes. Not under reduced motion. Not in Music Play, where beats come fast enough that nearly every step would qualify and the samurai would spend the song unseen. Checked: film strip at 390x844 (2x) of a fourth link through a man; game state matches v268 frame for frame for three-, four- and six-link chains and the plain steps; a whole song in Music Play still lands all 168 cuts on the same offsets; no console errors.",
+   "path": "versions/v273/index.html",
    "date": "2026-12-21"
   }
  ]
