@@ -3314,7 +3314,7 @@ function updatePlayer(dt, gms) {
   if (P.poseRate !== Infinity) lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt));
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
-  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0);
+  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
   PSTYLE.pipe = G.mode === 'title' && !P.act ? 1 : 0;
   P.prims = buildFigure(breathe(P.pose), pk > 0 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE);
   P.charging = chg;
@@ -4172,7 +4172,8 @@ function drawPlayer(figC) {
     ctx.beginPath(); ctx.moveTo(s[i - 1].x, s[i - 1].y); ctx.lineTo(s[i].x, s[i].y); ctx.stroke();
   }
   const blink = P.inv > 0 && !P.act && Math.floor(T.real / 70) % 2 === 0;
-  ctx.save(); ctx.translate(P.x, P.y); ctx.scale(1 + P.ss, 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
+  const tk = P.turn && G.music && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < 50 ? 1 - 0.7 * tk / 50 : tk < 130 ? 0.3 + 0.7 * easeOut((tk - 50) / 80) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
+  ctx.save(); ctx.translate(P.x, P.y); ctx.scale((1 + P.ss) * tw, 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
   const ol = playerMarkK();
   if (ol > 0.02 && !figC) {   // at battle scale he wears a pale ink outline, so among the ranks and his own afterimages (which have none) the eye finds him at once
     drawPrims(P.prims, P.x, P.y, P.face, 1, 0, '#f6eede', 0.85 * ol * (blink ? 0.35 : 1), 3.4 * DPR / (S * cam.z));
@@ -5008,7 +5009,7 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   for (let t = 0; t < nF; t++) on[t] /= sd;
   if (prog) prog(0.8); if (yieldFn) await yieldFn();
   /* tempo: autocorrelation over 60-200 BPM with a log-normal prior around 120, plus harmonic support (Ellis) */
-  const lagMin = Math.floor(60 * fps / 200), lagMax = Math.ceil(60 * fps / 55), L2 = lagMax * 2 + 2, ac = new Float64Array(L2 + 1);
+  const lagMin = Math.floor(60 * fps / 200), lagMax = Math.ceil(60 * fps / 55), L2 = lagMax * 4 + 2, ac = new Float64Array(L2 + 1);
   const om = mean(on), oc = new Float32Array(nF); for (let t = 0; t < nF; t++) oc[t] = on[t] - om;
   for (let L = lagMin >> 1; L <= L2 && L < nF; L++) { let s = 0; for (let t = L; t < nF; t++) s += oc[t] * oc[t - L]; ac[L] = s / (nF - L); }
   let ac0 = 0; for (let t = 0; t < nF; t++) ac0 += oc[t] * oc[t]; ac0 /= nF;
@@ -5018,6 +5019,10 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     const s = (ac[L] + 0.5 * ac[2 * L] + 0.25 * ac[2 * L - 1] + 0.25 * ac[2 * L + 1]) * pr;
     tps.push([L, s]); if (s > bestS) { bestS = s; bestL = L; }
   }
+  /* THREE AGAINST TWO — a syncopated beat (drum and bass: kick, snare, then the kick a beat and a half on) repeats as strongly at a beat and a half as at the beat,
+     and the prior above then leans to whichever is nearer 120. Of two tempos 3:2 apart that repeat about equally, the beat is the one whose bar of four repeats more. */
+  { const pk = x => { const i = Math.round(x); let m = -1e9; for (let d = -2; d <= 2; d++) if (i + d > 0 && i + d <= L2 && ac[i + d] > m) m = ac[i + d]; return m; };
+    for (const q of [2 / 3, 1.5]) { const c = Math.round(bestL * q); if (c < lagMin || c > lagMax || 4 * Math.max(c, bestL) + 2 > L2) continue; if (pk(c) >= 0.9 * ac[bestL] && pk(4 * c) > 1.15 * Math.max(0, pk(4 * bestL))) { let m = c; for (let d = -1; d <= 1; d++) if (ac[c + d] > ac[m]) m = c + d; bestL = m; break; } } }
   /* refine: a comb over the whole song at fine tempo steps */
   const oi = t => { const i = Math.floor(t), f = t - i; return i < 0 || i + 1 >= nF ? 0 : on[i] * (1 - f) + on[i + 1] * f; };
   const smo = new Float32Array(nF); for (let t = 0; t < nF; t++) smo[t] = Math.max(on[t], 0.6 * (on[t - 1] || 0), 0.6 * (on[t + 1] || 0));
@@ -5500,13 +5505,13 @@ function musNeed(h, s) {   /* how many men draw h takes on flank s */
   return Math.max(1, h.n || 1);
 }
 function musScore(an, pl) {
-  const B = an.beats, out = [], half = W / (2 * SB);   /* he stands this far (close-up units) from the edge a man enters at */
+  const B = an.beats, out = [], halfOf = Rr => W / (2 * SB * (H > W ? 1.3 * PZM * Math.pow(Math.max(1, Rr), 0.35) : 1));   /* he stands this far (close-up units) from the edge a man enters at: an upright phone's closer camera puts the edge much nearer */
   const dnOf = i => ((i - an.down) % 4 + 4) % 4, beatBefore = (t, down) => { let i = -1; for (let j = 0; j < B.length && B[j] <= t; j++) if (!down || dnOf(j) === 0) i = j; return i; };
   for (const h of pl) {
     const r = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0 || 0), Rr = musSclP(h.t), v = musWalkV(h.t) * Rr, en = musEn(h.t);
     for (const s of [-1, 1]) {
       const n = musNeed(h, s); if (!n) continue;
-      const dist = (half + 75 - 55) * Rr, te = r - 0.4 - dist / v;
+      const dist = Math.max(30, halfOf(Rr) - 40) * Rr, te = r - 0.4 - dist / v;   /* from the frame's edge, where he enters (musEnter), to his mark */
       if (te < 0.25) { if (h.t < 30 && (h.stand || an.energy[h.i] < 0.5)) h.drop = 1; else out.push({ t: 0.25, side: s, n, h, why: 'open' }); continue; }   /* nobody could walk in for it: a quiet opening waits for its first man */
       const big = h.kind === 'stop' || h.kind === 'mugen' || h.peak === 2;
       if (big && n >= 3) {   /* a crowd gathers bar by bar for the big draw */
@@ -5571,6 +5576,19 @@ function musWait(e, j, base, unit, nx) {   /* where the men with no draw yet wai
   return st === 1 ? base + unit * 1.7 * (j >> 1) + (j & 1) * unit * 0.4 : st === 2 ? base + unit * 0.5 * j + unit * 0.28 * j * j : st === 3 ? base + unit * 1.25 * j + unit * 0.7 * h : base + unit * j;
 }
 /*}MUSDIR*/
+/* THE APPROACH — nobody walks up and stands beside him waiting to be cut. A man whose cut is still some way off holds at a standoff distance (two sword lengths,
+   inside the frame's edge on a phone) and closes at the song's own pace, to reach his mark as the draw is released; once he has set off he does not stop. A man
+   left beside him with time to spare gives ground first. Marks already further out than the standoff (a Kazekiri line, the falling star's knot) are not touched. */
+function musHoldD() { return Math.min(100 * R, VIEW * 0.78); }
+function musHold(e, mark, base, left, t, h) {   /* the distance he keeps now: his mark once it is time to go */
+  if (e.musGo === h) return mark;
+  const D0 = musHoldD(), cur = Math.abs(e.x - P.x);
+  if (base >= D0 || left <= 0.15) { e.musGo = h; return mark; }
+  const pace = musWalkV(t) * R, hold = D0 + mark - base, need = (cur - mark) / pace;
+  if (left <= need + 0.05) { e.musGo = h; return mark; }
+  if (cur >= hold - 14) return hold;
+  return left > (hold - cur) / 110 + (hold - mark) / pace + 0.5 ? hold : Math.max(mark, cur);   /* time to step back out and come in again; if not, he stays where he is */
+}
 function musQueue(t) {   // each side: the men stand where its next draw needs them by the time it is released, the rest wait further out
   const pl = MUS.plan, cu = MUS.cur;
   if (cu && MUS_BOTH[cu.kind] && cu.rel !== undefined && t < cu.rel + musDone(cu)) return;   /* while a stationary draw's blades are still going out, its men hold where they stand */
@@ -5585,18 +5603,21 @@ function musQueue(t) {   // each side: the men stand where its next draw needs t
       const rel = nx.t - nx.lead0 - t, want = fm.length + (fm.length ? 2 : 0), k2 = nx.kind, reach = k2 === 'midare' ? 30 + 118 * R : k2 === 'meteor' ? clamp(170 * R, 120, VIEW * 0.72) + 125 * R : k2 === 'kaze' ? 375 * R : k2 === 'kama' ? 140 * R : k2 === 'kasumi' ? 175 * R : 0, far = Math.max((fm.length ? fm[fm.length - 1] : 44) + 50, reach + 15);   /* the next men wait just out of this draw's reach, close enough to be in place for the one after */
       if (q.length < fm.length && t - (MUS.spT[s2] || -9) > 0.3 && enemies.length < 26 && rel < 0.9) { const k = fm.length - q.length; MUS.emerg += k; MUS.emLog.push([+t.toFixed(2), nx.kind, k, q.length]); for (let n = 0; n < k; n++) { const e = musSpawn(s2); e.x += s2 * n * rnd(14, 20); q.push(e); } }
       q.forEach((e, i) => {
-        e.musJ = -1; e.musWant = i < fm.length ? fm[i] : wOff(s2, i - fm.length, musWait(e, i - fm.length, far, 18, nx), e);
-        const dist = Math.abs(e.x - P.x) - e.musWant, left = i < fm.length ? rel - 0.18 : rel + 0.1;
-        e.spd = i < fm.length ? (dist > 0 ? clamp(dist / Math.max(0.15, left), 22, 700) : e.d.spd) : musWalkV(t) * R * (0.9 + 0.2 * ((e.id * 0.618) % 1));   /* his men come to their marks to arrive on time; the rest walk at the song's pace */
+        const left = i < fm.length ? rel - 0.18 : rel + 0.1;
+        e.musJ = -1; e.musWant = i < fm.length ? musHold(e, fm[i], fm[0], left, t, nx) : wOff(s2, i - fm.length, musWait(e, i - fm.length, far, 18, nx), e);
+        const dist = Math.abs(e.x - P.x) - e.musWant;
+        e.spd = i < fm.length && e.musGo === nx ? (dist > 0 ? clamp(dist / Math.max(0.15, left), 22, 700) : e.d.spd) : musWalkV(t) * R * (0.9 + 0.2 * ((e.id * 0.618) % 1));   /* his men come to their marks to arrive on time; the rest (and a man still holding off) walk at the song's pace */
       });
       continue;
     }
     const big = nx && nx.kind === 'stop', band = big ? 7 : Math.max(1, Math.round(1 + 4 * (G.scl - 1))), want = big ? band : nx && nx.stand ? 1 : nx ? band + 1 + (nx.e > 0.7 ? band : 0) : 1;
     if (q.length < (nx ? Math.min(want, band) : 0) && nx && nx.t - t < 0.9 && t - (MUS.spT[s2] || -9) > 0.3 && enemies.length < 26) { const k = Math.min(want, band) - q.length; MUS.emerg += k; MUS.emLog.push([+t.toFixed(2), nx.kind, k, q.length]); for (let n = 0; n < k; n++) { const e = musSpawn(s2); e.x += s2 * n * rnd(14, 20); q.push(e); } }
     q.forEach((e, i) => {
-      e.musJ = -1; e.musWant = i < band ? musRank(e, i, nx) : nx && nx.stand ? 300 + 30 * i : wOff(s2, i - band, musWait(e, i - band, 44 + 17 * band + 95, 40, nx), e);   /* a standoff clears the field: the rest fall back to its edges */
-      const dist = Math.abs(e.x - P.x) - e.musWant, left = i < band && nx ? nx.t - t - (big ? (nx.stopMs || 0) / 1000 + 0.2 : 0.32) : 1.2;   /* the rank stands before the release (a step through a rank is released 0.17 s early) */
-      e.spd = i < band && nx ? (dist > 0 ? clamp(dist / Math.max(0.15, left), 22, 700) : e.d.spd) : musWalkV(t) * R * (0.9 + 0.2 * ((e.id * 0.618) % 1));
+      const left = i < band && nx ? nx.t - t - (big ? (nx.stopMs || 0) / 1000 + 0.2 : 0.32) : 1.2;   /* the rank stands before the release (a step through a rank is released 0.17 s early) */
+      const mk = i < band ? musRank(e, i, nx) : 0;
+      e.musJ = -1; e.musWant = i < band ? (nx ? musHold(e, mk, 44, left, t, nx) : Math.max(mk, musHoldD() + mk - 44)) : nx && nx.stand ? 300 + 30 * i : wOff(s2, i - band, musWait(e, i - band, 44 + 17 * band + 95, 40, nx), e);   /* a standoff clears the field: the rest fall back to its edges; with no draw coming on his flank a man keeps the standoff distance */
+      const dist = Math.abs(e.x - P.x) - e.musWant;
+      e.spd = i < band && nx && e.musGo === nx ? (dist > 0 ? clamp(dist / Math.max(0.15, left), 22, 700) : e.d.spd) : musWalkV(t) * R * (0.9 + 0.2 * ((e.id * 0.618) % 1));
     });
   }
 }
@@ -5786,6 +5807,7 @@ function musTick(rdt) {
   musStand(t);
   musCam(t);
   musKata(t);
+  musCoil(t);
   while (MUS.hi < pl.length) {
     const h = pl[MUS.hi]; if (h.t - t > 0.4 + Math.max(h.lead0 || 0, (h.stopMs || 0) / 1000)) break;
     MUS.stopMs = h.stopMs || 0;
@@ -6106,7 +6128,7 @@ function musHide() { if (MUS.el) MUS.el.style.display = 'none'; MUS.open = false
 function musEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function musPick(err) {
   musShow(`<h2>音 — Music Play</h2><p>Bring a song. It plays, and the samurai fights to it on his own — every cut on the beat. The file never leaves this device.</p>
-<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${f.file ? 'Example song' + (f.artist ? ' — ' + musEsc(f.artist) : '') : 'Composed here, no file needed'}${musDemoMeta(i).bpm ? ' · ' + musDemoMeta(i).bpm + ' BPM' : ''} · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
+<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${'Example song' + (f.artist ? ' — ' + musEsc(f.artist) : '')}${musDemoMeta(i).bpm ? ' · ' + musDemoMeta(i).bpm + ' BPM' : ''} · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
 }
 function musProg(k, msg) {
   if (!MUS.el || !MUS.open) return; const b = MUS.el.querySelector('.bar i'), m = MUS.el.querySelector('.msg');
@@ -6210,7 +6232,9 @@ async function musLoad(ab, name) {
 /* THE EXAMPLE SONG — a real track kept beside the page in music/ and fetched only when it is picked, so the page itself still opens at once.
    bpm is the tempo the game's own listener finds in a song, so the picker and the results sheet agree; 0 where it finds no steady beat and the row leaves the tempo out. More songs go in this list. */
 const MUS_SONGS = [
-  { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 116, len: '4:41' }
+  { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 174, len: '4:41' },
+  { file: 'music/look-it-up.mp3', title: 'Look It Up', artist: 'dooged', bpm: 128, len: '1:30' },
+  { file: 'music/country-yeet.mp3', title: 'Country Yeet', artist: 'dooged', bpm: 136, len: '2:49' }
 ];
 async function musSong(d) {   /* fetch the file, then it goes the way of any song the player brings */
   audioOn(); if (!AC) { musPick('This browser cannot play audio here.'); return; }
@@ -6224,20 +6248,14 @@ async function musSong(d) {   /* fetch the file, then it goes the way of any son
       for (;;) { const { done, value } = await rd.read(); if (done) break; if (MUS.tok !== tok) { rd.cancel(); return; } parts.push(value); o += value.length; musProg(0.9 * Math.min(1, o / n)); }
       const u = new Uint8Array(o); o = 0; for (const c of parts) { u.set(c, o); o += c.length; } ab = u.buffer;
     } else ab = await r.arrayBuffer();
-  } catch (e) { if (MUS.tok === tok) musPick(location.protocol === 'file:' ? 'The example song needs the game opened from a web address. A song of your own and the demo tracks still work here.' : 'That song could not be fetched. Check the connection and try again.'); return; }
+  } catch (e) { if (MUS.tok === tok) musPick(location.protocol === 'file:' ? 'The example song needs the game opened from a web address. A song of your own still works here.' : 'That song could not be fetched. Check the connection and try again.'); return; }
   if (MUS.tok !== tok) return;
   MUS.tag = { title: d.title, artist: d.artist || '' }; await musLoad(ab, musLabel(MUS.tag));
 }
 /*}MUSSONG*/
-function musDemos() { return MUS_SONGS.concat([typeof composeDemoHi === 'function' && composeDemoHi, typeof composeDemo === 'function' && composeDemo].filter(Boolean)); }   /* the example song first, then the built-in tracks, each its own block: Neon Tide (128 BPM), then the Bait Shop Rag */
-function musDemoMeta(i) { const f = musDemos()[i || 0]; if (f && f.file) return f; const m = (f && f.meta) || {}, d = m.bars && m.bpm ? m.bars * 240 / m.bpm + 3.5 : 0; return { title: m.title || 'Demo track', bpm: m.bpm || '', len: d ? Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0') : '' }; }
-async function musDemo(i) {   /* a built-in track: f(sampleRate) -> AudioBuffer comes from its own block when present */
-  i = i || 0; const f = musDemos()[i]; if (f && f.file) return musSong(f);
-  audioOn(); if (!AC || !f) { musPick('The demo track is not available in this build.'); return; }
-  musShow(`<h2>音 — ${musEsc(musDemoMeta(i).title)}</h2><p class="msg" role="status" aria-live="polite">Composing the demo track…</p><div class="bar"><i></i></div><button data-a="back">Cancel</button>`);
-  const tok = MUS.tok = {}; MUS.buf = null; MUS.tag = { title: musDemoMeta(i).title, artist: '' };
-  try { const buf = await f(AC.sampleRate); if (MUS.tok !== tok) return; await musLoadBuf(buf, musDemoMeta(i).title, tok); } catch (e) { if (MUS.tok === tok) musPick('The demo track could not be composed here.'); }
-}
+function musDemos() { return MUS_SONGS; }   /* the example songs on the picker */
+function musDemoMeta(i) { return MUS_SONGS[i || 0] || { title: 'Example song', bpm: '', len: '' }; }
+async function musDemo(i) { const f = MUS_SONGS[i || 0]; if (f) return musSong(f); musPick('That song is not in this build.'); }
 async function musLoadBuf(buf, name, tok) {
   {
     musProg(0.06, buf.duration > 480 && touchUI() ? 'A long song — a phone may take a few seconds to read it…' : 'Finding the beat…');
@@ -6372,13 +6390,29 @@ function musKata(t) {
   const near = enemies.find(e => !e.dead && !e.frozen && Math.abs(e.x - P.x) < 48 * R);
   const nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9; if (gap < 0.34) return;
   const pos = b.pos, step = MUS_KATA[(pos + 4 * (Math.floor((b.i - an.down) / 4) & 1)) % 8];
-  if (near) { P.face = sgn(near.x - P.x) || P.face; setPose(pos % 2 ? 'stance' : 'deep', 24); MUS.kataT = T.real + Math.min(380, 0.75 * (an.period || 0.5) * 1000); K.n++; return; }   /* a man in reach: no flourish, the guard shifts on the beat, eyes on him */
+  if (near) { const f0 = P.face; P.face = sgn(near.x - P.x) || P.face; if (P.face !== f0) P.turn = { t0: T.real - 50, to: P.face }; setPose(pos % 2 ? 'stance' : 'deep', 24); MUS.kataT = T.real + Math.min(380, 0.75 * (an.period || 0.5) * 1000); K.n++; return; }   /* a man in reach: no flourish, the guard shifts on the beat, eyes on him */
   if (pos === 0 && gap > 1.1 && K.n - K.dsh >= 6 && !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 160 * R)) {   /* the ground is empty: through it, sword sheathed */
     K.dsh = K.n; K.dir = P.x > K.x0 + 20 ? -1 : P.x < K.x0 - 20 ? 1 : -K.dir; P.face = K.dir; P.vx = K.dir * 560 * Math.min(1.6, Math.sqrt(R)); setPose('dash', Infinity); K.dT = T.real; MUS.kataT = T.real + 260; K.n++; return;
   }
   K.n++; setPose(step[0], step[1]); MUS.kataT = T.real + Math.min(420, 0.8 * (an.period || 0.5) * 1000);
   if (step[0] === 'stance' || step[0] === 'deep') P.vx += P.face * 75; else if (step[0] === 'spinBack' || step[0] === 'cutBack') { P.face = -P.face; P.vx += P.face * 40; }
   else if (step[0] === 'sheathe') P.ss = 0.05;
+}
+/* THE COIL — in the battle the player's held button is the wind-up: he sinks into his stance and the blade loosens before every draw. Here the music releases the
+   draws, so he would go from standing to mid-dash in a single frame, and mirror in that same frame when the cut is on his other side. A fifth of a second before
+   each release he turns to the side the cut will go, sinks (deeper for the charged draws) and the blade shows at the mouth of the sheath. Only a pose and a facing:
+   where he stands and when the draw is released are untouched. */
+const MUS_COIL = 0.2;
+function musCoil(t) {
+  const h = MUS.plan[MUS.hi]; if (!h) return;
+  if (P.act || P.air || P.dead || P.hide || G.ts || (active && held[active])) return;
+  const d = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0 || 0) - t; if (d > MUS_COIL || d < -0.12) return;
+  let sd = h.side || P.face; if (h.kind === 'senko' || h.kind === 'stop') { const e = musTarget(h); if (!e) return; sd = sgn(e.x - P.x) || sd; }
+  if (sd !== P.face) {   /* the turn: he narrows edge-on for three frames, then comes round facing the other way; with no time for it he simply turns */
+    if (!P.turn || P.turn.to !== sd || T.real - P.turn.t0 > 400) P.turn = { t0: T.real, to: sd };
+    if (T.real - P.turn.t0 >= 50 || d < 0.07 || SET.reduce) P.face = sd;
+  }
+  setPose(h.kind === 'senko' || h.kind === 'kama' ? 'stance' : 'deep', 22); MUS.kataT = T.real + 90; MUS.coilT = T.real + 90;
 }
 function musPunch() {   /* the frame leans in a breath on the downbeat (Screen shake and no big device running) */
   if (!G.music || !SET.shake || G.ts || G.whip || G.impact > 0 || MUS.stand || !KMAX()) return 0;
@@ -6509,221 +6543,6 @@ window.__IAI = {
   clear() { enemies.length = 0; G.spawnList = []; }
 };
 requestAnimationFrame(frame);
-</script>
-<script>
-/* DEMO TRACK — an original piece composed in the browser (OfflineAudioContext), so Music Play works with no file; its title, tempo and sections live in composeDemo.meta. */
-/*DEMOHI{*/
-// Original ~128 BPM electronic build -> peak -> breakdown -> silence -> return. Same API as composeDemo, named composeDemoHi.
-async function composeDemoHi(sampleRate = 44100) {
-  const BPM = 128, B = 60 / BPM, BAR = 4 * B, NB = 58, SIL = 1.0, total = NB * BAR + 3.6;
-  const ctx = new OfflineAudioContext(2, Math.ceil(total * sampleRate), sampleRate);
-  const mix = ctx.createGain(); mix.gain.value = 0.55;
-  const sh = ctx.createWaveShaper(), cv = new Float32Array(2049);
-  for (let i = 0; i < 2049; i++) cv[i] = Math.tanh((i / 1024 - 1) * 1.3);
-  sh.curve = cv; mix.connect(sh); sh.connect(ctx.destination);
-  const nb = ctx.createBuffer(1, sampleRate * 2, sampleRate), nd = nb.getChannelData(0); let sd = 4242;
-  for (let i = 0; i < nd.length; i++) { sd = (sd * 1664525 + 1013904223) >>> 0; nd[i] = sd / 2147483648 - 1; }
-  const mf = m => 440 * Math.pow(2, (m - 69) / 12), live = [], Q = []; let running = false;
-  const defer = (fn, ti) => (...a) => { if (running) return fn(...a); Q.push([a[ti], () => { running = true; fn(...a); running = false; }]); };
-  const reg = (end, ...n) => live.push([end, ...n]);
-  function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
-  function noise(t, dur, v, type, f, q, fEnd, pan) {
-    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.loop = true;
-    fl.type = type; fl.frequency.setValueAtTime(f, t); if (fEnd) fl.frequency.exponentialRampToValueAtTime(fEnd, t + dur); fl.Q.value = q;
-    env(g, t, 0.002, dur, v); s.connect(fl); fl.connect(g); let n = g; if (pan) { n = ctx.createStereoPanner(); n.pan.value = pan; g.connect(n); }
-    n.connect(mix); reg(t + dur + 0.1, g, n); s.start(t, (t * 5.7) % 1.5); s.stop(t + dur + 0.05);
-  }
-  function kick(t, v) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.07);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-    o.connect(g); g.connect(mix); reg(t + 0.42, g); o.start(t); o.stop(t + 0.4); noise(t, 0.015, 0.4 * v, 'highpass', 3000, 0.7);
-  }
-  // synth voice: detuned saws through lowpass (cutoff sweep), optional pluck decay
-  function voice(m, t, dur, v, cut, cutEnd, type, pan) {
-    const fl = ctx.createBiquadFilter(), g = ctx.createGain(); fl.type = 'lowpass'; fl.Q.value = 2;
-    fl.frequency.setValueAtTime(cut, t); fl.frequency.exponentialRampToValueAtTime(cutEnd, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    [-9, 9].forEach(d => { const o = ctx.createOscillator(); o.type = type || 'sawtooth'; o.frequency.value = mf(m); o.detune.value = d; o.connect(fl); o.start(t); o.stop(t + dur + 0.05); });
-    fl.connect(g); let n = g; if (pan) { n = ctx.createStereoPanner(); n.pan.value = pan; g.connect(n); } n.connect(mix); reg(t + dur + 0.1, g, n);
-  }
-  function pad(ms, t, dur, v, f0, f1) {
-    const fl = ctx.createBiquadFilter(), g = ctx.createGain(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(f0, t); fl.frequency.linearRampToValueAtTime(f1, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.8); g.gain.setValueAtTime(v, t + dur - 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-    fl.connect(g); g.connect(mix); reg(t + dur + 0.1, g);
-    ms.forEach(m => [-8, 8].forEach(d => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m); o.detune.value = d; o.connect(fl); o.start(t); o.stop(t + dur + 0.05); }));
-  }
-  function riser(t, dur, v) {
-    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.loop = true; fl.type = 'bandpass'; fl.Q.value = 3;
-    fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(9000, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur); g.gain.setValueAtTime(0.0001, t + dur + 0.001);
-    s.connect(fl); fl.connect(g); g.connect(mix); reg(t + dur + 0.2, g); s.start(t); s.stop(t + dur + 0.01);
-  }
-  kick = defer(kick, 0); noise = defer(noise, 0); voice = defer(voice, 1); pad = defer(pad, 1); riser = defer(riser, 0);
-  const clap = (t, v) => { noise(t, 0.16, 0.5 * v, 'bandpass', 1700, 0.9); noise(t + 0.012, 0.1, 0.3 * v, 'bandpass', 2600, 0.9); };
-  const hat = (t, v, pan) => noise(t, 0.05, 0.14 * v, 'highpass', 8000, 0.7, 0, pan);
-  // Dm Bb Gm A  (one chord per bar), bass roots
-  const CH = [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 61]], RT = [38, 34, 31, 33];
-  const bt = (bar, k) => (bar + k / 4) * BAR, SILT = 44 * BAR - SIL;
-  const secs = [[0, 8, 'intro', .2], [8, 28, 'build', .6], [28, 38, 'peak', 1], [38, 44, 'breakdown', .3], [44, 56, 'return', 1], [56, 58, 'outro', .6]];
-  for (let bar = 0; bar < NB; bar++) {
-    const c = CH[bar % 4], rt = RT[bar % 4], bd = bar >= 38 && bar < 44, last = bar === 57, drums = bar >= 8 && !bd && bar < 58 && bar !== 27;   /* the bar before the drop strips to the riser and the clap roll: the floor falls out, then the drop */
-    const hasHat = bar >= 12 && drums, hasBass = (bar >= 16 && drums && !last) , hasClap = bar >= 20 && drums, arp = ((bar >= 22 && bar < 38) || (bar >= 44 && bar < 56)) && !last;
-    const full = (bar >= 28 && bar < 38) || (bar >= 44 && bar < 56), prog = bar < 28 ? (bar - 8) / 20 : 1;
-    // pad (always but shorter into silence)
-    if (bar % 2 === 0 && bar < 58) {
-      const dur = 2 * BAR, t0 = bt(bar, 0), cut = bd ? 500 + (bar - 38) * 500 : 300 + 900 * Math.min(1, bar / 28), end = bar === 42 ? SILT - t0 : dur;
-      pad(c.slice(0, 3).map(m => m + 0), t0, end, bd ? 0.07 : 0.045, cut, cut * 3);
-    }
-    if (bd) {
-      // sparse arp, no drums
-      if (bar < 43) for (let i = 0; i < 8; i++) if (i % 2 === 0 || bar > 40) voice(c[i % 4] + 24, bt(bar, 0) + i * B / 2, 0.3, 0.09, 3000, 800, 'sawtooth', i % 2 ? 0.3 : -0.3);
-      else for (let i = 0; i < 4; i++) { const t = bt(bar, 0) + i * B; if (t < SILT - 0.45) voice(c[i] + 24, t, 0.4, 0.07, 3000, 800); }
-    }
-    if (drums) for (let k = 0; k < 4; k++) {
-      const t = bt(bar, k); kick(t, last ? 1.2 : 1); if (hasHat) { hat(t + B / 2, 1, 0.3); if (full) { hat(t, .45, -.3); hat(t + B / 4, .35, .3); hat(t + B * .75, .35, -.3); } }
-      if (hasClap && (k === 1 || k === 3)) clap(t, 1);
-      if (hasBass) voice(rt, t + B / 2, B * 0.42, 0.34, 700 + 900 * prog, 200, 'sawtooth');
-    }
-    if (arp) for (let i = 0; i < 16; i++) { const t = bt(bar, 0) + i * B / 4, pat = [0, 2, 1, 3, 2, 1, 3, 2]; voice(c[pat[i % 8]] + 12 + (full && i % 8 > 3 ? 12 : 0), t, 0.2, 0.075, 1500 + 4500 * prog, 500, 'sawtooth', ((i % 2) - 0.5) * 0.5); }
-    if (full && !last) for (const k of [1.5, 3.5]) [0, 1, 2].forEach(j => voice(c[j] + 12, bt(bar, 0) + k * B, 0.22, 0.07, 3500, 900, 'sawtooth', j - 1 ? 0.2 : -0.2));
-    if (bar === 8 || bar === 28 || bar === 44) { kick(bt(bar, 0), 1.2); noise(bt(bar, 0), 1.6, 0.4, 'lowpass', 7000, 0.5, 200); }
-    if (bar === 26) riser(bt(26, 0), 2 * BAR, 0.3);
-    if (bar === 27) { const t0 = bt(27, 0); let t = t0, dt = B / 2; while (t < bt(28, 0) - 0.01) { clap(t, 0.3 + 0.6 * (t - t0) / BAR); t += dt; dt = Math.max(B / 8, dt * 0.8); } }
-    if (bar === 36) riser(bt(36, 0), 2 * BAR, 0.2);
-    if (bar === 41) riser(bt(41, 0), SILT - bt(41, 0), 0.3);
-    if (last) { const t = bt(bar, 0); pad([50, 57, 62, 65, 69], t, 3.4, 0.1, 3000, 600); voice(26, t, 3, 0.4, 600, 150, 'sawtooth'); clap(t, 1); noise(t, 2.5, 0.4, 'lowpass', 6000, 0.5, 150); }
-  }
-  Q.sort((a, b) => a[0] - b[0]); let qi = 0;
-  const release = lim => { while (qi < Q.length && Q[qi][0] < lim) Q[qi++][1](); running = false; };
-  release(B);
-  for (let x = 1; x < total / B; x++) ctx.suspend(x * B).then(() => {
-    const t = ctx.currentTime; release(t + B + 0.001);
-    for (let i = live.length - 1; i >= 0; i--) if (live[i][0] < t) { live[i].slice(1).forEach(q => q.disconnect()); live.splice(i, 1); }
-    ctx.resume();
-  });
-  const buf = await ctx.startRendering();
-  let pk = 0; for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; } }
-  const g = 0.84 / (pk || 1); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; }
-  return buf;
-}
-composeDemoHi.meta = (function () {
-  const BAR = 4 * 60 / 128;
-  const S = [[0, 8, 'intro', .2], [8, 28, 'build', .6], [28, 38, 'peak', 1], [38, 44, 'breakdown', .3], [44, 56, 'return', 1], [56, 58, 'outro', .6]];
-  return { title: 'Neon Tide', bpm: 128, bars: 58, silence: [+(44 * BAR - 1).toFixed(2), +(44 * BAR).toFixed(2)], sections: S.map(([a, n, l, e]) => [+(a * BAR).toFixed(2), +(n * BAR).toFixed(2), l, e]) };
-})();
-/*}DEMOHI*/
-/*DEMO{*/
-// "The Bait Shop Rag (After Hours)" - procedural re-creation: stride piano, walking bass, brushes, swing. ~92.5 BPM, G major.
-async function composeDemo(sampleRate = 44100) {
-  const BPM = 92.5, B = 60 / BPM, BAR = 4 * B, T0 = 0.26, NB = 61, SW = 0.62;
-  const CH = 'G G C G G G C G G G C G7 G G G D G7 G C7 G7 G G C7 D G C7 G7 G7 C7 A7 G7 E7 Am D7 C7 D7 G7 G7 C7 G G G7 C7 G7 G G C7 D7 G7 G C7 G7 G7 G C7 G7 C7 A7 D7 G7 G'.split(' ');
-  const E = [45,44,46,44,44,45,45,41,52,59,63,73,72,75,66,69,83,83,71,88,87,84,87,85,99,90,101,98,96,99,93,94,95,94,100,92,96,80,84,94,85,90,87,91,82,45,47,43,50,60,84,86,88,88,90,92,88,92,76,80,13].map(x => x / 1000);
-  const total = T0 + NB * BAR + 0.5;
-  const ctx = new OfflineAudioContext(2, Math.ceil(total * sampleRate), sampleRate);
-  const mix = ctx.createGain(); mix.gain.value = 0.6; const sh = ctx.createWaveShaper(), cv = new Float32Array(2049);
-  for (let i = 0; i < 2049; i++) cv[i] = Math.tanh((i / 1024 - 1) * 1.0);
-  sh.curve = cv; mix.connect(sh); sh.connect(ctx.destination);
-  const nb = ctx.createBuffer(1, sampleRate, sampleRate), nd = nb.getChannelData(0); let sd = 7;
-  for (let i = 0; i < nd.length; i++) { sd = (sd * 1664525 + 1013904223) >>> 0; nd[i] = sd / 2147483648 - 1; }
-  const wave = (parts) => { const re = new Float32Array(parts.length + 1), im = new Float32Array(parts.length + 1); parts.forEach((p, i) => im[i + 1] = p); return ctx.createPeriodicWave(re, im); };
-  const PIANO = wave([1, .55, .3, .2, .1, .06, .03]), BASS = wave([1, .5, .15, .05]);
-  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
-  const live = [], Q = []; let running = false;
-  const defer = (fn, ti) => (...a) => { if (running) return fn(...a); Q.push([a[ti], () => { running = true; fn(...a); running = false; }]); };
-  function tone(w, m, t, dur, v, det, pan) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.setPeriodicWave(w); o.frequency.value = mf(m); o.detune.value = det || 0;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); let n = g; if (pan) { n = ctx.createStereoPanner(); n.pan.value = pan; g.connect(n); }
-    n.connect(mix); live.push([t + dur + 0.1, g, n]); o.start(t); o.stop(t + dur + 0.05);
-  }
-  function nz(t, dur, v, type, f, q) {
-    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.loop = true;
-    fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(fl); fl.connect(g); g.connect(mix); live.push([t + dur + 0.1, g]); s.start(t, (t * 3.1) % 0.9); s.stop(t + dur + 0.05);
-  }
-  function thump(t, v) {
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.06);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-    o.connect(g); g.connect(mix); live.push([t + 0.35, g]); o.start(t); o.stop(t + 0.32);
-  }
-  const piano = defer((m, t, v, pan) => { const d = Math.max(0.5, 2.4 - (m - 40) * 0.025); tone(PIANO, m, t, d, v * Math.min(1, 1.4 - (m - 40) / 70), 0, pan); tone(PIANO, m, t, d * 0.8, v * 0.3, 6, pan); }, 1);
-  const bass = defer((m, t, v) => tone(BASS, m, t, B * 0.85, v, 0), 1);
-  const thumpD = defer(thump, 0), nzD = defer(nz, 0);
-  // Banjo: Karplus-Strong string buffers (one per string, pitch-shifted per note), pick-position comb, head resonance bus
-  const OPEN = [62, 59, 55, 50, 67], KS = [];
-  OPEN.forEach(m => {
-    const f = mf(m), N = Math.round(sampleRate / f), L = Math.floor(sampleRate * 0.9), b = ctx.createBuffer(1, L, sampleRate), y = b.getChannelData(0), ex = new Float32Array(N);
-    let z = 0; for (let i = 0; i < N; i++) { sd = (sd * 1664525 + 1013904223) >>> 0; z = 0.8 * z + 0.2 * (sd / 2147483648 - 1); ex[i] = z * 2; }
-    const pp = Math.round(N * 0.14); for (let i = 0; i < N; i++) y[i] = ex[i] - (i >= pp ? ex[i - pp] : 0);
-    for (let i = N; i < L; i++) y[i] = (0.5 * y[i - N] + 0.5 * y[i - N + 1 < i ? i - N + 1 : i - N]) * 0.985;
-    for (let i = 0; i < 40; i++) y[i] += (i % 2 ? -1 : 1) * 0.25 * Math.exp(-i / 6) * (i > 2 ? 1 : 0.3); // pick click
-    KS.push(b);
-  });
-  const bhp = ctx.createBiquadFilter(), bpk = ctx.createBiquadFilter(), bgain = ctx.createGain(); bgain.gain.value = 0.14;
-  bhp.type = 'highpass'; bhp.frequency.value = 220; bpk.type = 'peaking'; bpk.frequency.value = 1500; bpk.Q.value = 1.2; bpk.gain.value = 4;
-  const blp = ctx.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 4500; bhp.connect(blp); blp.connect(bpk); bpk.connect(bgain); bgain.connect(mix);
-  const banjo = defer((st, m, t, v, pan) => {
-    const s = ctx.createBufferSource(), g = ctx.createGain(), r = Math.pow(2, (m - OPEN[st]) / 12);
-    s.buffer = KS[st]; s.playbackRate.setValueAtTime(r * 1.035, t); s.playbackRate.exponentialRampToValueAtTime(r, t + 0.025);
-    g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0.0001, t + 0.12, 0.09); s.connect(g); let n = g;
-    if (pan) { n = ctx.createStereoPanner(); n.pan.value = pan; g.connect(n); } n.connect(bhp); live.push([t + 1.2, g, n]); s.start(t); s.stop(t + 0.7);
-  }, 2);
-  const R = { C: 0, D: 2, E: 4, G: 7, A: 9 };
-  let rs = 99; const rnd = () => (rs = (rs * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const info = c => { const r = R[c[0]], q = c.includes('m') ? [0, 3, 7] : c.includes('7') ? [0, 4, 7, 10] : [0, 4, 7]; return { r, q }; };
-  const near = (pc, lo) => lo + ((pc - lo) % 12 + 12) % 12;
-  const RH = [[0, 1.5, 2, 3.5, 4, 6], [0.5, 1.5, 3, 4, 5.5, 7], [0, 2, 3, 4.5, 6, 7], [1, 2, 3.5, 5, 6, 7.5]];
-  const et = (bar, e8) => T0 + bar * BAR + (Math.floor(e8 / 2) + (e8 % 2 ? SW : 0)) * B;
-  for (let bar = 0; bar < NB; bar++) {
-    const n = E[bar] / 0.1, pq = 0.5, c = info(CH[bar] || 'G'), nx = info(CH[bar + 1] || 'G'), vol = 0.13 * pq * (0.15 + 1.1 * Math.pow(Math.min(n, 1.05), 1.5));
-    const bt = k => T0 + bar * BAR + k * B, last = bar >= 58, end = bar === 58;
-    const chordN = [0, 1, 2].map(i => near(c.r + c.q[i], 55));
-    // stride left hand
-    piano(near(c.r, 41), bt(0), vol * 1.3); if (n > 0.4 || bar % 2 == 0) piano(near(c.r + 7, 46), bt(2), vol * 1.1);
-    if (n > 0.3 && !end) [1, 3].forEach(k => chordN.forEach(m => piano(m, bt(k), vol * 0.55, -0.15)));
-    // banjo lead: rolls on chord tones + high-G drone, swung
-    if (n > 0.3 && !end) {
-      const pcs = c.q.map(q => (c.r + q) % 12), fret = st => { let best = 99, bm = OPEN[st]; for (const p of pcs.concat([(c.r + 9) % 12])) { const d = ((p - OPEN[st]) % 12 + 12) % 12; if (d < best) { best = d; bm = OPEN[st] + d; } } return bm; };
-      const bv = 0.5 * (0.35 + 0.65 * Math.min(n, 1)), full = n > 0.8, mid = n > 0.5;
-      for (let k = 0; k < 4; k++) {
-        const o = (bar + k) % 2, acc = k === 0 ? 1.25 : 1;
-        if (!(n < 0.5 && k % 2)) banjo(2 + o, fret(2 + o), bt(k), bv * acc, -0.1);
-        banjo(4, 67, bt(k + SW), bv * 0.7, 0.2);
-        if (full || (mid && k % 2)) banjo(1 - o * 0 + (k % 2 ? 0 : 1), fret(k % 2 ? 0 : 1), bt(k + 0.85), bv * 0.75, 0.1);
-        if (full && k % 2 === 0) banjo(0, fret(0), bt(k + 0.33), bv * 0.55, 0.1);
-      }
-    }
-    // walking bass + drums
-    if (n > 0.5 && !end) {
-      const nxr = 31 + ((nx.r - 7) % 12 + 12) % 12, r = 31 + ((c.r - 7) % 12 + 12) % 12;
-      [r, r + c.q[1], r + 7, nxr + (nxr > r ? -1 : 1)].forEach((m, k) => bass(m, bt(k), 0.5 * Math.min(1, n)));
-    }
-    if (n > 0.6 && !end) for (let k = 0; k < 4; k++) {
-      if (n > 0.65 && k % 2 == 0) thumpD(bt(k), 0.55); if (k % 2) nzD(bt(k), 0.16, 0.14, 'bandpass', 2200, 0.7);
-      nzD(bt(k) + SW * B, 0.05, 0.06, 'highpass', 7000, 0.7);
-    }
-    if (end) { thumpD(bt(0), 0.5); [31, 38, 43].forEach(m => bass(m, bt(0), 0.3)); [43, 47, 50, 55, 59, 62, 67].forEach(m => piano(m, bt(0), 0.1)); nzD(bt(0), 0.5, 0.1, 'bandpass', 2000, 0.5); }
-  }
-  Q.sort((a, b) => a[0] - b[0]); let qi = 0;
-  const release = lim => { while (qi < Q.length && Q[qi][0] < lim) Q[qi++][1](); running = false; };
-  release(B);
-  for (let x = 1; x < total / B; x++) ctx.suspend(x * B).then(() => {
-    const t = ctx.currentTime; release(t + B + 0.001);
-    for (let i = live.length - 1; i >= 0; i--) if (live[i][0] < t) { live[i].slice(1).forEach(q => q.disconnect()); live.splice(i, 1); }
-    ctx.resume();
-  });
-  const buf = await ctx.startRendering();
-  let pk = 0; for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; } }
-  const g = 0.84 / (pk || 1); for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= g; }
-  return buf;
-}
-try { if (window.top === window) cv.focus({ preventScroll: true }); } catch (e) {}   /* embedded in another page, it waits to be clicked: it never steals that page's keyboard */
-composeDemo.meta = (function () {
-  const B = 60 / 92.5, BAR = 4 * B, T0 = 0.26;
-  const S = [[0, 8, 'intro', .45], [8, 22, 'build', .75], [22, 45, 'full', 1], [45, 49, 'breakdown', .5], [49, 58, 'return', .9], [58, 61, 'ending', .6]];
-  return { title: 'The Bait Shop Rag (After Hours)', bpm: 92.5, bars: 61, sections: S.map(([a, n, l, e]) => [+(T0 + a * BAR).toFixed(2), +(T0 + n * BAR).toFixed(2), l, e]) };
-})();
-/*}DEMO*/
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
- "current_best": 244,
+ "current_best": 247,
  "versions": [
   {
    "version": 0,
@@ -2939,6 +2939,42 @@
    "featured": false,
    "note": "Post-run addition (owner request). The owner's own song, Doog Goes Round (4:41, credited as its file's tag has it: dooged), is the first row of the picker, above the two composed demos, which stay. It is an MP3 in public/music/ (LAME VBR quality 5, about 125 kbps, 4.4 MB, down from 6.3 MB; cover art, lyrics and other tags removed, title and artist kept), fetched only when picked, with the bar filling as it arrives (musSong); after that it goes the way of any file the player brings. The page itself still loads nothing; opened from file:// the song cannot be fetched and the picker says so. The composed rows' second line is shortened to 'Composed here, no file needed' so the card still fits a 375x553 phone without scrolling. Beat finder: the song's swung intro read as 174 BPM against the song's 116 (three against two), which split the song into tempo sections, and the stricter per-section test then called the whole song free time (201 plain Senko, results sheet 'NO STEADY BEAT'). A window at 3:2 or 2:3 of the song's tempo now counts as the same tempo (same() in musAnalyze), so the song is one grid at 116 BPM: 209 draws of nine kinds, all on the beat. Compared before and after on nine other songs: eight unchanged beat for beat; one changed, where a 27 s passage read at 2:3 of the tempo is now part of the neighbouring section instead of its own. Checked in headless Chromium: the picker at 390x844, 375x553, 844x390 and 1280x800 (no scrolling), the song played to the end in stepped time at 390x844 and 1280x800 (results sheet and poster shown), both composed demos still load: no console errors. Not checked: the song or the cuts against it by ear, real devices. The snapshot here is index.html alone and needs public/music/ beside it for the example song.",
    "path": "versions/v244/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 245,
+   "cycle": 41,
+   "title": "Music Play on a phone: the men come in on time, he coils before each draw, and Doog Goes Round is 174 BPM",
+   "direction": "feel",
+   "hypothesis": "If a man reaches his mark as the draw is released instead of seconds before it, nobody stands beside the samurai waiting to be cut; if the samurai turns and sinks into his stance before each release, the draw no longer starts with a jump; and if a drum and bass beat is read at its own tempo, the cuts fall on the song's beat.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition (owner feedback from playing Music Play on a phone). (1) The two composed demo tracks (Neon Tide, The Bait Shop Rag) are removed with their code (about 18 KB): the owner reports they do not work on mobile. The picker's one example is Doog Goes Round. (2) Tempo: the owner says the song is 174 BPM liquid drum and bass; v244 read it as 116. A two-step beat (kick, snare, kick a beat and a half on) repeats as strongly at a beat and a half as at the beat, and the 120 BPM prior then chose 116 (2:3 of 174). musAnalyze now compares two tempos 3:2 apart that repeat about equally by how strongly their bar of four repeats (the autocorrelation is carried out to four beats) and keeps the stronger: 173.96 BPM, confidence 0.60 to 0.72. Six other songs analysed before and after: identical beat for beat. At 174 the planner works in half time (its rule for beats under 0.4 s): 172 draws, against 209 on the wrong grid. (3) Men beside him: the director timed entrances from the screen's width without the closer upright camera Music Play uses on a phone, so it took the frame's edge to be 185 units from him when it is about 124; men were sent in seconds early, reached their marks 44 units from him and stood there (in the opening two men stood beside him for 7 s before the first cut). musScore now measures from the real edge, and musHold keeps a man whose cut is not yet due at a standoff distance (100 units, or 78% of the half view on a phone) until the walk in at the song's pace brings him to his mark as the draw is released; a man left beside him with time to spare steps back out first. Measured on a 390x844 phone over the whole song, a live man within 60 units of him while the next release is more than half a second off: 27% of the time before, 9% after (36% to 9% in the first 30 s); what remains is men being cut during his own longer draws. On desktop (1280x800) it was 9% and is 7%. Three other songs on the phone: 21% to 12%, 23% to 15%, 29% to 13%. Every planned draw still lands within 50 ms of its beat on all four songs. With the walk in shorter on a phone, the quiet opening's first two cuts (3.6 s and 6.4 s) are no longer dropped. (4) The jump before a draw: in Music Play the music releases the draws, so there was no wind-up; he went from standing to mid-dash in one frame, mirrored in that same frame when the cut was on his other side. musCoil: from 0.2 s before each release he turns to the side of the cut (edge-on for three frames, then round; skipped under Reduce motion), sinks into the stance (deeper for the charged draws) and the blade shows at the mouth of the sheath. A pose and a facing only; positions and release times are untouched. Checked in headless Chromium in stepped time: the whole song at 390x844 and 1280x800, the first 75 s at 375x553, 844x390 and 768x1024, the picker at four sizes (no scrolling), film strips of the turn, the coil, the opening and the Setsuna: no console errors. Not checked: by ear or by eye at speed, real devices, Listen along.",
+   "path": "versions/v245/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 246,
+   "cycle": 41,
+   "title": "Look It Up: a second example song in Music Play",
+   "direction": "content",
+   "hypothesis": "If the picker offers a second song of a different tempo and length, a player without a file can hear how the mode changes with the music.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition (owner request). The owner's own song Look It Up (1:30, 128 BPM bass house by his description, credited as its file's tag has it: dooged) is the second row of the picker, under Doog Goes Round. It is an MP3 in public/music/ (re-encoded LAME VBR quality 5, about 138 kbps, 1.6 MB from 2.2 MB; cover art, lyrics and the generator's comment tag removed), fetched only when picked, as the first song is. No code changes beyond the entry in MUS_SONGS. The beat finder reads 128.01 BPM with full confidence, one grid, two drops (0:30 and 1:07). Played to the end in stepped time at 390x844 and 1280x800: 76 draws of eight kinds, all within 50 ms of their beat, the results sheet shown, no console errors. The picker with two songs fits 390x844, 375x553, 844x390 and 1280x800 without scrolling. Not checked: the song or the cuts against it by ear, real devices. The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
+   "path": "versions/v246/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 247,
+   "cycle": 41,
+   "title": "Country Yeet: a third example song in Music Play",
+   "direction": "content",
+   "hypothesis": "If the picker's examples differ in genre as well as tempo, a player without a file hears more of what the mode does with different music.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition (owner request). The owner's own song Country Yeet (2:49, credited as its file's tag has it: dooged) is the third row of the picker. It is an MP3 in public/music/ (re-encoded LAME VBR quality 5, about 118 kbps, 2.5 MB from 3.7 MB; cover art, lyrics and the generator's comment tag removed), fetched only when picked. No code changes beyond the entry in MUS_SONGS. The beat finder reads 135.98 BPM with full confidence, one grid, two drops (1:29 and 2:16); a few quiet windows read at two thirds of that and are counted as the same tempo. The owner gave no tempo for this song, so 136 is the game's reading alone. Played to the end in stepped time at 390x844 (129 draws) and 1280x800 (128): eight kinds, all within 50 ms of their beat, the results sheet shown, no console errors. The picker with three songs fits 390x844, 375x553, 844x390 and 1280x800 without scrolling. Not checked: the song or the cuts against it by ear, real devices. The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
+   "path": "versions/v247/index.html",
    "date": "2026-12-21"
   }
  ]
