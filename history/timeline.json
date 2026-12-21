@@ -1,5 +1,5 @@
 {
- "current_best": 271,
+ "current_best": 272,
  "versions": [
   {
    "version": 0,
@@ -3263,6 +3263,18 @@
    "featured": false,
    "note": "Filmed first: during hit-stop every frame was identical (Midare holds two to five frames on each cut), so the strongest instant of a cut was the one with no motion in it at all. Now any man still flashing from a blow is drawn a little to one side and the other while the hold lasts (up to 2.4 units, less on short holds, a different phase for each man so a rank does not move as one); the samurai, his blade and the men who were not hit do not move. It is drawing only: positions, timing and the length of the hold are untouched. Not under reduced motion, and not in the struck-frame cut-ins. Checked: inside one held frame, redrawing 8 ms apart changes about the struck man's outline and nothing else; variations silenced still match v268 frame for frame over 300 frames; no console errors. Music Play holds the whole picture on a blow by design, so this does not show there.",
    "path": "versions/v271/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 272,
+   "cycle": 45,
+   "title": "The archer draws, trembles and looses; the Kage coils, turns and dives knife first",
+   "direction": "visual-style",
+   "hypothesis": "If the two enemies that v257 left out get the same care as the swordsmen (an archer whose bow comes up, whose string hand trembles at full draw and flies back on the loose; a Kage who coils before the spring and opens out of his turn with the knife overhead), every enemy attack in the game has a beginning, a middle and an end.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filmed first. The archer stood at full draw like a statue for a second and then simply had an empty bow; the Kage held one crouch, turned over, and then hung in one stiff pose for seventeen frames until he landed. Now the archer raises the bow from his side as he draws (full draw at 55% of the wind-up, as before by the time the danger mark matters), leans back into it, the string hand trembles more as the shot nears, he settles in the last 150 ms, and on the loose the string hand flies back, the bow arm rocks forward and the bow tips over in the hand. The Kage's crouch coils in its last 150 ms (lower, knife drawn back, free hand toward the ground); in the air he is tucked on the way up and opens on the way down, the knife coming over the top and the legs reaching for the ground. Also: the samurai's body, when he dies on the struck frame, keeps both feet on the ground (since v262 it hung in slow motion with one foot in the air). All drawing only: wind-up lengths, the arrow, the leap's arc and the hit are untouched. Checked: film strips at 390x844 (2x) of both attacks; variations silenced match v268 frame for frame over 300 frames in thirteen line-ups including an archer's shot, a Kage's leap and the samurai's death; no console errors.",
+   "path": "versions/v272/index.html",
    "date": "2026-12-21"
   }
  ]

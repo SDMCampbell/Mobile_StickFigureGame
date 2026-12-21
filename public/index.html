@@ -1219,14 +1219,16 @@ function enemyPose(e) {
     const k = clamp(e.t / e.wind, 0, 1), q = easeOut(k);
     const an = st === 'windup' ? easeOut(clamp((e.t - (e.wind - 150)) / 150, 0, 1)) : 0;   /* ANTICIPATION: in the last sixth of a second the wind-up coils a little further - back and down - before it lets go (the tell's timing is untouched) */
     if (d.wpn === 'spear') { set('hF', 10 - 16 * q - 5 * an, 38 - an); set('hB', -2 - 16 * q - 5 * an, 36 - an); set('eF', 2 - 10 * q - 3 * an, 40); set('ch', 1 - 6 * q - 2 * an, 49 - 2 * an); set('hd', 2 - 7 * q - 3 * an, 58 - 2.5 * an); set('hip', -2 * an, 30 - 2.5 * an); set('kF', 8 + an, 14); set('fF', 12 + 2 * an, 0); p.sw = 0.12 + 0.05 * an; }
-    else if (d.wpn === 'bow') { set('hF', 18, 48); set('eF', 10, 49); set('hB', 10 - 12 * q, 52 + 2 * q); set('eB', 2 - 10 * q, 54 + 3 * q); set('ch', 0, 50); set('hd', 0, 59); set('kF', 8, 15); set('fF', 13, 0); set('kB', -6, 15); set('fB', -11, 0); p.sw = 0.05; }
-    else if (d.wpn === 'dagger') { set('hip', -4, 24 - 6 * q); set('ch', 6, 40 - 6 * q); set('hd', 10, 48 - 6 * q); set('kF', 10, 12); set('fF', 16, 0); set('kB', -12, 9); set('fB', -20, 0); set('hF', -6, 34); set('eF', 2, 36); p.sw = 2.6; }
+    else if (d.wpn === 'bow') { const dr = easeOut(clamp(e.t / (e.wind * 0.55), 0, 1)), up = 1 - easeOut(clamp(e.t / (e.wind * 0.3), 0, 1)), tr = k > 0.6 ? Math.sin(e.t / 23) * 0.5 * (k - 0.6) / 0.4 : 0;   /* the bow comes up from his side as he draws; at full draw the string hand trembles; in the last instant he settles and sights */
+      set('hF', 18 - 3 * up, 48 - 9 * up + tr * 0.4); set('eF', 10 - 2 * up, 49 - 5 * up); set('hB', 10 - 13 * dr - an + tr, 52 + 2 * dr - 6 * up + tr); set('eB', 2 - 11 * dr - an, 54 + 3 * dr - 5 * up); set('ch', -1.5 * dr - an, 50); set('hd', -1 * dr + 1.5 * an, 59 - 0.6 * an); set('kF', 8, 15); set('fF', 13, 0); set('kB', -6 - 2 * dr, 15); set('fB', -11 - 3 * dr, 0); p.sw = 0.05 - 0.3 * up; }
+    else if (d.wpn === 'dagger') { set('hip', -4 - 2 * an, 24 - 6 * q - 3 * an); set('ch', 6 + an, 40 - 6 * q - 4 * an); set('hd', 10 + 2 * an, 48 - 6 * q - 4 * an); set('kF', 10 + an, 12 - an); set('fF', 16, 0); set('kB', -12, 9 - an); set('fB', -20, 0); set('hF', -6 - 4 * an, 34 - 3 * an); set('eF', 2 - 2 * an, 36 - 2 * an); set('hB', -10 + 14 * an, 30 - 22 * an * (an > 0.5 ? 1 : 0.6)); p.sw = 2.6 + 0.3 * an; }   /* the spring coils: lower, the knife drawn back, the free hand to the ground */
     else if (d.wpn === 'katana') { const s = POSES.stance; for (const k of J) set(k, s[k][0], s[k][1] - 3 * q); p.dr = 0; }
     else { set('ch', -2 * q - 3 * an, 50 - 1.5 * an); set('hd', -3 * q - 4.5 * an, 59 - 2 * an); set('eF', -2 * an, 52 + 6 * q + an); set('hF', -6 - 4 * an, 62 + 6 * q + 2 * an); p.sw = 2.2 + 0.4 * q + 0.4 * an; set('hip', -1.5 * an, 30 - 2.5 * an); set('kF', 8, 15 - an); set('fF', 13, 0); set('kB', -6 - an, 14); set('fB', -9 - 3 * an, 0); }
   } else if (st === 'strike' || st === 'dash' || st === 'riposte') {
     const ov = st === 'strike' ? 1 - clamp((e.t - 50) / 70, 0, 1) : 0;   /* the blow goes through and past its pose for three frames, then comes back to it */
     if (d.wpn === 'spear') { set('hF', 28 + 5 * ov, 40 - ov); set('hB', 14 + 5 * ov, 38 - ov); set('eF', 20 + 3 * ov, 42); set('ch', 8 + 3 * ov, 48 - 2 * ov); set('hd', 12 + 4 * ov, 56 - 2.5 * ov); set('hip', 2 * ov, 30 - 3 * ov); set('kF', 12 + 2 * ov, 14 - ov); set('fF', 20 + 4 * ov, 0); set('fB', -9 - 3 * ov, 0); p.sw = 0.04 - 0.03 * ov; }
-    else if (d.wpn === 'bow') { set('hF', 17, 52); set('eF', 9, 51); set('hB', -12, 50); set('eB', -6, 56); set('ch', -2, 50); set('hd', -3, 59); p.sw = 0.25; }
+    else if (d.wpn === 'bow') { const rl = easeOut(clamp(e.t / 90, 0, 1)), fl = Math.sin(clamp(e.t / 160, 0, 1) * Math.PI);   /* the loose: the string hand flies back off the string, the bow arm rocks forward and the bow tips over in the hand */
+      set('hF', 18 + 2.5 * fl, 48 + 1.5 * fl); set('eF', 10 + 1.5 * fl, 49); set('hB', -3 - 15 * rl, 54 + 3 * rl - 5 * fl * 0); set('eB', -8 - 4 * rl, 57); set('ch', -1.5 - 1.5 * rl, 50); set('hd', -1 + fl, 59); set('kB', -8, 15); set('fB', -14, 0); p.sw = 0.05 + 0.5 * rl; }
     else if (d.wpn === 'katana') { const s = POSES.follow; for (const k of J) set(k, s[k][0], s[k][1]); p.sw = s.sw; p.dr = 1; }
     else { set('ch', 9 + 3 * ov, 45 - 3 * ov); set('hd', 13 + 4.5 * ov, 53 - 4 * ov); set('eF', 18 + 2 * ov, 40 - 5 * ov); set('hF', 26 + 2 * ov, 28 - (d.wpn === 'club' ? 2 : 5) * ov); p.sw = -0.6 - (d.wpn === 'club' ? 0.1 : 0.3) * ov; set('hip', 2 * ov, 30 - 3 * ov); set('kF', 13 + 2 * ov, 13 - ov); set('fF', 20 + 3 * ov, 0); set('kB', -8, 12 - 2 * ov); set('fB', -15 - 2 * ov, 0); }
   } else if (st === 'recover') {
@@ -1242,7 +1244,12 @@ function enemyPose(e) {
     if (d.wpn === 'katana') p.dr = 1;
   } else if (st === 'air' || st === 'leap' || st === 'down' || st === 'getup') {
     set('kF', 9, 22); set('fF', 4, 12); set('kB', -5, 20); set('fB', -11, 12); set('hF', 10, 50); set('eF', 6, 48); p.sw = 1.2;
-    if (st === 'leap') { set('hF', 18, 46); p.sw = -0.5; }
+    if (st === 'leap') {   /* up: tucked into the turn; down: the body opens and the knife comes over the top for the stab */
+      const dn = clamp((140 - e.vy) / 380, 0, 1), tk = 1 - dn;
+      set('kF', 9 + 2 * dn, 22 - 4 * dn + 5 * tk); set('fF', 4 + 9 * dn, 12 - 6 * dn + 6 * tk); set('kB', -5 - 2 * dn, 20 + 6 * tk); set('fB', -11 - 5 * dn, 12 + 10 * dn + 4 * tk);
+      set('ch', 3 * dn, 48 - 3 * tk); set('hd', 6 * dn + 2 * tk, 57 - 5 * tk);
+      set('eF', 8 + 2 * dn, 50 + 8 * dn); set('hF', 14 + 3 * dn - 6 * tk, 46 + 18 * dn - 6 * tk); set('eB', -4 - 4 * dn, 44); set('hB', -9 - 6 * dn, 38 + 8 * dn); p.sw = -0.5 - 0.9 * dn;
+    }
     if (st === 'down' || st === 'getup') { set('kF', 8, 14); set('fF', 14, 2); set('kB', -6, 14); set('fB', -2, 2); }
   }
   if (e.st === 'back') p.hd[0] -= 2;
@@ -1867,7 +1874,8 @@ function hurtPlayer(e) {
 }
 function die() {
   P.dead = true; P.hp = 0;
-  const pr = buildFigure(P.pose, PSTYLE);
+  const dp = clonePose(P.pose); if (P.poseT === 'hurtHit') { dp.fF = [10, 0]; dp.kF = [7, 14]; }   /* he dies struck, but with both feet on the ground: the body hangs a long time in slow motion */
+  const pr = buildFigure(dp, PSTYLE);
   dismember(pr, P.x, P.y, P.face, 1, 'decap', -P.face, 0);
   slowmo(0.25, 1800);
   G.over = 2600; G.deathT = T.real; G.letterT = 1; G.deathX = P.x; duck(0.25, 400);
