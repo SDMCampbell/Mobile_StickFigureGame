@@ -1062,6 +1062,7 @@ cv.addEventListener('pointerdown', e => {
     if (G.music) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }   /* Music Play: no draws to protect, so it pauses at once */
     PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
+  if (G.music && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
   MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
   if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; } }   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
   if (G.mode === 'pause' && MENU.rects.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of MENU.rects) { if (r.id === 'sound' && r.y < H * 0.2) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); } if (x >= x0 - 12 * DPR && x <= x1 + 12 * DPR && y >= y0 && y <= y1) { ptrSide[e.pointerId] = 'menu'; return; } }   /* a near miss between the pause plates does nothing; the open painting around them still resumes */
@@ -4871,6 +4872,7 @@ function pauseSongLine(cx, y, a) {   /* Music Play pause: which song, and where 
   const y1 = y + 28 * FS * menuK(); txt(name, cx, y1, sz, 'rgba(239,230,210,.86)', 'center', 700, a);
   if (an.live || !an.dur) return;
   const bw = Math.min(maxW, 220 * DPR * menuK()), y2 = y1 + 16 * FS * menuK(), k = clamp(t / an.dur, 0, 1);
+  MUS.pbar = { x0: cx - bw / 2, x1: cx + bw / 2, y: y2, at: T.real };
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(239,230,210,.28)'; ctx.fillRect(cx - bw / 2, y2, bw, Math.max(1, DPR));
   ctx.fillStyle = '#c8302a'; ctx.fillRect(cx - bw / 2, y2 - DPR * 0.5, bw * k, 2 * DPR); ctx.fillStyle = COL.gold; for (const dr of an.drops || []) ctx.fillRect(cx - bw / 2 + bw * clamp(dr / an.dur, 0, 1) - DPR * 0.5, y2 - 3 * DPR, DPR, 7 * DPR); ctx.restore();
   txt(f(t) + ' / ' + f(an.dur), cx, y2 + 14 * FS * menuK(), labSz(11, 12) * menuK(), 'rgba(239,230,210,.72)', 'center', 700, a);
@@ -5929,21 +5931,41 @@ function musTrim(B) {   /* a quiet song gets quieter effects: the sword sits the
   for (let i = 0; i < c[0].length; i += 7) { let v = 0; for (const ch of c) v += ch[i]; v /= c.length; s += v * v; n++; }
   return clamp(Math.sqrt(s / Math.max(1, n)) / 0.19, 0.3, 1);
 }
-function musStart() {   // the world of the normal game, without its waves: the director brings the men
-  musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
+function musStart(at) {   // the world of the normal game, without its waves: the director brings the men (at: start from this second of the song, see musSeek)
+  at = at > 0 ? at : 0; musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
   startGame();
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 });
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [] });
+  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [] });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
   if (AC) {
     if (!MUS.gain) { MUS.gain = AC.createGain(); MUS.gain.connect(AC.destination); }
     MUS.gain.gain.value = G.mute ? 0 : musVol();
-    const src = AC.createBufferSource(); src.buffer = MUS.buf; src.connect(MUS.gain); MUS.t0 = AC.currentTime + 0.35; src.start(MUS.t0); MUS.src = src;
+    const src = AC.createBufferSource(); src.buffer = MUS.buf; src.connect(MUS.gain); MUS.t0 = AC.currentTime + (at ? 0.08 : 0.35) - at; src.start(MUS.t0 + at, at); MUS.src = src;
   }
+}
+/* SKIP — a click or a tap on the song's line (at the foot of the frame in play, under the song's name on the pause screen) moves the song there. The fight is not wound
+   forward or back: the song restarts from the bar line at or just before the place asked for, the field is cleared and the director takes the plan up from there, as it
+   does at the top of a song. The draws of the first bar and a half after the jump are let go (nobody could walk in for them); the draws already made keep their place in
+   the count, the ones jumped over are not counted against him. A skip while paused stays paused. Not while listening along (there is no song to move). */
+function musSeek(ts) {
+  const an = MUS.an; if (!G.music || !an || an.live || !MUS.buf || MUS.ended || !(an.dur > 6)) return false;
+  ts = clamp(ts, 0, an.dur - 4);
+  if (!an.free && an.downbeats && an.downbeats.length) { let b = 0; for (const d of an.downbeats) { if (d <= ts + 0.25) b = d; else break; } ts = b; }
+  if (ts < 0.3) ts = 0;
+  const keep = { kills: G.kills, maxCombo: G.maxCombo, bestSwath: G.bestSwath, score: G.score, heads: G.heads }, old = MUS.plan || [], ok = MUS.kills || [], mode = G.mode, man = MUS.manual !== null;
+  const done = new Map(); for (const h of old) if (h.ct !== undefined) done.set(Math.round(h.t * 1000), h);
+  musStart(ts); Object.assign(G, keep); G.mode = mode; G.hold = 0; G.holdF = false; MUS.kills = ok; if (man) MUS.manual = ts;
+  for (const h of MUS.plan) { if (h.t >= ts + (ts ? 1.6 : 0)) break; const o = h.t < ts ? done.get(Math.round(h.t * 1000)) : null; if (o) { h.ct = o.ct; h.rel = o.rel; } else { h.miss = 'skip'; h.skip = 1; } MUS.hi++; }
+  return true;
+}
+function musSeekAt(x, y) {   /* the second of the song under a press, or null: the line at the foot in play (a finger gets a taller strip than a mouse), the bar of the pause screen */
+  const an = MUS.an, b = G.mode === 'pause' ? MUS.pbar : G.mode === 'play' ? MUS.fbar : null; if (!G.music || !an || an.live || !b || MUS.ended || T.real - b.at > 250) return null;
+  const pad = (touchSeen ? 18 : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
+  return clamp((x - b.x0) / Math.max(1, b.x1 - b.x0), 0, 1) * an.dur;
 }
 function musToTitle() {
   musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; G.music = null; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
@@ -5953,7 +5975,7 @@ function musToTitle() {
 function musEnd() {
   MUS.ended = true; const pl = MUS.plan, hit = pl.filter(h => h.ct !== undefined && Math.abs(h.ct - h.t) <= 0.05).length;
   const mix = {}; for (const h of pl) if (h.ct !== undefined) mix[h.kind] = (mix[h.kind] || 0) + 1;
-  MUS.stats = { kills: G.kills, beats: hit, planned: pl.length, swath: G.bestSwath || 0, combo: Math.min(G.maxCombo || 0, G.kills || 0), mix };
+  MUS.stats = { kills: G.kills, beats: hit, planned: pl.filter(h => !h.skip).length, swath: G.bestSwath || 0, combo: Math.min(G.maxCombo || 0, G.kills || 0), mix };
   setTimeout(() => { if (MUS.ended && G.music) musResults(); }, 900);
 }
 /*MUSLIVE{*/
@@ -6612,9 +6634,11 @@ function drawMusHUD() {
   }
   if (an.live) { musLiveHUD(t); return; }
   const y = H - 8 * DPR - SAFE.b * DPR, x0 = pad + SAFE.l * DPR, x1 = W - pad - SAFE.r * DPR, k = clamp(t / an.dur, 0, 1);   // the song: a thin line along the foot of the frame, the drops marked in gold
-  ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, y, x1 - x0, 2 * DPR);
-  ctx.fillStyle = COL.red; ctx.fillRect(x0, y, (x1 - x0) * k, 2 * DPR);
+  MUS.fbar = { x0, x1, y: y + DPR, at: T.real }; const mp = MENU.mp, hov = mp && G.mode === 'play' && musSeekAt(mp[0], mp[1]) !== null, th = (hov ? 4 : 2) * DPR, yy = y - (hov ? DPR : 0);
+  ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, yy, x1 - x0, th);
+  ctx.fillStyle = COL.red; ctx.fillRect(x0, yy, (x1 - x0) * k, th);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
+  if (hov) { const ts = musSeekAt(mp[0], mp[1]), mx = clamp(mp[0], x0 + 18 * DPR, x1 - 18 * DPR); ctx.fillStyle = hudInk(.85); ctx.fillRect(clamp(mp[0], x0, x1) - DPR, y - 5 * DPR, 2 * DPR, 12 * DPR); txt(Math.floor(ts / 60) + ':' + String(Math.floor(ts % 60)).padStart(2, '0'), mx, y - 16 * DPR, 11, hudInk(.85), 'center', 700); }
 }
 addEventListener('keydown', e => {
   if (e.repeat && (e.code === 'Escape' || e.code === 'KeyQ' || e.code === 'KeyU')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   /* held: one press (the two-step leave needs two real presses) */
