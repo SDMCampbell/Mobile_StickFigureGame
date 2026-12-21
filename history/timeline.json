@@ -1,5 +1,5 @@
 {
- "current_best": 286,
+ "current_best": 287,
  "versions": [
   {
    "version": 0,
@@ -3443,6 +3443,18 @@
    "featured": true,
    "note": "No change to the game; the code is v281's and this is the version the run ends on. Second song (136 bpm, whole song, every variation at its normal odds): 131 of 131 cuts, none missed, and every cut's distance from its planned time identical to v250's (mean -0.22 ms, -22.00 to +8.33); the variations came up inside it (Uragiri 3, Tsumuji 6, Kuruma 2, Maikaze 3, Kagero 1). Full regression once more: state equal to v268 with variations silenced in eleven line-ups at both sizes over 300 frames (taps, holds, both sides, a chain, an archer's shot, a Kage's leap, a hit taken, a death); each forced variation equal to its plain move in fifteen line-ups at both sizes; 120 taps (about half plain, a quarter Uragiri or Kawarimi, a quarter Setsuna, none twice running, never unseen more than 3 frames); real keys and touch at three sizes; two two-minute arena runs at a 400 ms reaction (10 and 11 Kage blinks, none cost a life); frame cost in a 34-man crowd at phone size unchanged within noise (median 12 ms a frame in software rendering). Every featured version of the run (v251, 253, 254, 257, 260, 261, 263, 265, 267, 269) opens, starts, and shows the thing it is featured for, with no errors.",
    "path": "versions/v286/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 287,
+   "cycle": 47,
+   "title": "Iai: the blade is never seen more than half out, and three ways of sheathing it",
+   "direction": "visual-style",
+   "hypothesis": "Samuel, on seeing run 10: the sword should never be seen coming out of the sheath; at most half of it; that is the point of iaijutsu. And the sheathing could vary: at the hip as now, held in front of him (he sent a reference), crouched.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Post-run addition (after run 10), on Samuel's review. One rule in the figure builder now draws the samurai, and every afterimage of him, with his right hand on the hilt at his hip, the left drawing the scabbard back, and never more than half the steel showing, however a pose was authored underneath. A cut is seen only as its arc of light; each cut flicks the guard out of the scabbard's mouth and it slides back. Measured over twenty line-ups covering every move and variation: the longest stretch of steel drawn in any frame is 23 units of the blade's 46. The run's noto, which brought the whole blade round to the scabbard, is gone; what slides home is the half that was showing. The flick of blood from a drawn blade when the fighting lulls is replaced by one of three sheathings, never the same twice running: the scabbard held upright in front of him with the hilt under the brim of his hat (after the reference), on one knee, or standing at the hip; he bares a third of the blade and lets it slide home to the click. Drawing only: with the sheathing treated as idle time the game's state equals v286 frame for frame in fourteen line-ups at two sizes, each forced variation still equals its plain move, and in Music Play every cut's offset from its planned time is identical to v286 on two whole songs (168 and 131 cuts). Real keys and touch at three sizes: no errors. Not seen by a person or on a real phone.",
+   "path": "versions/v287/index.html",
    "date": "2026-12-21"
   }
  ]
