@@ -1350,7 +1350,8 @@ function updateEnemy(e, dt) {
       }
       if (e.bk === 2) {   /* a held moment with nobody there, then he is behind the samurai with the knife back: a red mark over him and the whole of his wind-up still to come */
         e.bkT += ms; e.t = e.wind - 470; e.face = sgn(P.x - e.x) || e.face;
-        if (e.bkT >= 130) { e.bk = 3; e.t = e.wind - 450; showHint('blink'); vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
+        if (e.bkT >= 130) { e.bk = 3; e.t = e.wind - 450; showHint('blink');
+          if (!P.act && !P.dead && !(active && held[active])) { const f = sgn(e.x - P.x); if (f && f !== P.face) { P.face = f; P.turn = { t0: T.real - 50, to: f }; } }   /* the samurai has felt him: he comes round to face the knife (unless a button is held: the player's aim is not taken from them) */ vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
         break;
       }
       if (e.t >= e.wind) strike(e);

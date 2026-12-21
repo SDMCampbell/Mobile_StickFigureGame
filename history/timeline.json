@@ -1,5 +1,5 @@
 {
- "current_best": 278,
+ "current_best": 279,
  "versions": [
   {
    "version": 0,
@@ -3347,6 +3347,18 @@
    "featured": false,
    "note": "Every sound call was logged frame by frame for each move and its chance version. Same sounds as the parent, which is right because the cuts are the same: Tsumuji (a swish per cut), Kagero (plus the pinch of air when he vanishes). Complete as they were: Uragiri (air on vanishing, a steel ting on arriving, the draw, the cut, the click), Kawarimi (the same plus the man's own swing), the Kage's blink (air, a lower ting on arriving, his swish). Two had a blade going round in silence and now do not: Kuruma plays two passes of the blade on the way down, the second higher, between Tsuiraku's falling tone and the landing; Maikaze plays one high swish a third of the way through the flip. Nothing is doubled. With both forced, game state still matches the plain moves frame for frame, and variations silenced match v268. I can read what is played and when, not how it sounds.",
    "path": "versions/v278/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 279,
+   "cycle": 46,
+   "title": "He turns to face the Kage behind him; title, opening and the teleport duel looked over",
+   "direction": "visual-style",
+   "hypothesis": "If the samurai himself comes round when a Kage appears behind him, the player gets the cue from the figure they are already watching, not only from a mark over an enemy at the edge of their attention.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Tried first and rejected within the round: making his head whip round faster. Filmed before and after at 2x, the head under the hat moves two units and the two strips cannot be told apart, so it was taken out. Kept: when the Kage completes his blink and the samurai is standing free (no move running, no button held, so a player's aim is never taken from them), he turns to face him with the same edge-on turn a side press gives. Filmed: he goes edge-on on the frame the Kage appears and is facing the knife two frames later. The answer window is unchanged (bot at 100, 300 and 450 ms: Kage dead, no life lost). Also looked over this round, with nothing needing a change: the title at 390x844, 375x553, 844x390, 768x1024 and 1280x800 against v250 side by side (identical: the run's standing life, footwork and springs do not leak into it); the opening pipe cut on BEGIN with the new tweens and noto (stance, the cut, the halves falling, the blade home with its glint, the camera pulling back); and the full teleport exchange, filmed: the Kage comes up behind, the tap comes out as Kawarimi, the Kage stabs the image, and is cut from behind, marked \u898b\u5207. Variations silenced match v268 over 300 frames; no console errors.",
+   "path": "versions/v279/index.html",
    "date": "2026-12-21"
   }
  ]
