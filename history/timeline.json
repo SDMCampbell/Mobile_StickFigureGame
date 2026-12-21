@@ -1,5 +1,5 @@
 {
- "current_best": 277,
+ "current_best": 278,
  "versions": [
   {
    "version": 0,
@@ -3335,6 +3335,18 @@
    "featured": false,
    "note": "Filmed first, feet only, at 2x: coming home from a wide finish both feet glided inward along the ground together over ten frames. Now, whenever he is on the ground and not mid-cut, each foot is held where it stands until the pose wants it more than 3.5 units away; then the foot with further to go lifts (1.5 to 4.5 units, by distance) and steps in 60 to 115 ms while the other stays down, and the second follows when the first has landed. Traced after a step: front foot from 18 to 8 with a lift peaking at 2.8, then the back foot from -17 to -8 peaking at 3.0. A side effect I wanted: the slow weight shift of the standing pose no longer drags his feet about, because small offsets never trigger a step. It is drawing only (the pose used for trails, afterimages and the fight is untouched), and it is off during cuts, dashes, in the air and on the title. Checked: film strip and a numeric trace at 390x844; variations silenced match v268 frame for frame; no console errors.",
    "path": "versions/v277/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 278,
+   "cycle": 46,
+   "title": "Sound check on every new animation; the wheel and the backflip are now heard",
+   "direction": "visual-style",
+   "hypothesis": "If each new animation is logged for what it plays and when, any that shows a blade moving in silence will stand out; a turn of the blade that is seen but not heard reads as a glitch on a phone speaker.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Every sound call was logged frame by frame for each move and its chance version. Same sounds as the parent, which is right because the cuts are the same: Tsumuji (a swish per cut), Kagero (plus the pinch of air when he vanishes). Complete as they were: Uragiri (air on vanishing, a steel ting on arriving, the draw, the cut, the click), Kawarimi (the same plus the man's own swing), the Kage's blink (air, a lower ting on arriving, his swish). Two had a blade going round in silence and now do not: Kuruma plays two passes of the blade on the way down, the second higher, between Tsuiraku's falling tone and the landing; Maikaze plays one high swish a third of the way through the flip. Nothing is doubled. With both forced, game state still matches the plain moves frame for frame, and variations silenced match v268. I can read what is played and when, not how it sounds.",
+   "path": "versions/v278/index.html",
    "date": "2026-12-21"
   }
  ]

@@ -2360,6 +2360,7 @@ function mvMeteor(dir) {
       } else if (m.stage === 2) {   // seen for an instant against the sky, then the fall
         const k = clamp((m.t - 215) / 95, 0, 1); P.x = cx; P.y = gy + H0 * (1 - k * k); P.vy = 0;
         if (kuru) {   /* a quarter turn while he hangs, the rest on the way down */
+          if (k > 0.15 && !m.w1) { m.w1 = 1; SFX.swish(cx, 0); } if (k > 0.6 && !m.w2) { m.w2 = 1; SFX.swish(cx, 1); }   /* the wheel is heard: two passes of the blade, the second higher */
           m.rot = -TAU * 2 * (k > 0 ? 0.125 + 0.875 * k : 0.125 * Math.pow(clamp((m.t - 155) / 60, 0, 1), 2)); P.ss = 0; P.ssV = 0;
           if (k > 0 && k < 1 && Q.lvl < 2) { const o = figOrg(); afters.push({ prims: buildFigure(P.pose, PSTYLE), x: o[0], y: o[1], face: dir, sc: 1, rot: o[2], life: 240, max: 240, c: '#efe6d2' }); }
         } else
@@ -2410,7 +2411,7 @@ function mvKamaitachi() {
         if (mk) snapPose('wheel'); else { ghost(P.x, 0, P.face, 150, 'stance'); P.hide = true; }
       }
       if (m.stage === 1) {   // for an instant he is glimpsed on either side - and nowhere
-        if (mk) { const k = clamp(m.t / 100, 0, 1); m.lift = 54 * Math.sin(Math.PI * k); m.rot = TAU * k * k * (3 - 2 * k); P.ss = 0; P.ssV = 0; if (k >= 1) { m.lift = 0; m.rot = 0; P.trail.length = 0; } }
+        if (mk) { const k = clamp(m.t / 100, 0, 1); if (k > 0.3 && !m.ws) { m.ws = 1; SFX.swish(P.x, 1); } /* the turn is heard */ m.lift = 54 * Math.sin(Math.PI * k); m.rot = TAU * k * k * (3 - 2 * k); P.ss = 0; P.ssV = 0; if (k >= 1) { m.lift = 0; m.rot = 0; P.trail.length = 0; } }
         else {
         if (m.t >= 30 && !m.g1) { m.g1 = 1; ghost(P.x + 76 * R, 0, 1, 130, 'cutMid'); }
         if (m.t >= 62 && !m.g2) { m.g2 = 1; ghost(P.x - 76 * R, 0, -1, 130, 'cutHi'); }

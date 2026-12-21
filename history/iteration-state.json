@@ -8,14 +8,14 @@
  "run_number": 10,
  "run_start_version": 250,
  "target_version": 286,
- "last_completed_version": 277,
- "strongest_version": 277,
+ "last_completed_version": 278,
+ "strongest_version": 278,
  "in_progress_round": {
-  "version": 278,
-  "started": "2026-12-21T15:42:02-05:00",
+  "version": 279,
+  "started": "2026-12-21T15:43:27-05:00",
   "step": 1
  },
- "next_round_brief": "Run 10 round 28 (v278). Strongest: v277. Next: sound. The new animations reuse existing sounds; list what each plays and when, and fix any that is silent where something is seen (the Kage's knife, Maikaze's turn) or doubled.",
+ "next_round_brief": "Run 10 round 29 (v279). Strongest: v278. Next: the title screen and menus with the run's changes (the idle is different now: breathing, cloth springs, footwork is play-only): look at the title at 390x844, 375x553, 844x390, 768x1024 and 1280x800 and confirm nothing of the run leaks into it wrongly; fix one thing if found. Then the cycle-5 review at v280.",
  "last_cycle_review": "Cycle 4 of run 10 (v269-274): KAGE-UTSUSHI, an enemy that teleports behind the samurai with a tell (v269, featured); the same measured as fair with an arena bot and given a gold 'seen through' mark when read (v270); struck men shudder on the held frame (v271); the archer's draw and loose and the Kage's coil and dive animated through, and the dying samurai's feet planted (v272); Shukuchi chains blink from the fourth link (v273); a hint for the Kage's blink and a fix for a link that could hide the samurai in slow motion (v274). Biggest difference: v269, the only round of the run that changes what the player has to do; it also makes Kawarimi come up naturally. What became repetitive: nothing, the rounds were unlike each other. Three directions tried (core-interaction, visual-style, navigation). What I moved away from: a teleport feint for the Ronin, because no bot of mine can fight his duel and an unchecked boss change is how a game gets unfair. More ambitious next: nothing new. Twelve rounds remain and the build has grown by 14 KB of behaviour that has only ever been watched by scripts; cycle 5 should be small finish work on what exists, and cycle 6 nothing but verification.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -37,9 +37,10 @@
   "v258: the enemies' full running stride on a wide field was not caught on film (they had slowed to a walk by the time they were in frame); only its pose numbers were checked",
   "The Kage's blink was judged by a bot that always knows the correct side; whether a person reads the side switch in time on a phone is not something I could test.",
   "The blink hint was verified by state (queued on the right frame), not seen on screen on its own: the test's wave jump always had a new-draw card showing first.",
-  "Frame cost was measured in headless software rendering only; no real phone. The quality-governor hook showed no gain larger than the measurement noise."
+  "Frame cost was measured in headless software rendering only; no real phone. The quality-governor hook showed no gain larger than the measurement noise.",
+  "Sound was checked by logging which sounds are triggered on which frame; nobody has listened to it."
  ],
  "next_run_starting_brief": "Starting brief for a future run (after run 9, v206-v241, menus). Strongest: v241 (release candidate). Protect: the menu materials (paper/inkred/ink/lacquer plates, kakejiku scrolls, gold ring), first-frame tap areas, ask-twice leaves (two real presses >= 200 ms apart, held keys ignored), the 400 ms resume hold, the scroll that reads, zero-inset layouts, the flash guard (<= 3 full-screen flashes/s), the screen-reader lines (#say short, #help keys), the duel bench and Music Play sync (stepped |max| 8.3 ms). Open: (1) real devices: notched iPhone, iPhone SE, Android, iPad, with VoiceOver/TalkBack and NVDA (everything here was emulated in headless Chromium); (2) the SE title's sound pill nearly touches the IAI hanko at 375x553; (3) a deliberate seal tap within 300 ms of a fighting press still draws a cut first (trade-off kept); (4) panelFit zooms DOM text down to 0.84 on the shortest screens (small text about 10 px there): a denser compact layout would be better; (5) the flash guard is a whole-screen proxy of WCAG 2.3.1, not a certified photosensitivity test. Ambitious: a shareable clip export of a Music Play run, or song-driven stages.",
- "updated": "2026-12-21T15:42:02-05:00",
+ "updated": "2026-12-21T15:43:27-05:00",
  "run_focus": "Run 10 (6 x 6), owner 2026-12-21: 'do an agile-loops run refining the animations - adding some extra frames/details so that everything looks smoother + new attack animations that have a chance to trigger along with the current implementation + I wonder if we could implement a new type of attack/animation/movement some kind of instant transmission \"teleports behind you kid\" animation'. Scope: (1) in-between frames and detail for the samurai and the enemies (draws, cuts, steps, sheathing, walking, wind-ups, hits, falls, idling), (2) new attack animations that trigger by chance beside the existing ones without changing when a cut lands, (3) a teleport-behind attack. Protect: input timing and hit timing, Music Play sync (cuts on their beats), the duel's counter window, 60 fps at scale, reduced motion, the flash guard. v242-v250 were post-run additions between runs 9 and 10; this run starts from v250."
 }
