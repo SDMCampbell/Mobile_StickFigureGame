@@ -1,5 +1,5 @@
 {
- "current_best": 265,
+ "current_best": 266,
  "versions": [
   {
    "version": 0,
@@ -3191,6 +3191,18 @@
    "featured": true,
    "note": "Until now the new animations were battle only, because Music Play's timing is the thing that must not move. This round built the proof first: a whole example song (173.96 bpm, 168 planned cuts) played in stepped time, comparing every cut's time with its planned time. v250, v264, and this build with the variations silenced, at their normal odds, and forced on every eligible move, at 390x844 and at 1280x800 (166 planned cuts there): in every run all cuts landed, none missed, and the offsets are identical to the hundredth of a millisecond (mean +0.07 ms, earliest -17.33, latest +8.00 at phone size). With that, the four hold and two-side variations are allowed in Music Play at the same one-in-four odds, never twice running. Forced, the song showed 16 Tsumuji, 6 Kuruma, 3 Kagero and 8 Maikaze; at normal odds 5, 3, 2 and 3. Music Play's Midare has five cuts, so Tsumuji there ends on its rising stroke at the fifth. Film strips of each inside the song at 390x844 (2x): all four read at the phone camera's distance; Kuruma turns against the moon. Uragiri stays battle only for now: its held breath is real time and Music Play has no slow motion. Kills per song vary by a few between any two runs of the same build (the game's own dice), so that number is not a signal. No console errors.",
    "path": "versions/v265/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 266,
+   "cycle": 44,
+   "title": "Uragiri in Music Play: behind the man, on the beat",
+   "direction": "core-interaction",
+   "hypothesis": "If the teleport-behind can come up in Music Play as a different drawing of the ordinary step (the step's sweep and standing place untouched), the owner's favourite new idea appears in the mode he plays most, and no cut can leave its beat because nothing that times a cut has changed.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Battle's Uragiri holds a breath in real time and slow motion, which Music Play does not have. Music Play gets its own form, built on the plain step: when the step is aimed at one man alone on his ground, about one time in four (never twice running, not under reduced motion) the dash is not drawn. He vanishes with the upright stroke of ink, a pale image of him already stands behind the man, the man starts, the stroke lands on him from behind at the instant the plain step's would (and throws him back the way the samurai came), and the samurai is standing past him, facing back, blade out, before it goes home. Called out as URAGIRI. Whole-song check at 390x844 and 1280x800, silenced, at normal odds and forced: all 168 (166 on desktop) cuts land, none missed, offsets identical to every earlier run (mean +0.07 ms, -17.33 to +8.00). Forced, 11 of the song's 87 steps were Uragiri; at normal odds 3 or 4. Film strip of one inside the song at 390x844 (2x), including the song's own struck frame on that kill. Battle is unchanged: variations silenced still match v250 frame for frame; 90 single-man taps at both sizes, every man killed, no console errors.",
+   "path": "versions/v266/index.html",
    "date": "2026-12-21"
   }
  ]

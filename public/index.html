@@ -1933,13 +1933,15 @@ function mvSenko(dir) {
   } else x1 = P.x + dir * 115 * R * (1 + 0.1 * f);
   // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
   const sw1 = !!tgt && !blocked && !ct && SET.kcam !== 'off', sw = sw1 && swath >= 2, lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= (e.sen && G.gtime - e.sen < 600 ? 3 : 1);
-  let vr = 'ripple';
+  let vr = 'ripple', um = false;
   if (sw1) {
     const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
     const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b).sort((p, q) => (p.x - q.x) * dir);
     const nL = path.filter(lethal).length;
     const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
     const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !G.music && G.mode === 'play';   // one man, alone on his patch of ground
+    /* Music Play's Uragiri: the step itself is untouched (same sweep, same place to stand), so the cut cannot leave its beat; only what is seen differs */
+    um = !!G.music && G.forceVar === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && !G.uraLast && vrnd() < VAR.ura;
     if (G.forceVar) vr = G.forceVar;
     else if (uraOK && !G.uraLast && vrnd() < VAR.ura) vr = 'ura';
     else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
@@ -1950,7 +1952,7 @@ function mvSenko(dir) {
     }
     if (vr === 'ura') { if (!uraOK) vr = 'ripple'; } else
     if (vr === 'stop' ? nL < 1 : nL < 3 || !sw) vr = 'ripple';
-    G.uraLast = vr === 'ura';   // never twice running
+    G.uraLast = vr === 'ura' || um;   // never twice running
     G.stopGap = vr === 'stop' ? 0 : gap + 1;
     (G.varN = G.varN || {})[vr] = (G.varN[vr] || 0) + 1;
     if (KMAX() && vr !== 'stop' && vr !== 'blink' && vr !== 'moon' && T.real - (G.whip ? G.whip.t0 : -1e9) > 380 && (!G.music || musCine('whip'))) { G.whip = { t0: T.real, dir, n: nL, dur: 260 + 12 * Math.min(10, nL) }; SFX.whip(P.x, nL); if (R < 1.6) slowmo(0.35, 110 + 10 * Math.min(4, nL)); }   // up close the step ramps: the pass in slow time, the arrival at full speed   // MAX: the camera whips along the cut and the frame smears
@@ -1959,20 +1961,24 @@ function mvSenko(dir) {
     if (vr === 'blink') return senkoBlink(dir, f, x1, path, lethal);
     if (vr === 'moon') return senkoMoon(dir, f, x1, path, lethal);
   }
+  if (um) vr = 'ura';
   return {
-    id: 'senko', name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
+    id: 'senko', um, tg: um ? tgt : null, name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: um ? (f ? 'Uragiri · Behind you' : 'Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
     dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [],
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
+      if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
+      else
       if (k < 1) { dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
+      if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
       if (m.sw) region(px - dir * 4, P.x + dir * 22, -10, 85, e => {   // a swath: he is through them before they know; they fall behind him
         if (m.hit.has(e.id)) return; m.hit.add(e.id);
         slashArc(e.x, e.y + 40 * e.d.sc, dir, 30 + Math.random() * 10, rnd(-0.6, 0.6));
         if (!m.done && !e.d.boss && !(e.armor > 0) && e.hp <= (e.sen && G.gtime - e.sen < 600 ? 3 : 1)) { e.frozen = true; e.cutMark = 1; m.cut.push(e); if (m.cut.length % 3 === 1) SFX.cut(e.x); }
         else { hitEnemy(e, 1, { dmg: 1, dir, kx: 30, stun: 380, armor: 0, style: 'decap' }); SFX.cut(e.x); }
       });
-      else sweep(px - dir * 4, P.x + dir * 22, 85, m, { dmg: 1, dir, kx: 30, stun: 380, counter: m.counter, armor: 0, style: 'decap', hs: (m.hit.size < 2 ? 35 : m.hit.size < 6 ? 12 : 0) * Math.pow(R, -1.5) });
+      else sweep(px - dir * 4, P.x + dir * 22, 85, m, { dmg: 1, dir: m.um ? -dir : dir, kx: 30, stun: 380, counter: m.counter, armor: 0, style: 'decap', hs: (m.hit.size < 2 ? 35 : m.hit.size < 6 ? 12 : 0) * Math.pow(R, -1.5) });
       if (k >= 1 && !m.done && m.cut.length >= 3) showHint('swath');
       if (k >= 1 && !m.done && m.flow === 1 && (G.combo > m.c0 || m.cut.length)) showHint('chain');
       if (k >= 1 && !m.done && m.cut.length) {   // the ripple: they come apart in the order he passed them
@@ -1985,7 +1991,9 @@ function mvSenko(dir) {
         all.forEach((e, i) => G.severQ.push({ e, at: G.gtime + (click ? 240 - m.t : 45) + i * step, dmg: 1, o: { dir, kx: 30, stun: 380, style: 'decap', quiet: i % 3 !== 0 && i !== n - 1, swath: { n, i, last: i === n - 1, all } } }));
       }
       if (k >= 1 && !m.done) { if (G.combo > m.c0 || m.cut.length) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; } }   // a step that cuts keeps the chain alive; a step into nothing ends it
-      if (k >= 1 && !m.done) { m.done = true; streak(m.x0, m.x1, 40, COL.ink, 5 + m.flow); m.fin = m.vr === 'click' ? 'kneel' : pick(['follow', 'follow', 'kneel', 'spinBack']); setPose(m.fin, Infinity); arrive(dir, m.fin === 'kneel' ? 220 : 150); if (m.fin === 'kneel') { P.ss = -0.28; skid(P.x, dir); } }
+      if (k >= 1 && !m.done) { m.done = true; if (!m.um) streak(m.x0, m.x1, 40, COL.ink, 5 + m.flow); m.fin = m.vr === 'click' ? 'kneel' : pick(['follow', 'follow', 'kneel', 'spinBack']); setPose(m.fin, Infinity); arrive(dir, m.fin === 'kneel' ? 220 : 150); if (m.fin === 'kneel') { P.ss = -0.28; skid(P.x, dir); }
+        if (m.um) { P.hide = false; P.face = -dir; snapPose('cutMid'); P.trail.length = 0; vanishFx(P.x, 0, -dir); if (m.tg) m.tg.uraT = 0; } }
+      if (m.um && m.done && m.t > 150) setPose('sheathe', 14); else
       if (m.t > (m.fin === 'kneel' ? 205 : 170)) setPose('sheathe', m.fin === 'kneel' ? 11 : 14);
       if (m.t > m.dt + 45) m.inv = false;   // untouchable only while he is the blur; landing in a crowd and lingering is the risk
       if (m.t > 240 && !m.clk) { m.clk = 1; SFX.click(); if (m.late) { SFX.sever(P.x); shake(0.3, 0, -1); } }   // zanshin: the blade clicks home and the whole rank comes apart at once
