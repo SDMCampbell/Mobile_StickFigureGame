@@ -1,5 +1,5 @@
 {
- "current_best": 268,
+ "current_best": 269,
  "versions": [
   {
    "version": 0,
@@ -3227,6 +3227,18 @@
    "featured": false,
    "note": "The game has no move list; the callout under the fight is where moves are named. Seven new names now appear there by chance, and a new name on a familiar input could read as a different move or a mistake. Each one's subtitle now leads with its parent: 'Midare \u00b7 Whirlwind', 'Tsuiraku \u00b7 Falling Wheel', 'Kazekiri \u00b7 Heat Haze', 'Kamaitachi \u00b7 Dancing Wind', 'Senko \u00b7 Behind you', 'Senko \u00b7 He cut an afterimage'. Checked at 390x844 (2x): the four longest fit the callout on one line. Also this round, before the review: real keys at 1280x800 and touch at 390x844 and 844x390 in real time with everything at its normal odds (begin, taps both sides, hold, pause; Setsuna and Uragiri came up unprompted), no console errors; variations silenced still match v250.",
    "path": "versions/v268/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 269,
+   "cycle": 45,
+   "title": "KAGE-UTSUSHI: the Kage teleports behind you",
+   "direction": "core-interaction",
+   "hypothesis": "If an enemy sometimes does to the samurai what the samurai does to them (gone from in front, standing behind with the knife back), the teleport becomes something the player has to read and answer with the other thumb, and a tap that answers it in time can itself come out as Kawarimi.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "From wave 4, in battle only, a Kage (the hooded knife man) that starts his attack within reach has a four-in-ten chance (VAR.blink, own dice, at most one every 3.2 s) of not leaping. He sinks for 200 ms, and is gone, leaving a dark image and the upright stroke of ink; 130 ms later he is 58 units on the far side of the samurai, facing him, with a red '!' over his head, and his knife catches the light the way a duellist's blade does. He then needs 450 ms before the knife arrives (one step in, no leap). The answer is a tap on that side. Checked with a bot that taps the correct side a fixed time after he appears: at 100, 200, 300, 367, 417 and 450 ms the Kage dies and the samurai is unhurt every time (the step is untouchable and kills on the way), so anything up to the last frame answers it; with no answer the samurai loses one life. Film strip at 390x844 (2x) of the whole exchange. With the chance silenced the game matches v268 frame for frame over 320 frames in ten line-ups including three with Kage; hit timing of the samurai's moves still matches v250 (the only difference from v250 in long runs is which men the next wave rolls, because drawing effects use the game's dice). Not in Music Play. No console errors.",
+   "path": "versions/v269/index.html",
    "date": "2026-12-21"
   }
  ]

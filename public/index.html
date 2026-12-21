@@ -1011,7 +1011,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -1330,12 +1330,22 @@ function updateEnemy(e, dt) {
       const okTok = e.type === 'archer' ? true : attackers() < maxAttackers();
       if (e.type === 'archer' && R > 1.2 && e.cd < 900 && G.gtime - (G.volleyT || -1e9) < 140 && G.phase === 'fight' && !P.dead) { e.st = 'windup'; e.t = rnd(0, 120); e.cd = 0; break; }   // the rear rank looses together
       if (e.cd <= 0 && okTok && G.gtime - G.lastWind > 420 / Math.pow(G.scl || 1, 1.5) && G.phase === 'fight' && !P.dead) {
+        e.bk = e.type === 'shinobi' && !G.music && (G.wave || 0) >= 4 && dist < 280 && e.y < 2 && G.gtime - (G.bkT || -1e9) > 3200 && vrnd() < VAR.blink ? 1 : 0; if (e.bk) G.bkT = G.gtime;   /* KAGE-UTSUSHI: now and then the Kage does to him what he does to them */
         e.st = 'windup'; e.t = 0; G.lastWind = G.gtime; if (e.type === 'archer') G.volleyT = G.gtime;
       }
       break;
     }
     case 'windup': {
       e.face = e.type === 'ronin' || e.type === 'archer' || e.type === 'shinobi' ? wantFace : e.face;
+      if (e.bk === 1 && e.t >= 200) {   /* he sinks, and is gone: a dark image and a pinch of air where he crouched */
+        e.bk = 2; e.bkT = 0; afters.push({ prims: buildFigure(enemyPose(e), enemyStyle(e)), x: e.x, y: e.y, face: e.face, sc: d.sc, life: 380, max: 380, c: '#5a5450' }); vanishFx(e.x, 0, e.face); SFX.air(e.x);
+        e.x = P.x + sgn(dx || e.face) * 58; e.face = -sgn(dx || e.face);   /* the far side of the samurai from where he was */
+      }
+      if (e.bk === 2) {   /* a held moment with nobody there, then he is behind the samurai with the knife back: a red mark over him and the whole of his wind-up still to come */
+        e.bkT += ms; e.t = e.wind - 470; e.face = sgn(P.x - e.x) || e.face;
+        if (e.bkT >= 130) { e.bk = 3; e.t = e.wind - 450; vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
+        break;
+      }
       if (e.t >= e.wind) strike(e);
       break;
     }
@@ -1379,8 +1389,13 @@ function strike(e) {
     arrows.push({ x: e.x + e.face * 14, y: 44 + rnd(-5, 5) * (R > 1.2 ? 1 : 0), vx: e.face * 430 * Math.pow(R, 0.7), life: 2.2 }); if (T.real - (G.arwT || -1e9) > 45) { G.arwT = T.real; SFX.arrow(e.x); }
     return;
   }
+  if (e.type === 'shinobi' && e.bk === 3) {   /* from behind there is no leap: one step in and the knife */
+    e.bk = 0; e.st = 'strike'; SFX.swish(e.x); e.vx = e.face * 180;
+    if (Math.abs(dx) <= 78 && sgn(dx) === e.face && P.y < 60 && canHurt()) hurtPlayer(e);
+    return;
+  }
   if (e.type === 'shinobi') {
-    e.st = 'leap'; e.vy = 470; e.y = 1;
+    e.bk = 0; e.st = 'leap'; e.vy = 470; e.y = 1;
     { const m = 460 * Math.pow(R, 0.5); e.vx = clamp(dx / 0.56, -m, m); }
     return;
   }
@@ -4328,6 +4343,7 @@ function drawPiece(pc, figC) {
   if (pc.sy && pc.sy !== 1) ctx.restore();
 }
 function drawEnemy(e, figC) {
+  if (e.bk === 2 && e.st === 'windup') return;   /* the Kage between two places */
   if (!e.pose) e.pose = enemyPose(e);
   const st = enemyStyle(e), prims = e.prF === FRAME && !e.wounds ? e.pr : buildFigure(e.pose, st);
   if (e.wounds) {
@@ -4391,7 +4407,7 @@ function drawEnemy(e, figC) {
     ctx.lineWidth = open ? 2.6 : 1.4; ctx.strokeStyle = 'rgba(11,9,9,.45)'; ctx.beginPath(); ctx.arc(w0[0], w0[1], r + 0.9, 0, TAU); ctx.stroke();
     ctx.lineWidth = open ? 2 : 1; ctx.strokeStyle = open ? COL.gold : `rgba(244,236,220,${0.35 + 0.5 * pr})`; ctx.beginPath(); ctx.arc(w0[0], w0[1], r, 0, TAU); ctx.stroke();
   }
-  if (isTell(e) && e.st === 'windup' && duelClass(e)) {
+  if (isTell(e) && e.st === 'windup' && (duelClass(e) || e.bk === 3)) {   /* the knife behind him catches the light, as a duellist's blade does */
     const tip = weaponTip(e.pose, e.d.wpn, 46);
     const w = toWorld(e.d.wpn === 'katana' ? e.pose.hF[0] + 4 : tip[0], e.d.wpn === 'katana' ? e.pose.hF[1] + 2 : tip[1], e.x, e.y, e.face, e.d.sc, 0);
     const k = clamp((e.t - (e.wind - tW)) / tW, 0, 1), r = (5 + 9 * Math.sin(k * Math.PI)) * (1 + 0.4 * (e.tch || 0));
