@@ -2182,8 +2182,8 @@ function mvMidare(dir) {
   let seq = pick([['cutHi', 'cutLo', 'cutRise', 'cutSpin', 'cutMid', 'cutHi'], ['cutLo', 'cutHi', 'cutSpin', 'cutRise', 'cutLo', 'cutMid'], ['cutRise', 'cutMid', 'cutLo', 'cutSpin', 'cutHi', 'cutBack']]);
   /* TSUMUJI - by chance the same six cuts are thrown as a whirl: he turns on the spot, back and front by turns, and the blade goes round him in a rising spiral.
      Only the drawing differs: the cut times, the reach and the damage are Midare's. */
-  const tsu = !G.music && G.mode === 'play' && !G.tsuLast && vrnd() < VAR.tsu; G.tsuLast = tsu;
-  if (tsu) seq = ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];
+  const tsu = G.mode === 'play' && !G.tsuLast && vrnd() < VAR.tsu; G.tsuLast = tsu;
+  if (tsu) seq = G.musSub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
     id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
     dir, x0: P.x, cuts: G.musSub ? [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub] : [60, 115, 170, 225, 280, 345], ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
@@ -2228,7 +2228,7 @@ function mvKaze(dir) {
   const ct = counterFor(dir, 380 * R);
   /* KAGERO - by chance there is no run to see: he is gone from where he stood, a pale image of him is cutting beside every man of the line at once,
      and he is standing at its far end. The line is marked, held and falls exactly as Kazekiri's does. */
-  const kg = !G.music && G.mode === 'play' && !SET.reduce && !G.kageLast && vrnd() < VAR.kage; G.kageLast = kg;
+  const kg = G.mode === 'play' && !SET.reduce && !G.kageLast && vrnd() < VAR.kage; G.kageLast = kg;
   const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
     id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
@@ -2295,7 +2295,7 @@ function mvMeteor(dir) {
   const tx = ct ? ct.x : thickest(dir, VIEW * 0.92, rad * 0.8), cx = tx === null ? P.x + dir * 150 * R : tx, gy = fmHillY(cx);   // gy: he falls onto a rise if there is one
   /* KURUMA - by chance he does not drop straight: he comes down turning over, twice, the blade out like the rim of a wheel.
      He appears, falls and lands exactly when and where Tsuiraku does; only the drawing differs. */
-  const kuru = !G.music && G.mode === 'play' && !SET.reduce && !G.kuruLast && vrnd() < VAR.kuru; G.kuruLast = kuru;
+  const kuru = G.mode === 'play' && !SET.reduce && !G.kuruLast && vrnd() < VAR.kuru; G.kuruLast = kuru;
   return {
     id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : ct ? 'COUNTER · TSUIRAKU' : 'TSUIRAKU', sub: kuru ? 'Falling Wheel' : 'Falling Star', t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
     dir, x0, cx, counter: !!ct, stage: 0, camX: x0, hit: new Set(),
@@ -2356,7 +2356,7 @@ function mvKamaitachi() {
   const ct = chordCounter(160 * R), ANG = [0.5, 1.05, 0.3];
   /* MAIKAZE - by chance the draw is seen: he goes up on the spot and over backwards once, the blade drawing a hoop round him, and comes down on the knee
      Kamaitachi ends on. The click and the cuts come when and where Kamaitachi's do. */
-  const mk = !G.music && G.mode === 'play' && !SET.reduce && !G.maiLast && vrnd() < VAR.mai; G.maiLast = mk;
+  const mk = G.mode === 'play' && !SET.reduce && !G.maiLast && vrnd() < VAR.mai; G.maiLast = mk;
   return {
     id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: mk ? 'Dancing Wind · stationary' : 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {

@@ -1,5 +1,5 @@
 {
- "current_best": 264,
+ "current_best": 265,
  "versions": [
   {
    "version": 0,
@@ -3179,6 +3179,18 @@
    "featured": false,
    "note": "The fourth chance attack animation. About one Kamaitachi in four (VAR.mai 0.3, own dice, never twice running, battle only, not under reduced motion) is MAIKAZE, 'Dancing Wind'. Kamaitachi vanishes and is glimpsed on either side; Maikaze stays in sight: in the same 100 ms he rises and turns over backwards once with the blade out (the wheel pose and the filled trail from Kuruma), lands on the knee, and from there it is Kamaitachi: the last hand of steel, the click, the cuts on both sides. The height is drawn only (m.lift): as far as the fight is concerned he never leaves the ground, so nothing an enemy does can differ. Checked in headless Chromium, stepped: film strips at 390x844 (2x) and 1280x800 with two men and with six; with Maikaze forced, kills, positions, combo, health and move clock match plain Kamaitachi frame for frame at both sizes (two men, six men, nobody); variations silenced still match v250 for every move; no console errors.",
    "path": "versions/v264/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 265,
+   "cycle": 44,
+   "title": "The chance attacks come to Music Play, with every cut still on its beat",
+   "direction": "core-interaction",
+   "hypothesis": "If Tsumuji, Kuruma, Kagero and Maikaze can also come up in Music Play, a song stops looking the same every time it is played; and because each is only a different drawing of the same move, a whole song's cuts should land exactly where they did.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Until now the new animations were battle only, because Music Play's timing is the thing that must not move. This round built the proof first: a whole example song (173.96 bpm, 168 planned cuts) played in stepped time, comparing every cut's time with its planned time. v250, v264, and this build with the variations silenced, at their normal odds, and forced on every eligible move, at 390x844 and at 1280x800 (166 planned cuts there): in every run all cuts landed, none missed, and the offsets are identical to the hundredth of a millisecond (mean +0.07 ms, earliest -17.33, latest +8.00 at phone size). With that, the four hold and two-side variations are allowed in Music Play at the same one-in-four odds, never twice running. Forced, the song showed 16 Tsumuji, 6 Kuruma, 3 Kagero and 8 Maikaze; at normal odds 5, 3, 2 and 3. Music Play's Midare has five cuts, so Tsumuji there ends on its rising stroke at the fifth. Film strips of each inside the song at 390x844 (2x): all four read at the phone camera's distance; Kuruma turns against the moon. Uragiri stays battle only for now: its held breath is real time and Music Play has no slow motion. Kills per song vary by a few between any two runs of the same build (the game's own dice), so that number is not a signal. No console errors.",
+   "path": "versions/v265/index.html",
    "date": "2026-12-21"
   }
  ]
