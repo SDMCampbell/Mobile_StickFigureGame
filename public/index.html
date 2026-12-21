@@ -1067,7 +1067,7 @@ function sidePress(side) {
   held[side] = { t, lastTier: ho ? ho.lastTier : 0 };
   CH.pend = null;
   active = side;
-  if (!P.act && !P.dead) P.face = side === 'L' ? -1 : 1;
+  if (!P.act && !P.dead) { const f0 = P.face; P.face = side === 'L' ? -1 : 1; if (P.face !== f0) P.turn = { t0: T.real - 50, to: P.face }; }   // the turn is seen: he comes round from edge-on over five frames (as in Music Play)
   return side;
 }
 const CHORD_MS = 140, CH = { pend: null };
@@ -3459,12 +3459,25 @@ function clothStep(dt) {
   const F = P.fl || (P.fl = { b: {}, sF: {}, sB: {} }), p = P.pose, lg = PSTYLE.lag || (PSTYLE.lag = { b: [0, 0], sF: [0, 0], sB: [0, 0] });
   const w = (x, y) => toWorld(x, y, P.x, P.y, P.face, 1, 0), c = w(p.ch[0], p.ch[1]);
   const und = (e, h) => w(e[0] + (h[0] - e[0]) * 0.35, e[1] + (h[1] - e[1]) * 0.35 - 9), f = und(p.eF, p.hF), b = und(p.eB, p.hB);
+  if (P.charging >= 1 && !P.act && !SET.reduce) { const a = 1.1 * P.charging, t = T.real; f[0] += Math.sin(t / 61) * a; f[1] += Math.sin(t / 47 + 1) * a * 0.6; b[0] += Math.sin(t / 53 + 2) * a; c[0] += Math.sin(t / 71) * a * 0.7; }   // the hold gathers a wind: sleeves and hems begin to flutter
   lg.b = lagStep(F.b, c[0], c[1], dt, 300, 19, 9); lg.sF = lagStep(F.sF, f[0], f[1], dt, 340, 17, 10); lg.sB = lagStep(F.sB, b[0], b[1], dt, 340, 17, 10);
 }
 function breathe(p) {
   if (P.act || P.air) return p;
-  const q = clonePose(p), b = Math.sin(T.real / 520) * 0.8;
+  const q = clonePose(p), t = T.real, b = Math.sin(t / 520) * 0.8;
   q.ch[1] += b; q.hd[1] += b; q.eF[1] += b * 0.6; q.eB[1] += b * 0.6;
+  if (G.mode === 'play' && !P.dead) {   /* STANDING LIFE: he is never a statue. His weight goes slowly from foot to foot, his head follows the nearest man (a glance over the shoulder for one behind him), and a held button tightens him: he sinks through each tier and the hands begin to tremble on the hilt */
+    const s = Math.sin(t / 1900), s2 = Math.sin(t / 2700 + 1), ch = P.charging === undefined ? -1 : P.charging, calm = ch < 0 ? 1 : 0.25;
+    q.hip[0] += s * 1.1 * calm; q.ch[0] += (s * 0.7 + s2 * 0.4) * calm; q.hd[0] += (s * 0.5 + s2 * 0.6) * calm; q.kF[0] += s * 0.6 * calm; q.kB[0] += s * 0.6 * calm; q.hF[0] += s * 0.5 * calm; q.hB[0] += s * 0.5 * calm;
+    let nr = null, nd = 1e9; for (const e of enemies) { if (e.dead) continue; const d = Math.abs(e.x - P.x); if (d < nd) { nd = d; nr = e; } }
+    const want = !nr || nd > VIEW * 1.2 ? 0 : (nr.x - P.x) * P.face >= 0 ? 1 : -1.7; P.look = (P.look || 0) + (want - (P.look || 0)) * 0.09;
+    q.hd[0] += P.look * 1.3; q.hd[1] -= Math.abs(P.look) * 0.3;
+    if (ch >= 0 && active && held[active]) {
+      const ms = now() - held[active].t, lo = TIER_MS[Math.min(ch, 3)], hi = ch >= 3 ? lo + 400 : TIER_MS[ch + 1], pr = clamp((ms - lo) / (hi - lo), 0, 1), sink = 1.6 * pr + 0.5 * ch, tr = ch >= 1 && !SET.reduce ? 0.22 * ch : 0;
+      q.hip[1] -= sink; q.ch[1] -= sink * 1.15; q.hd[1] -= sink * 1.25; q.eF[1] -= sink; q.eB[1] -= sink; q.hF[1] -= sink * 0.8; q.hB[1] -= sink * 0.8; q.ch[0] += pr * 0.8; q.hd[0] += pr * 1.2;
+      if (tr) { const j = Math.sin(t / 19) * tr, j2 = Math.sin(t / 27 + 2) * tr; q.hF[0] += j; q.hF[1] += j2; q.hB[0] += j2; q.eF[0] += j * 0.5; }
+    }
+  }
   if (P.poseT === 'smoke') q.hF[1] += b;   /* the pipe stays at his lips */
   return q;
 }
@@ -4341,7 +4354,7 @@ function drawPlayer(figC) {
     ctx.beginPath(); ctx.moveTo(s[i - 1].x, s[i - 1].y); ctx.lineTo(s[i].x, s[i].y); ctx.stroke();
   }
   const blink = P.inv > 0 && !P.act && Math.floor(T.real / 70) % 2 === 0;
-  const tk = P.turn && G.music && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < 50 ? 1 - 0.7 * tk / 50 : tk < 130 ? 0.3 + 0.7 * easeOut((tk - 50) / 80) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
+  const tk = P.turn && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < 50 ? 1 - 0.7 * tk / 50 : tk < 130 ? 0.3 + 0.7 * easeOut((tk - 50) / 80) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
   ctx.save(); ctx.translate(P.x, P.y); ctx.scale((1 + P.ss) * tw, 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
   const ol = playerMarkK();
   if (ol > 0.02 && !figC) {   // at battle scale he wears a pale ink outline, so among the ranks and his own afterimages (which have none) the eye finds him at once

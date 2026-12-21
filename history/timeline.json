@@ -1,5 +1,5 @@
 {
- "current_best": 255,
+ "current_best": 256,
  "versions": [
   {
    "version": 0,
@@ -3071,6 +3071,18 @@
    "featured": false,
    "note": "The kasa, the haori sleeves and the hakama were welded to the joints. Each now trails its anchor on a damped spring (the chest for the hat and the hakama hems, the underside of each forearm for the sleeves), stepped in game time so a held or slowed frame holds the cloth too, and limited to 9 or 10 units so a teleport cannot throw it across the field. During the dash the hat sits back with its front brim lifted and the hems stream behind; on arrival the sleeves and hems swing forward past the body and settle over about a quarter of a second. Afterimages take the cloth as it was when they were struck. Only the samurai has cloth, so only he changes. Checked in headless Chromium, stepped and seeded: a zoomed film strip of a Senko at 390x844 shows the tilted brim through the flight frames and the sleeves and hem swinging through and back over the eight frames after he stops; game state with the chance variations silenced matches v250 frame for frame for every move at 390x844 and 1280x800; no console errors.",
    "path": "versions/v255/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 256,
+   "cycle": 42,
+   "title": "Standing life: weight shifts, a head that follows, a hold that tightens, a turn that is seen",
+   "direction": "polish",
+   "hypothesis": "If the waiting figure shifts his weight, watches the nearest man, sinks and trembles as a button is held and comes round edge-on when he turns, the moments between cuts stop looking like a paused drawing.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Between moves he breathed by 0.8 of a unit and was otherwise still. Now, in battle: his weight goes slowly from foot to foot (two slow sines on hips, chest, head and hands); his head follows the nearest man, with a glance back over the shoulder for one behind him; while a button is held he sinks continuously through each tier instead of stepping between two poses, the hands tremble on the hilt from the second tier (not with Reduce motion) and the sleeves and hems flutter in the gathering wind; and a turn made by pressing the other side is seen edge-on for five frames, as Music Play's coil already showed it. Checked in headless Chromium: film strips at 390x844 of two seconds of standing, a hold through all three tiers and a turn; real-time input checks with the keyboard at 1280x800 and touch at 390x844 and 844x390 (begin, tap right, tap left, hold and release, Esc to pause) all take, with Uragiri and Setsuna turning up on their own; game state with the chance variations silenced matches v250 frame for frame for every move; no console errors.",
+   "path": "versions/v256/index.html",
    "date": "2026-12-21"
   }
  ]
