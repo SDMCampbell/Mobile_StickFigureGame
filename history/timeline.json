@@ -1,5 +1,5 @@
 {
- "current_best": 247,
+ "current_best": 248,
  "versions": [
   {
    "version": 0,
@@ -2975,6 +2975,18 @@
    "featured": false,
    "note": "Post-run addition (owner request). The owner's own song Country Yeet (2:49, credited as its file's tag has it: dooged) is the third row of the picker. It is an MP3 in public/music/ (re-encoded LAME VBR quality 5, about 118 kbps, 2.5 MB from 3.7 MB; cover art, lyrics and the generator's comment tag removed), fetched only when picked. No code changes beyond the entry in MUS_SONGS. The beat finder reads 135.98 BPM with full confidence, one grid, two drops (1:29 and 2:16); a few quiet windows read at two thirds of that and are counted as the same tempo. The owner gave no tempo for this song, so 136 is the game's reading alone. Played to the end in stepped time at 390x844 (129 draws) and 1280x800 (128): eight kinds, all within 50 ms of their beat, the results sheet shown, no console errors. The picker with three songs fits 390x844, 375x553, 844x390 and 1280x800 without scrolling. Not checked: the song or the cuts against it by ear, real devices. The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
    "path": "versions/v247/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 248,
+   "cycle": 41,
+   "title": "He cuts the falling pipe in two; Music Play keeps going without focus; Hear Our Prayer",
+   "direction": "feel",
+   "hypothesis": "If the first thing the samurai does on BEGIN is draw and halve the pipe he just let go of, the opening shot shows what the game is before the first man arrives.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition (owner request). Three asks. One: in the opening shot (title close-up to the field) the pipe no longer falls whole into the water. The samurai lets it go, sets his hand to the hilt, and 270 ms later draws upward through it (a pose of its own, pipeCut, upright so he stays inside the phone's close-up; a short rising crescent, embers and a ring of steel). The bowl end spins away ahead of him and the mouthpiece end drops by his feet; each makes its own ripple, the bowl end still hisses. The close-up now holds 400 ms (was 260) so the cut is seen before the camera draws back. A tap or key during the wind-up is taken after the cut (cancel at 340 ms). It plays the same from BEGIN and from a Music Play song, and with Reduce motion (the camera cuts instead of drawing back). Two: Music Play no longer pauses when the window loses focus (blur); the song and the fight carry on behind another window. A page that is hidden (tab switched, phone app sent to the background) still pauses in both modes, because a phone suspends a hidden page's audio and would leave a frozen fight with no pause screen. Three: the owner's own song Hear Our Prayer (4:03, credited as its tag has it: dooged) is the fourth example, an MP3 in public/music/ (re-encoded LAME VBR quality 5, about 126 kbps, 3.8 MB from 5.5 MB; cover art, lyrics and the generator's comment tag removed). The beat finder reads 126.02 BPM, one grid, drops at 1:35, 2:44, 3:10 and 3:39. With four songs the picker ran off a 375x553 phone, so the examples now sit two to a row under one caption (artist, tempo and length on each button's second line). Checked in headless Chromium with stepped time: film strips of the opening at 390x844 and 1280x800 and from a Music Play start; the cut lands on frame 16 with no page errors at 390x844, 375x553, 844x390, 768x1024, 1280x800, with Reduce motion, and with a tap before and just after the cut. Blur in the normal game still pauses; in Music Play play continues, and after a 20 s jump of the song clock the next nine draws were on the beat. Hear Our Prayer played to the end at 390x844 (164 draws) and 1280x800 (163), Doog Goes Round again at 390x844 (172): all on their beats, no console errors. The picker fits all four sizes without scrolling. Not checked: the song or the cut by ear, real devices, how each browser treats audio in an unfocused window. The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
+   "path": "versions/v248/index.html",
    "date": "2026-12-21"
   }
  ]

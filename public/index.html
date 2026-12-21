@@ -1085,7 +1085,7 @@ function ptrUp(e) {
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
 addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-addEventListener('blur', () => { for (const k in keySide) delete keySide[k]; for (const s of ['L', 'R']) if (held[s]) { held[s].dead = true; held[s] = null; } active = null; if (G.mode === 'play') G.mode = 'pause'; });
+addEventListener('blur', () => { for (const k in keySide) delete keySide[k]; for (const s of ['L', 'R']) if (held[s]) { held[s].dead = true; held[s] = null; } active = null; if (G.mode === 'play' && !G.music) G.mode = 'pause'; });   /* Music Play keeps going when the window loses focus: the song is playing and he fights on his own, so there is nothing to protect by stopping it; a hidden page still pauses */
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') G.mode = 'pause'; });
 
 /* =========================================================================
@@ -2828,7 +2828,7 @@ function startGame() {
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
   G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
-  if (op) { P.pose = op.pose; P.poseT = op.t; cam.x = op.x; cam.y = op.y; pipeDrop(); } else { PIPE.k = 0; PIPE.pc = null; }
+  if (op) { P.pose = op.pose; P.poseT = op.t; cam.x = op.x; cam.y = op.y; pipeDrop(); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
   startWave(1);
   setTimeout(() => showHint('start'), 900);
 }
@@ -3513,8 +3513,8 @@ function closeZ() {   // how close the title stands: his hat just under the name
 function openStep(rdt) {   // every frame, before the camera settles
   const was = PIPE.k;
   if (!PIPE.init) { PIPE.init = 1; cam.cutZ = 1; cam.y = -40; }
-  if (G.mode === 'title') { PIPE.k = SET.reduce ? 1 : Math.min(1, PIPE.k + rdt / 1000); PIPE.z = closeZ(); PIPE.pc = null; }   /* how close is settled on the title and kept while the shot opens */
-  else if (G.mode !== 'pause' && PIPE.k > 0) { if (SET.reduce) PIPE.k = 0; else if (PIPE.hold > 0) PIPE.hold -= rdt; else PIPE.k = Math.max(0, PIPE.k - rdt / (SHOT_MS - 260)); }
+  if (G.mode === 'title') { PIPE.k = SET.reduce ? 1 : Math.min(1, PIPE.k + rdt / 1000); PIPE.z = closeZ(); PIPE.pc = null; PIPE.pc2 = null; }   /* how close is settled on the title and kept while the shot opens */
+  else if (G.mode !== 'pause' && PIPE.k > 0) { if (SET.reduce) PIPE.k = 0; else if (PIPE.hold > 0) PIPE.hold -= rdt; else PIPE.k = Math.max(0, PIPE.k - rdt / (SHOT_MS - 260)); }   /* the hold before it (pipeDrop) is on top of SHOT_MS's draw back */
   if (SET.reduce && PIPE.k !== was) cam.cutZ = 1;
   const k = PIPE.k, e = PIPE.e = k * k * (3 - 2 * k), kz = S * Math.max(0.2, cam.z);
   cam.oz = Math.pow(PIPE.z, e); cam.oy = e > 0.001 ? -40 : 0;
@@ -3528,13 +3528,56 @@ function openStep(rdt) {   // every frame, before the camera settles
     at(pc.x); tone(640, 250, 0.09, 0.11, 'sine'); noise(0.05, 1800, 700, 0.1, 'bandpass', 1.2); noise(0.34, 7400, 4200, 0.03, 'highpass', 0.7, 0.03);
   }
   if (pc && pc.life <= 0) PIPE.pc = null;
+  const p2 = PIPE.pc2;   // the other half (the mouthpiece end, once he has cut the pipe in two): a smaller ring and a tick, no ember to put out
+  if (p2 && !p2.hit && p2.y <= p2.base + 0.01) {
+    p2.hit = 1; p2.vr *= 0.3; fx.push({ k: 'rip', x: p2.x, y: -2, r: 11, a: 0.6, life: 0.7, max: 0.7 });
+    for (let i = 0; i < 4; i++) parts.push({ x: p2.x + rnd(-2, 2), y: 2, vx: rnd(-28, 28), vy: rnd(36, 90), r: rnd(0.5, 1), life: rnd(0.22, 0.45), c: 'rgba(226,218,202,.8)' });
+    at(p2.x); tone(820, 340, 0.07, 0.08, 'sine'); noise(0.04, 2100, 800, 0.08, 'bandpass', 1.2);
+  }
+  if (p2 && p2.life <= 0) PIPE.pc2 = null;
 }
 function pipeDrop() {   // BEGIN: his fingers open
   const q = breathe(P.pose), g = pipeGeo(q), h = q.hF, o = [], w = toWorld(h[0], h[1], P.x, P.y, P.face, 1, 0);
   pipePrims(o, g); for (const l of o) { l.x1 -= h[0]; l.y1 -= h[1]; l.x2 -= h[0]; l.y2 -= h[1]; }
   PIPE.pc = { prims: o, x: w[0], y: w[1], face: P.face, sc: 1, rot: 0, vx: P.face * 13, vy: 30, vr: -4.6, gk: 0.2, life: 6, kind: 'weapon', rest: false, fountain: 0, base: 1.1 };
-  pieces.push(PIPE.pc); PIPE.hold = 260;
+  pieces.push(PIPE.pc); PIPE.pc2 = null; PIPE.hold = 400;   /* the close-up holds until he has cut the pipe (PIPE_CUT_MS), then the frame opens */
   const em = toWorld(g.em[0], g.em[1], P.x, P.y, P.face, 1, 0); for (let i = 0; i < 4; i++) PIPE.puffs.push({ x: em[0] + rnd(-1, 1), y: em[1] + rnd(-1, 1), vx: rnd(-2, 5), vy: rnd(3, 9), r: rnd(0.9, 1.6), age: 0, life: rnd(1, 1.7) });   /* the ash shaken loose */
+}
+/* THE FIRST CUT — the pipe never reaches the water whole. His fingers open, the hand goes to the hilt as he sinks, and at PIPE_CUT_MS the blade is out and back
+   in one rising draw: the kiseru parts at the middle of its stem, the bowl half kicked up and on with its ember scattering, the mouthpiece half dropping short.
+   The two halves meet the water one after the other as the frame opens. It is an action like any draw (it can be cancelled by the player's first tap once the
+   cut is made), and it is only shown: nothing in the fight depends on it. */
+const PIPE_CUT_MS = 270;
+POSES.pipeCut = { hip:[0,27], ch:[3,47], hd:[5,56], eF:[12,49], hF:[15,57], eB:[0,37], hB:[5,29], kF:[9,14], fF:[14,0], kB:[-8,13], fB:[-14,0], sw:1.42, dr:1 };   // the rising draw, finished upright: the title's close-up is only as wide as he is, so he does not lunge out of it
+function pipeCut(dir) {
+  const pc = PIPE.pc; if (!pc || pc.hit || pc.rest) return false;   /* already in the water (a stalled frame): nothing to cut */
+  const A = [], B = []; let ax = 0, ay = 0, bx = 0, by = 0;
+  { const st = pc.prims[0], mx = (st.x1 + st.x2) / 2, my = (st.y1 + st.y2) / 2;   /* prims: the stem, the mouthpiece, the brass neck, the bowl (pipePrims); the stem is cut at its middle */
+    A.push(Object.assign({}, pc.prims[1]), Object.assign({}, st, { x2: mx, y2: my })); B.push(Object.assign({}, st, { x1: mx, y1: my }), Object.assign({}, pc.prims[2]), Object.assign({}, pc.prims[3]));
+    ax = (pc.prims[1].x1 + mx) / 2; ay = (pc.prims[1].y1 + my) / 2; bx = (mx + pc.prims[2].x2) / 2; by = (my + pc.prims[2].y2) / 2; }
+  for (const l of A) { l.x1 -= ax; l.y1 -= ay; l.x2 -= ax; l.y2 -= ay; } for (const l of B) { l.x1 -= bx; l.y1 -= by; l.x2 -= bx; l.y2 -= by; }   /* each half turns about its own middle */
+  const wa = toWorld(ax, ay, pc.x, pc.y, pc.face, pc.sc, pc.rot), wb = toWorld(bx, by, pc.x, pc.y, pc.face, pc.sc, pc.rot), cx = (wa[0] + wb[0]) / 2, cy = (wa[1] + wb[1]) / 2;
+  const half = (prims, w, vx, vy, vr) => ({ prims, x: w[0], y: w[1], face: pc.face, sc: pc.sc, rot: pc.rot, vx, vy, vr, gk: 0.45, life: 6, kind: 'weapon', rest: false, fountain: 0, base: 1.1 });
+  const i = pieces.indexOf(pc); if (i >= 0) pieces.splice(i, 1);
+  PIPE.pc = half(B, wb, dir * 62, 58, -13); PIPE.pc2 = half(A, wa, -dir * 16, 18, 10); pieces.push(PIPE.pc, PIPE.pc2);
+  slashArc(cx - dir * 3, cy, dir, 18, 0.15, 4.5);   /* a rising crescent in front of him, through the pipe */
+  for (let k = 0; k < 7; k++) parts.push({ x: wb[0], y: wb[1], vx: dir * rnd(20, 150), vy: rnd(20, 170), r: rnd(0.6, 1.2), life: rnd(0.25, 0.55), c: k % 2 ? '#e8813a' : '#f2c46a', spark: 1 });   /* the ember knocked out of the bowl */
+  for (let k = 0; k < 3; k++) PIPE.puffs.push({ x: wb[0] + rnd(-1, 1), y: wb[1] + rnd(-1, 1), vx: dir * rnd(2, 9), vy: rnd(4, 10), r: rnd(0.9, 1.5), age: 0, life: rnd(0.8, 1.3) });
+  at(cx); crack(0.5); tone(2300, 1250, 0.05, 0.09, 'triangle'); noise(0.04, 5200, 2600, 0.14, 'highpass', 0.8);   /* a dry tick: bamboo, not a body */
+  return true;
+}
+function mvPipeCut() {
+  const dir = P.face;
+  return {
+    id: 'pipecut', name: '', sub: '', t: 0, dur: 840, cancelAt: PIPE_CUT_MS + 70, inv: false, dir, stage: 0,
+    upd(m) {
+      if (m.stage === 0) {
+        setPose('stance', 15);   /* the hand comes down from his lips to the hilt as he sinks */
+        if (m.t >= PIPE_CUT_MS) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); if (!G.music) hitstop(36); } else m.dur = m.t; }
+      } else if (m.t > PIPE_CUT_MS + 210) setPose('sheathe', 9);
+      if (m.stage === 1 && m.t > 740 && !m.clk) { m.clk = 1; SFX.click(P.x); }
+    }
+  };
 }
 function smokeStep(dt) {
   const W0 = PIPE.wisp, F = PIPE.puffs, wind = SET.reduce ? 0 : -2.2;
@@ -6082,7 +6125,7 @@ function musLiveHUD(t) {
   const st = document.createElement('style');
   st.textContent = `html #mu .card,html #st .card{position:relative;box-shadow:inset 0 0 0 5px #1a1614,inset 0 0 0 6px rgba(217,180,92,.4)}
 html #mu button{border-radius:5px;background:rgba(16,13,12,.84);border:1.5px solid rgba(239,230,210,.8);color:#efe6d2}
-html #mu button small{color:rgba(239,230,210,.75)}
+html #mu button small,html #mu .eg{color:rgba(239,230,210,.75)}
 html #mu .go,html #mu .foot .go{background:#efe6d2;color:#0b0909;border:1.5px solid rgba(11,9,9,.8);box-shadow:inset 0 0 0 3px #efe6d2,inset 0 0 0 4px rgba(158,15,24,.6);font-weight:800}
 html #mu .go small{color:rgba(11,9,9,.72);font-weight:600}
 html #mu .demo,html #mu button[data-a=another]{border:2px solid #c8302a;background:linear-gradient(rgba(200,48,42,.9),rgba(200,48,42,.9)) 7px 8px/3px calc(100% - 16px) no-repeat,rgba(16,13,12,.84);padding-left:18px}
@@ -6104,6 +6147,7 @@ function musUI() {
 #mu h2{margin:0 0 6px;font-size:22px}#mu p{margin:0 0 10px;color:#a89c88;font-size:13px}
 #mu button{width:100%;min-height:52px;text-align:left;background:#2a2522;color:#efe6d2;border:1px solid #4a423c;border-radius:4px;margin:6px 0;padding:6px 12px;font:inherit;cursor:pointer}
 #mu button small{display:block;color:#a89c88;font-size:12px}#mu button:focus-visible{outline:2px solid #d9b45c;outline-offset:2px}
+#mu .eg{margin:8px 0 0;font-size:12px;color:#a89c88}#mu .songs{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
 #mu .go{background:#9e0f18;border-color:#c8171f}#mu .go small{color:#f0dcc0}#mu .demo{border-color:#d9b45c;background:#2e2618}#mu .drop{border:1px dashed #5a514a;border-radius:4px;padding:12px;text-align:center;color:#a89c88;font-size:13px;margin:6px 0}
 #mu.over .drop{border-color:#d9b45c;color:#efe6d2;background:#2a2522}#mu .bar{height:6px;background:#2e2825;border-radius:3px;overflow:hidden;margin:12px 0 6px}#mu .bar i{display:block;height:100%;width:0;background:#d9b45c;transition:width .15s}
 #mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}
@@ -6112,7 +6156,7 @@ function musUI() {
 #mu .pk{position:relative;width:fit-content;max-width:calc(100% - 14px);margin:2px auto 10px;padding:9px 0 11px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}#mu .pk::before,#mu .pk::after{content:'';position:absolute;left:-7px;right:-7px;height:9px;border-radius:4px;background:linear-gradient(90deg,#b08a3e 0 9px,transparent 9px calc(100% - 9px),#b08a3e calc(100% - 9px)),linear-gradient(#4a3424,#2a1d14 55%,#140d08)}#mu .pk::before{top:0}#mu .pk::after{bottom:0;height:11px}#mu .pk canvas.poster{max-width:calc(100% - 16px);border:solid #6a1f1a;border-width:10px 7px 12px;box-sizing:content-box;border-radius:0;padding:1px;background:#c9a456;box-shadow:none}
 @media (min-width:700px) and (min-height:960px),(min-width:700px) and (min-height:700px) and (pointer:coarse){#mu .card{zoom:1.22;max-height:calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / 1.22)}}
 @media (max-height:520px) and (min-width:560px){#mu .card{width:min(760px,100%)}#mu .card:has(canvas.poster){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}#mu .card:has(canvas.poster) .pk{grid-row:1/span 3;margin:0 7px}#mu .card:has(canvas.poster) canvas.poster{height:calc(100dvh - 82px - max(16px,var(--sat)) - max(16px,var(--sab)));max-height:none;width:auto;margin:0}#mu .card:has(canvas.poster) .foot{position:static;margin:0;padding:0;background:none}
-#mu .card:has(.drop){display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}#mu .card:has(.drop)>h2,#mu .card:has(.drop)>p{grid-column:1/-1}#mu .card:has(.drop) .drop{align-self:stretch;display:flex;align-items:center;justify-content:center}#mu button{min-height:46px;margin:4px 0}}`;
+#mu .card:has(.drop){display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}#mu .card:has(.drop)>h2,#mu .card:has(.drop)>p{grid-column:1/-1}#mu .card:has(.drop) .songs{display:contents}#mu .card:has(.drop)>.eg{display:none}#mu .card:has(.drop) .drop{align-self:stretch;display:flex;align-items:center;justify-content:center}#mu button{min-height:46px;margin:4px 0}}`;
   document.head.appendChild(st);
   const el = MUS.el = document.createElement('div'); el.id = 'mu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Music Play');
   document.body.appendChild(el);
@@ -6128,7 +6172,7 @@ function musHide() { if (MUS.el) MUS.el.style.display = 'none'; MUS.open = false
 function musEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function musPick(err) {
   musShow(`<h2>音 — Music Play</h2><p>Bring a song. It plays, and the samurai fights to it on his own — every cut on the beat. The file never leaves this device.</p>
-<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${'Example song' + (f.artist ? ' — ' + musEsc(f.artist) : '')}${musDemoMeta(i).bpm ? ' · ' + musDemoMeta(i).bpm + ' BPM' : ''} · ${musDemoMeta(i).len}</small></button>`).join('')}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
+<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().length ? `<p class="eg">Or fight to an example song</p><div class="songs">${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${(f.artist ? musEsc(f.artist) + ' · ' : '')}${musDemoMeta(i).bpm ? musDemoMeta(i).bpm + ' BPM · ' : ''}${musDemoMeta(i).len}</small></button>`).join('')}</div>` : ''}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
 }
 function musProg(k, msg) {
   if (!MUS.el || !MUS.open) return; const b = MUS.el.querySelector('.bar i'), m = MUS.el.querySelector('.msg');
@@ -6234,7 +6278,8 @@ async function musLoad(ab, name) {
 const MUS_SONGS = [
   { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 174, len: '4:41' },
   { file: 'music/look-it-up.mp3', title: 'Look It Up', artist: 'dooged', bpm: 128, len: '1:30' },
-  { file: 'music/country-yeet.mp3', title: 'Country Yeet', artist: 'dooged', bpm: 136, len: '2:49' }
+  { file: 'music/country-yeet.mp3', title: 'Country Yeet', artist: 'dooged', bpm: 136, len: '2:49' },
+  { file: 'music/hear-our-prayer.mp3', title: 'Hear Our Prayer', artist: 'dooged', bpm: 126, len: '4:03' }
 ];
 async function musSong(d) {   /* fetch the file, then it goes the way of any song the player brings */
   audioOn(); if (!AC) { musPick('This browser cannot play audio here.'); return; }
