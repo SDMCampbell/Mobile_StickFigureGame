@@ -1207,18 +1207,21 @@ function enemyPose(e) {
     p.ch[0] = 3; p.hd[0] = 4;
   } else if (st === 'windup' || (st === 'riposte' && e.t < RIPOSTE_AT)) {
     const k = clamp(e.t / e.wind, 0, 1), q = easeOut(k);
-    if (d.wpn === 'spear') { set('hF', 10 - 16 * q, 38); set('hB', -2 - 16 * q, 36); set('eF', 2 - 10 * q, 40); set('ch', 1 - 6 * q, 49); set('hd', 2 - 7 * q, 58); p.sw = 0.12; }
+    const an = st === 'windup' ? easeOut(clamp((e.t - (e.wind - 150)) / 150, 0, 1)) : 0;   /* ANTICIPATION: in the last sixth of a second the wind-up coils a little further - back and down - before it lets go (the tell's timing is untouched) */
+    if (d.wpn === 'spear') { set('hF', 10 - 16 * q - 5 * an, 38 - an); set('hB', -2 - 16 * q - 5 * an, 36 - an); set('eF', 2 - 10 * q - 3 * an, 40); set('ch', 1 - 6 * q - 2 * an, 49 - 2 * an); set('hd', 2 - 7 * q - 3 * an, 58 - 2.5 * an); set('hip', -2 * an, 30 - 2.5 * an); set('kF', 8 + an, 14); set('fF', 12 + 2 * an, 0); p.sw = 0.12 + 0.05 * an; }
     else if (d.wpn === 'bow') { set('hF', 18, 48); set('eF', 10, 49); set('hB', 10 - 12 * q, 52 + 2 * q); set('eB', 2 - 10 * q, 54 + 3 * q); set('ch', 0, 50); set('hd', 0, 59); set('kF', 8, 15); set('fF', 13, 0); set('kB', -6, 15); set('fB', -11, 0); p.sw = 0.05; }
     else if (d.wpn === 'dagger') { set('hip', -4, 24 - 6 * q); set('ch', 6, 40 - 6 * q); set('hd', 10, 48 - 6 * q); set('kF', 10, 12); set('fF', 16, 0); set('kB', -12, 9); set('fB', -20, 0); set('hF', -6, 34); set('eF', 2, 36); p.sw = 2.6; }
     else if (d.wpn === 'katana') { const s = POSES.stance; for (const k of J) set(k, s[k][0], s[k][1] - 3 * q); p.dr = 0; }
-    else { set('ch', -2 * q, 50); set('hd', -3 * q, 59); set('eF', 0, 52 + 6 * q); set('hF', -6, 62 + 6 * q); p.sw = 2.2 + 0.4 * q; set('kF', 8, 15); set('fF', 13, 0); }
+    else { set('ch', -2 * q - 3 * an, 50 - 1.5 * an); set('hd', -3 * q - 4.5 * an, 59 - 2 * an); set('eF', -2 * an, 52 + 6 * q + an); set('hF', -6 - 4 * an, 62 + 6 * q + 2 * an); p.sw = 2.2 + 0.4 * q + 0.4 * an; set('hip', -1.5 * an, 30 - 2.5 * an); set('kF', 8, 15 - an); set('fF', 13, 0); set('kB', -6 - an, 14); set('fB', -9 - 3 * an, 0); }
   } else if (st === 'strike' || st === 'dash' || st === 'riposte') {
-    if (d.wpn === 'spear') { set('hF', 28, 40); set('hB', 14, 38); set('eF', 20, 42); set('ch', 8, 48); set('hd', 12, 56); set('kF', 12, 14); set('fF', 20, 0); p.sw = 0.04; }
+    const ov = st === 'strike' ? 1 - clamp((e.t - 50) / 70, 0, 1) : 0;   /* the blow goes through and past its pose for three frames, then comes back to it */
+    if (d.wpn === 'spear') { set('hF', 28 + 5 * ov, 40 - ov); set('hB', 14 + 5 * ov, 38 - ov); set('eF', 20 + 3 * ov, 42); set('ch', 8 + 3 * ov, 48 - 2 * ov); set('hd', 12 + 4 * ov, 56 - 2.5 * ov); set('hip', 2 * ov, 30 - 3 * ov); set('kF', 12 + 2 * ov, 14 - ov); set('fF', 20 + 4 * ov, 0); set('fB', -9 - 3 * ov, 0); p.sw = 0.04 - 0.03 * ov; }
     else if (d.wpn === 'bow') { set('hF', 17, 52); set('eF', 9, 51); set('hB', -12, 50); set('eB', -6, 56); set('ch', -2, 50); set('hd', -3, 59); p.sw = 0.25; }
     else if (d.wpn === 'katana') { const s = POSES.follow; for (const k of J) set(k, s[k][0], s[k][1]); p.sw = s.sw; p.dr = 1; }
-    else { set('ch', 9, 45); set('hd', 13, 53); set('eF', 18, 40); set('hF', 26, 28); p.sw = -0.6; set('kF', 13, 13); set('fF', 20, 0); set('kB', -8, 12); set('fB', -15, 0); }
+    else { set('ch', 9 + 3 * ov, 45 - 3 * ov); set('hd', 13 + 4.5 * ov, 53 - 4 * ov); set('eF', 18 + 2 * ov, 40 - 5 * ov); set('hF', 26 + 2 * ov, 28 - (d.wpn === 'club' ? 2 : 5) * ov); p.sw = -0.6 - (d.wpn === 'club' ? 0.1 : 0.3) * ov; set('hip', 2 * ov, 30 - 3 * ov); set('kF', 13 + 2 * ov, 13 - ov); set('fF', 20 + 3 * ov, 0); set('kB', -8, 12 - 2 * ov); set('fB', -15 - 2 * ov, 0); }
   } else if (st === 'recover') {
-    set('ch', 5, 47); set('hd', 8, 55); set('hF', 18, 26); p.sw = -0.9;
+    const hv = Math.sin(clamp(e.t / 520, 0, 1) * Math.PI), br = Math.sin(e.t / 95) * 0.9 * hv;   /* spent: he hangs over the weapon for a moment, heaving, before the guard comes back up */
+    set('ch', 5 + 2 * hv, 47 - 2 * hv + br); set('hd', 8 + 3 * hv, 55 - 3 * hv + br); set('hF', 18, 26 - 3 * hv); set('eF', 11, 37 - 2 * hv + br); set('hip', 0, 30 - 1.5 * hv); p.sw = -0.9 - 0.2 * hv;
     if (d.wpn === 'katana') { const s = POSES.sheathe; for (const k of J) set(k, s[k][0], s[k][1]); p.dr = 0; }
   } else if (st === 'hit' || st === 'stagger') {
     const k = 1 - clamp(e.t / Math.max(1, e.hitDur), 0, 1);
@@ -3516,8 +3519,19 @@ function simWorld(dt, gms, rdt) {
     const tgt = enemyPose(e);
     if (!e.cur) e.cur = clonePose(tgt);
     const rate = e.mwK > 0 ? (e.mwK > 0.72 ? 40 : 26) : e.mw && e.mw.k === 'flee' ? 30 : e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;
-    if (!e.frozen) lerpPoseInto(e.cur, tgt, 1 - Math.exp(-rate * dt));
+    if (!e.frozen) {
+      const sw0 = e.cur.sw, lk = 1 - Math.exp(-rate * dt); lerpPoseInto(e.cur, tgt, lk);
+      if (e.st === 'strike' && (e.d.wpn === 'sword' || e.d.wpn === 'club')) { let d = tgt.sw - sw0; while (d > 0.3) d -= TAU; while (d < -TAU) d += TAU; e.cur.sw = sw0 + d * lk; }   // a chop comes down over the top and through the front, never round behind him
+    }
     e.pose = e.cur;
+    if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && !e.frozen && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false) {   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
+      const p = e.pose, L2 = e.d.wpn === 'spear' ? 64 : e.d.wpn === 'club' ? 42 : 30, L1 = e.d.wpn === 'spear' ? 40 : 6, q = e.trP && e.tr ? e.trP : { x: p.hF[0], y: p.hF[1], sw: p.sw };
+      const n = Math.min(8, Math.max(1, Math.ceil(Math.abs(p.sw - q.sw) / 0.28))); e.tr = e.tr || [];
+      for (let j = 1; j <= n; j++) { const f = j / n, hx = lerp(q.x, p.hF[0], f), hy = lerp(q.y, p.hF[1], f), a = lerp(q.sw, p.sw, f), ca = Math.cos(a), sa = Math.sin(a);   // a wide swing in one frame is still an arc: the frames between are filled in
+        e.tr.push({ a: toWorld(hx + ca * L1, hy + sa * L1, e.x, e.y, e.face, e.d.sc, 0), b: toWorld(hx + ca * L2, hy + sa * L2, e.x, e.y, e.face, e.d.sc, 0), age: 0 }); }
+      e.trP = { x: p.hF[0], y: p.hF[1], sw: p.sw };
+    }
+    if (e.tr) { for (const s of e.tr) s.age += gms; while (e.tr.length && (e.tr[0].age > 130 || e.tr.length > 22)) e.tr.shift(); if (!e.tr.length) { e.tr = null; e.trP = null; } }
   }
   enemies = enemies.filter(e => !e.dead);
   // separation
@@ -4254,6 +4268,15 @@ function drawEnemy(e, figC) {
     }
     // weapon edge goes red
     drawPrims(prims.filter(p => p.g === 'weapon'), e.x, e.y + yOff, e.face, sc, rot, `rgba(200,23,31,${0.4 + 0.5 * q})`, 1, 2.5);
+  }
+  if (e.tr && e.tr.length > 1 && !LOD) {   // the weapon's smear: a fan from where it was to where it is, fading from its old edge
+    const tr = e.tr, n = tr.length;
+    for (let i = 1; i < n; i++) {
+      const p0 = tr[i - 1], p1 = tr[i], al = 0.42 * (i / (n - 1)) * (1 - p1.age / 130);
+      if (al <= 0.01) continue;
+      ctx.fillStyle = figC ? `rgba(239,230,210,${al})` : `rgba(24,20,19,${al})`; ctx.beginPath(); ctx.moveTo(p0.a[0], p0.a[1]); ctx.lineTo(p0.b[0], p0.b[1]); ctx.lineTo(p1.b[0], p1.b[1]); ctx.lineTo(p1.a[0], p1.a[1]); ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = figC ? 'rgba(239,230,210,.6)' : 'rgba(244,236,220,.55)'; ctx.lineWidth = 0.9 * e.d.sc; ctx.globalAlpha = Math.max(0, 1 - tr[n - 1].age / 90); ctx.beginPath(); for (let i = Math.max(0, n - 12); i < n; i++) ctx.lineTo(tr[i].b[0], tr[i].b[1]); ctx.stroke(); ctx.globalAlpha = 1;
   }
   if (e.frozen && e.cutMark === undefined && !figC) drawPrims(prims, e.x, e.y + yOff, e.face, e.d.sc, rot, 'rgba(239,230,210,.7)', 1, 3);
   let col = figC;

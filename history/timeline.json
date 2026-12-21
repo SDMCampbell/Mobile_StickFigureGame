@@ -1,5 +1,5 @@
 {
- "current_best": 256,
+ "current_best": 257,
  "versions": [
   {
    "version": 0,
@@ -3083,6 +3083,18 @@
    "featured": false,
    "note": "Between moves he breathed by 0.8 of a unit and was otherwise still. Now, in battle: his weight goes slowly from foot to foot (two slow sines on hips, chest, head and hands); his head follows the nearest man, with a glance back over the shoulder for one behind him; while a button is held he sinks continuously through each tier instead of stepping between two poses, the hands tremble on the hilt from the second tier (not with Reduce motion) and the sleeves and hems flutter in the gathering wind; and a turn made by pressing the other side is seen edge-on for five frames, as Music Play's coil already showed it. Checked in headless Chromium: film strips at 390x844 of two seconds of standing, a hold through all three tiers and a turn; real-time input checks with the keyboard at 1280x800 and touch at 390x844 and 844x390 (begin, tap right, tap left, hold and release, Esc to pause) all take, with Uragiri and Setsuna turning up on their own; game state with the chance variations silenced matches v250 frame for frame for every move; no console errors.",
    "path": "versions/v256/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 257,
+   "cycle": 43,
+   "title": "Enemy blows: a coil, a chop over the top with its smear, and a spent recovery",
+   "direction": "visual-style",
+   "hypothesis": "If an enemy's attack coils back in its last instant, comes down over the top with a fan of ink where the weapon has just been, goes past its pose and leaves him hanging over the weapon, a player reads a swing with weight where before a sword was simply up and then down.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Enemy attacks were one eased pose per state. Four changes, drawing only (when a blow lands and the counter's ring are untouched). One: in the last 150 ms of a wind-up the body coils a little further back and down (sword, club and spear). Two: the strike overshoots its pose for about three frames (a deeper lunge, the spear driven further) and comes back. Three: a chop now comes down over the top and through the front. Filming the smear showed that the eased sword angle had always taken the short way round, behind his back and under, which nobody could see because nothing marked its path. Four: a smear, a fan of ink from where the weapon was to where it is with a pale line at the tip, filled in as an arc even when most of the swing happens in one frame, fading in 130 ms; then in recovery he hangs over the weapon, heaving, before the guard comes back up. Also found while testing: my film strips had been rendered in the game's far-away plain-stroke mode (it switches on below 1.5 screen pixels per unit, which a 390-wide test page at 1x is); strips are now filmed at 2x like a real phone, so they show the brush and wash a player sees. Checked in headless Chromium, stepped: zoomed strips at 390x844 @2x of a grunt's chop and an Oni's club (coil, arc with fan over the head, overshoot, hang); game state with variations silenced matches v250 frame for frame for the moves and for an enemy attack that lands, one that is dodged and a walking group, at 390x844 and 1280x800; no console errors. The fan is skipped in the far-away mode, so big battles pay nothing for it.",
+   "path": "versions/v257/index.html",
    "date": "2026-12-21"
   }
  ]
