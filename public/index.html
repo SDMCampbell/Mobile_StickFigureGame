@@ -753,6 +753,7 @@ const POSES = {
   rise:   { hip:[0,34], ch:[2,53], hd:[3,62], eF:[8,63], hF:[10,73], eB:[-4,46], hB:[-8,40], kF:[6,20], fF:[8,6], kB:[-6,24], fB:[-4,12], sw:1.45, dr:1 },
   air:    { hip:[0,32], ch:[2,49], hd:[4,58], eF:[12,44], hF:[18,46], eB:[-6,42], hB:[-10,36], kF:[10,26], fF:[4,16], kB:[-4,22], fB:[-12,14], sw:0.5, dr:1 },
   airCut: { hip:[0,32], ch:[5,49], hd:[8,57], eF:[16,42], hF:[27,38], eB:[-4,42], hB:[-9,38], kF:[10,24], fF:[4,14], kB:[-5,22], fB:[-14,16], sw:-0.35, dr:1 },
+  wheel:  { hip:[0,30], ch:[5,42], hd:[9,50], eF:[12,47], hF:[16,54], eB:[9,49], hB:[14,52], kF:[13,31], fF:[9,20], kB:[7,26], fB:[-2,19], sw:0.9, dr:1 },
   plunge: { hip:[0,36], ch:[3,52], hd:[6,60], eF:[10,42], hF:[12,27], eB:[4,40], hB:[10,29], kF:[8,28], fF:[2,18], kB:[-6,26], fB:[-10,16], sw:-1.52, dr:1 },
   land:   { hip:[0,16], ch:[8,33], hd:[13,41], eF:[18,24], hF:[26,12], eB:[4,26], hB:[16,14], kF:[16,12], fF:[22,0], kB:[-14,6], fB:[-22,0], sw:-1.3, dr:1 },
   sheathe:{ hip:[0,30], ch:[0,51], hd:[1,60], eF:[8,40], hF:[10,32], eB:[-3,40], hB:[2,31], kF:[5,15], fF:[8,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },
@@ -962,6 +963,10 @@ function brush(x1, y1, x2, y2, w, c) {
   ctx.beginPath(); ctx.arc(x1, y1, w1, 0, TAU); ctx.fill();
   ctx.beginPath(); ctx.arc(x2, y2, w2, 0, TAU); ctx.fill();
 }
+function figOrg(x, y, r) {   /* where the samurai's figure is drawn from when a move turns him over (m.rot): he turns about his middle, not his feet */
+  if (x === undefined) { x = P.x; y = P.y; r = P.act && P.act.rot || 0; }
+  return r ? [x + P.face * 34 * Math.sin(r), y + 34 * (1 - Math.cos(r)), r] : [x, y, 0];
+}
 function toWorld(lx, ly, x, y, face, sc, rot) {
   const c = Math.cos(rot || 0), s = Math.sin(rot || 0);
   return [x + face * sc * (lx * c - ly * s), y + sc * (lx * s + ly * c)];
@@ -1004,7 +1009,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -2276,8 +2281,11 @@ function thickest(dir, range, rad) {   // the middle of the densest knot of enem
 function mvMeteor(dir) {
   const rad = 115 * R, ct = counterFor(dir, 300 * R), x0 = P.x, H0 = 112 + 26 * R;
   const tx = ct ? ct.x : thickest(dir, VIEW * 0.92, rad * 0.8), cx = tx === null ? P.x + dir * 150 * R : tx, gy = fmHillY(cx);   // gy: he falls onto a rise if there is one
+  /* KURUMA - by chance he does not drop straight: he comes down turning over, twice, the blade out like the rim of a wheel.
+     He appears, falls and lands exactly when and where Tsuiraku does; only the drawing differs. */
+  const kuru = !G.music && G.mode === 'play' && !SET.reduce && !G.kuruLast && vrnd() < VAR.kuru; G.kuruLast = kuru;
   return {
-    id: 'meteor', name: ct ? 'COUNTER · TSUIRAKU' : 'TSUIRAKU', sub: 'Falling Star', t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
+    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : ct ? 'COUNTER · TSUIRAKU' : 'TSUIRAKU', sub: kuru ? 'Falling Wheel' : 'Falling Star', t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
     dir, x0, cx, counter: !!ct, stage: 0, camX: x0, hit: new Set(),
     upd(m) {
       if (m.stage === 0) {   // a breath, low
@@ -2289,13 +2297,18 @@ function mvMeteor(dir) {
       } else if (m.stage === 1) {   // the camera goes ahead of him to where he will be
         m.camX = lerp(x0, cx, easeOut(clamp((m.t - 45) / 110, 0, 1)));
         if (m.t >= 155) {
-          m.stage = 2; P.hide = false; P.x = cx; P.y = H0 + gy; P.air = true; P.vy = 0; P.face = dir; setPose('plunge', Infinity); P.ss = 0.2; P.ssV = 0; m.camX = cx;
+          m.stage = 2; P.hide = false; P.x = cx; P.y = H0 + gy; P.air = true; P.vy = 0; P.face = dir; if (kuru) snapPose('wheel'); else setPose('plunge', Infinity); P.ss = 0.2; P.ssV = 0; m.camX = cx;
           fx.push({ k: 'star', x: cx, y: H0 + gy + 34, r: 9 * Math.sqrt(R), life: 0.16, max: 0.16 }); SFX.fall(cx);
         }
       } else if (m.stage === 2) {   // seen for an instant against the sky, then the fall
         const k = clamp((m.t - 215) / 95, 0, 1); P.x = cx; P.y = gy + H0 * (1 - k * k); P.vy = 0;
+        if (kuru) {   /* a quarter turn while he hangs, the rest on the way down */
+          m.rot = -TAU * 2 * (k > 0 ? 0.125 + 0.875 * k : 0.125 * Math.pow(clamp((m.t - 155) / 60, 0, 1), 2)); P.ss = 0; P.ssV = 0;
+          if (k > 0 && k < 1) { const o = figOrg(); afters.push({ prims: buildFigure(P.pose, PSTYLE), x: o[0], y: o[1], face: dir, sc: 1, rot: o[2], life: 240, max: 240, c: '#efe6d2' }); }
+        } else
         if (k > 0) { afterimage(true); P.afterT = 12; }
         if (k >= 1) {
+          if (kuru) { m.rot = 0; P.trail.length = 0; fx.push({ k: 'vline', x: cx + dir * 14, y: gy + H0 * 0.5, h: H0 + 30, born: T.real, life: 1, max: 1 }); }
           m.stage = 3; m.hang = false; P.y = gy; P.air = gy > 0; P.vy = gy > 0 ? 240 : 0; setPose('land', Infinity); stretch(-0.3);
           ring(cx, 4, rad * 1.05); dust(cx, 18); shake(0.6, 0, -1); hitstop(70); SFX.boom(cx); if (KMAX() && (!G.music || musCine('imp'))) impact(cx, gy + 30, 95, 'ink');   // MAX: he lands like ink thrown on the page
           const vict = []; region(cx - rad, cx + rad, -10, 170, e => vict.push(e));
@@ -3469,13 +3482,19 @@ function updatePlayer(dt, gms) {
   // sword trail
   if (P.pose.dr) {
     const ca = Math.cos(P.pose.sw), sa = Math.sin(P.pose.sw), h = P.pose.hF;
-    const a = toWorld(h[0] + ca * 6, h[1] + sa * 6, P.x, P.y, P.face, 1, 0), b = toWorld(h[0] + ca * 46, h[1] + sa * 46, P.x, P.y, P.face, 1, 0);
+    const o = figOrg(), tp = (q, l) => toWorld(h[0] + ca * l, h[1] + sa * l, q[0], q[1], P.face, 1, q[2]);
+    const a = tp(o, 6), b = tp(o, 46);
     const swing = P.lastSw === undefined ? 0 : Math.abs(Math.atan2(Math.sin(P.pose.sw - P.lastSw), Math.cos(P.pose.sw - P.lastSw)));
-    if (swing > 0.04 || (P.act && /senko|kaze|rise|sky/.test(P.act.id) && Math.abs(P.x - (P.lastX || P.x)) > 6)) P.trail.push({ a, b, age: 0 });
-    P.lastSw = P.pose.sw; P.lastX = P.x;
+    if (o[2] && P.lastO && P.lastO[2]) {   /* turning over: the tip's path between two frames is an arc, so it is filled in, not drawn as a chord */
+      const L = P.lastO, n = Math.min(9, Math.floor(Math.abs(o[2] - L[2]) / 0.3));
+      for (let j = 1; j <= n; j++) { const q = j / (n + 1), oo = figOrg(lerp(L[0], P.x, q), lerp(L[1], P.y, q), lerp(L[2], o[2], q)); P.trail.push({ a: tp(oo, 6), b: tp(oo, 46), age: 0 }); }
+    }
+    if (swing > 0.04 || o[2] || (P.act && /senko|kaze|rise|sky/.test(P.act.id) && Math.abs(P.x - (P.lastX || P.x)) > 6)) P.trail.push({ a, b, age: 0 });
+    P.lastSw = P.pose.sw; P.lastX = P.x; P.lastO = [P.x, P.y, o[2]];
   }
   for (const s of P.trail) s.age += gms;
-  while (P.trail.length && (P.trail[0].age > 120 || P.trail.length > 10)) P.trail.shift();
+  const tmax = P.act && P.act.rot ? 26 : 10;
+  while (P.trail.length && (P.trail[0].age > 120 || P.trail.length > tmax)) P.trail.shift();
   if (!P.pose.dr) P.trail.length = 0;
   updateScarf(dt);
 }
@@ -3517,7 +3536,7 @@ function breathe(p) {
 }
 function updateScarf(dt) {
   const s = P.scarf; if (!s.length) return;
-  const nk = toWorld(P.pose.ch[0] - 1, P.pose.ch[1] + 4, P.x, P.y, P.face, 1, 0);
+  const so = figOrg(), nk = toWorld(P.pose.ch[0] - 1, P.pose.ch[1] + 4, so[0], so[1], P.face, 1, so[2]);
   const dx = nk[0] - s[0].x;
   if (Math.abs(dx) > 50) for (const p of s) { p.x += dx * 0.75; p.px += dx * 0.75; }
   s[0].x = nk[0]; s[0].y = nk[1]; s[0].px = nk[0]; s[0].py = nk[1];
@@ -4109,7 +4128,7 @@ function draw() {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(r.x + d * 5 * hk, r.y); ctx.lineTo(r.x - d * 1 * hk, r.y + 2.2 * hk); ctx.lineTo(r.x - d * 1 * hk, r.y - 2.2 * hk); ctx.fill();
     ctx.fillStyle = '#8e1a1f'; for (const sy2 of [1, -1]) { ctx.beginPath(); ctx.moveTo(tail + d * 6 * hk, r.y); ctx.lineTo(tail - d * 1 * hk, r.y + sy2 * 3.4 * hk); ctx.lineTo(tail + d * 1 * hk, r.y); ctx.fill(); }
   }
-  for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, (a.life / a.max) * 0.55);
+  for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, a.rot || 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, (a.life / a.max) * 0.55);
   if (G.ts && G.mode !== 'title') drawTS();
   // player
   if (!P.dead && G.mode !== 'over' && !P.hide) drawPlayer(figC);
@@ -4411,11 +4430,11 @@ function drawPlayer(figC) {
   const blink = P.inv > 0 && !P.act && Math.floor(T.real / 70) % 2 === 0;
   const tk = P.turn && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < 50 ? 1 - 0.7 * tk / 50 : tk < 130 ? 0.3 + 0.7 * easeOut((tk - 50) / 80) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
   ctx.save(); ctx.translate(P.x, P.y); ctx.scale((1 + P.ss) * tw * (P.act && P.act.wh || 1), 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
-  const ol = playerMarkK();
+  const ol = playerMarkK(), fo = figOrg();
   if (ol > 0.02 && !figC) {   // at battle scale he wears a pale ink outline, so among the ranks and his own afterimages (which have none) the eye finds him at once
-    drawPrims(P.prims, P.x, P.y, P.face, 1, 0, '#f6eede', 0.85 * ol * (blink ? 0.35 : 1), 3.4 * DPR / (S * cam.z));
+    drawPrims(P.prims, fo[0], fo[1], P.face, 1, fo[2], '#f6eede', 0.85 * ol * (blink ? 0.35 : 1), 3.4 * DPR / (S * cam.z));
   }
-  drawPrims(P.prims, P.x, P.y, P.face, 1, 0, figC, blink ? 0.35 : 1);
+  drawPrims(P.prims, fo[0], fo[1], P.face, 1, fo[2], figC, blink ? 0.35 : 1);
   ctx.restore();
   // hilt glint when a counter is available
   if (active && held[active] && !P.act) {

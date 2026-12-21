@@ -1,5 +1,5 @@
 {
- "current_best": 260,
+ "current_best": 261,
  "versions": [
   {
    "version": 0,
@@ -3131,6 +3131,18 @@
    "featured": true,
    "note": "The owner's second ask, first instance. About one Midare in four (chance 0.3 in the VAR table, own dice, never twice running, battle only for now) is TSUMUJI, 'Whirlwind', and is called out by that name. The six cuts land at Midare's times with Midare's reach and damage; only the drawing differs. He alternates front and back to the men each cut and is seen coming round between cuts (the figure narrows to edge-on half way and faces the other way from there; not under reduced motion). The blade's path is drawn as flat rings round him, the near half in front and the far half fainter behind, each a little higher than the last; the sixth cut is a tall rising stroke with a ring of dust on the ground. His own blade trail is dropped during the whirl (flipping side to side it drew a loop over his head) and a pale image of the previous turn hangs for a moment. Checked in headless Chromium, stepped: film strips at 390x844 (2x) and 1280x800; with the whirl forced, kills, positions, combo, health and move clock match plain Midare frame for frame at both sizes in three line-ups (two men, four with an Oni, men on the left); with variations silenced everything still matches v250; 120 holds gave 23 whirls and never two running; no console errors.",
    "path": "versions/v260/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 261,
+   "cycle": 43,
+   "title": "KURUMA: Tsuiraku falling as a wheel, by chance",
+   "direction": "core-interaction",
+   "hypothesis": "If the medium hold sometimes brings him down turning over twice with the blade out like the rim of a wheel, the drop from the sky gets a second look that is unmistakably different at a glance, while he still appears, falls and lands exactly when and where Tsuiraku does.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The second chance attack animation. About one Tsuiraku in four (VAR.kuru 0.3, own dice, never twice running, battle only, not under reduced motion) is KURUMA, 'Falling Wheel'. He appears in the sky tucked, with the blade held out past his head, makes a quarter turn while he hangs and one and three quarter more on the way down, and lands in Tsuiraku's landing on Tsuiraku's frame. New plumbing that other moves can use: a move can turn the whole figure over (m.rot, about his middle, through figOrg); the scarf, the blade trail and afterimages follow the turn, and the trail fills in the arc between two frames so a fast turn draws a wheel and not a polygon. Pale turned images of him hang down the fall path and an upright stroke of ink marks it for a tenth of a second at the landing; the wheel's own trail is cleared on landing so nothing hangs over the held impact frame. Checked in headless Chromium, stepped: film strips at 390x844 (2x) alone, with two men and with four including an Oni, and at 1280x800; with the wheel forced, kills, positions, combo, health and move clock match plain Tsuiraku frame for frame at both sizes in four line-ups (two men, a mixed four, men on the left, nobody); variations silenced still match v250 for every move; no console errors.",
+   "path": "versions/v261/index.html",
    "date": "2026-12-21"
   }
  ]
