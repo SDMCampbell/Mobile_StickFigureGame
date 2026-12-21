@@ -1,5 +1,5 @@
 {
- "current_best": 259,
+ "current_best": 260,
  "versions": [
   {
    "version": 0,
@@ -3119,6 +3119,18 @@
    "featured": false,
    "note": "Three drawing changes. One: a non-lethal hit was a single lean back. It now opens with a 90 ms jolt (hips and chest driven the way the blow went, both arms flung up, the weapon knocked round, the front foot off the ground), then the head whips back the other way and he comes out of it on a stagger step; the direction is the blow's, so a man cut from behind is driven forward. Two: a kill used to dismember whatever walking or waiting pose he happened to be in; the pieces now come apart from a shock pose (the blow going through him, knees gone), which also varies how the dead lie. Duel deaths, where the body stands while the cuts open, and men already in the air keep their own poses. Three: the man Uragiri appears behind is no longer just held: over 110 ms of real time his shoulders come up, his weapon dips and his head starts round toward the samurai, under the red '!'. Also: a tweened sweep of more than a third of a turn no longer overshoots (the overshoot left a hook in the blade's trail after the kneeling finish), and Uragiri's upright stroke closes in 115 ms. Checked in headless Chromium at 2x, stepped: strips at 390x844 of Uragiri's held breath and of a spearman taking a non-lethal step-cut; game state with variations silenced matches v250 frame for frame for all moves and enemy attacks; 90 single-man taps at both sizes: every man killed, never left hidden, no console errors.",
    "path": "versions/v259/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 260,
+   "cycle": 43,
+   "title": "TSUMUJI: Midare thrown as a whirl, by chance",
+   "direction": "core-interaction",
+   "hypothesis": "If the short hold sometimes answers with a different flurry (the same six cuts thrown as a whirl: he turns on the spot, back and front by turns, the blade going round him in a rising spiral), the move the player uses most after the step stops looking the same every time, without the timing they have learned moving at all.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The owner's second ask, first instance. About one Midare in four (chance 0.3 in the VAR table, own dice, never twice running, battle only for now) is TSUMUJI, 'Whirlwind', and is called out by that name. The six cuts land at Midare's times with Midare's reach and damage; only the drawing differs. He alternates front and back to the men each cut and is seen coming round between cuts (the figure narrows to edge-on half way and faces the other way from there; not under reduced motion). The blade's path is drawn as flat rings round him, the near half in front and the far half fainter behind, each a little higher than the last; the sixth cut is a tall rising stroke with a ring of dust on the ground. His own blade trail is dropped during the whirl (flipping side to side it drew a loop over his head) and a pale image of the previous turn hangs for a moment. Checked in headless Chromium, stepped: film strips at 390x844 (2x) and 1280x800; with the whirl forced, kills, positions, combo, health and move clock match plain Midare frame for frame at both sizes in three line-ups (two men, four with an Oni, men on the left); with variations silenced everything still matches v250; 120 holds gave 23 whirls and never two running; no console errors.",
+   "path": "versions/v260/index.html",
    "date": "2026-12-21"
   }
  ]

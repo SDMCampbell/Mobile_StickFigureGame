@@ -1004,7 +1004,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -2172,9 +2172,13 @@ function senkoMoon(dir, f, x1, path, lethal) {
 /* MIDARE — short hold: flurry of cuts in front */
 function mvMidare(dir) {
   const ct = counterFor(dir, 140 * R);
-  const seq = pick([['cutHi', 'cutLo', 'cutRise', 'cutSpin', 'cutMid', 'cutHi'], ['cutLo', 'cutHi', 'cutSpin', 'cutRise', 'cutLo', 'cutMid'], ['cutRise', 'cutMid', 'cutLo', 'cutSpin', 'cutHi', 'cutBack']]);
+  let seq = pick([['cutHi', 'cutLo', 'cutRise', 'cutSpin', 'cutMid', 'cutHi'], ['cutLo', 'cutHi', 'cutSpin', 'cutRise', 'cutLo', 'cutMid'], ['cutRise', 'cutMid', 'cutLo', 'cutSpin', 'cutHi', 'cutBack']]);
+  /* TSUMUJI - by chance the same six cuts are thrown as a whirl: he turns on the spot, back and front by turns, and the blade goes round him in a rising spiral.
+     Only the drawing differs: the cut times, the reach and the damage are Midare's. */
+  const tsu = !G.music && G.mode === 'play' && !G.tsuLast && vrnd() < VAR.tsu; G.tsuLast = tsu;
+  if (tsu) seq = ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];
   return {
-    id: 'midare', name: ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
+    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
     dir, x0: P.x, cuts: G.musSub ? [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub] : [60, 115, 170, 225, 280, 345], ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
     upd(m) {
       if (m.t < 60) { P.x = lerp(m.x0, m.x0 + dir * 26, easeOut(m.t / 60)); setPose('stance', Infinity); }
@@ -2182,9 +2186,15 @@ function mvMidare(dir) {
         const i = m.ci++, last = i === m.cuts.length - 1;
         setPose(seq[i], Infinity); P.ss = last ? 0.16 : 0.07; P.ssV = 0;
         P.face = seq[i] === 'cutSpin' ? -dir : dir;   // spins his back to them for one cut
-        ghost(P.x + dir * (20 + 15 * (i % 3)) * Math.sqrt(R), 0, P.face, 250);   // and the same cut, a pace or two ahead: a flurry of him
         const a = last ? 0 : rnd(-1.1, 1.1);
+        if (tsu) {
+          ghost(P.x, 0, -P.face, 150);   /* the turn before this one, still in the air */
+          if (last) { slashArc(P.x + dir * 52, 44, dir, 66, 0.25, 10); ring(P.x + dir * 20, 3, 92 * Math.sqrt(R)); dust0(P.x, 6); }
+          else whirlArc(P.x + dir * 34 * R, 30 + i * 5.5, dir, 80 * R, i);
+        } else {
+        ghost(P.x + dir * (20 + 15 * (i % 3)) * Math.sqrt(R), 0, P.face, 250);   // and the same cut, a pace or two ahead: a flurry of him
         slashArc(P.x + dir * 52, 42 + rnd(-8, 8), dir, last ? 62 : 44, a, last ? 9 : 6); if (R > 1.2) slashArc(P.x + dir * 52 * R, 42 + rnd(-8, 8), dir, (last ? 62 : 44) * Math.sqrt(R), a, last ? 9 : 6);
+        }
         SFX.swish(P.x + dir * 50, i % 2);
         let any = false;
         let one = null; if (m.one) { let bd = 1e9; region(P.x - dir * 10, P.x + dir * 118 * R, -10, 100, e => { const d = Math.abs(e.x - P.x); if (d < bd) { bd = d; one = e; } }); }
@@ -2195,6 +2205,10 @@ function mvMidare(dir) {
           hitEnemy(e, last || (m.one && i > 0) ? 1.3 : 0.55, { dir, kx: last ? 170 : 8, stun: last ? 520 : 280, armor: 1, counter: m.counter, launch: e.y > 10 ? 260 : 0, style: last ? 'halve' : 'decap' });
         });
         if (any) { SFX.cut(P.x + dir * 50); if (last) thump(48, 0.35, 0.5); hitstop((last ? 70 : 28) / R); if (last) shake(0.25, dir, 0); }
+      }
+      if (tsu) {   /* between two cuts he is seen coming round: edge-on half way, and facing the other way from there */
+        const i = m.ci - 1; m.wh = 1; if (m.ci < m.cuts.length) P.trail.length = 0;   /* the rings are the blade's path here: its own trail, flipping side to side, drew a loop over his head */
+        if (i >= 0 && m.ci < m.cuts.length && !SET.reduce) { const k = (m.t - m.cuts[i]) / (m.cuts[m.ci] - m.cuts[i]); m.wh = Math.max(0.22, Math.abs(Math.cos(Math.PI * k))); if (k > 0.5) P.face = seq[m.ci] === 'cutSpin' ? -dir : dir; }
       }
       const lc = m.cuts[m.cuts.length - 1]; m.dur = lc + 175; m.cancelAt = lc + 45;
       if (m.t > lc + 55) { setPose('sheathe', 12); P.face = dir; }
@@ -2494,6 +2508,10 @@ function crescent(r, a0, a1, th, col, edge) {
     for (let i = 2; i <= n; i++) { const a = lerp(a0, a1, i / n); ctx.lineTo(Math.cos(a) * (r - 0.4), Math.sin(a) * (r - 0.4)); }
     ctx.stroke();
   }
+}
+function whirlArc(x, y, dir, r, i) {   /* one half turn of the blade round him, seen from the side: the near half and the far half by turns */
+  fx.push({ k: 'whirl', x, y, dir, r, i, life: 0.2, max: 0.2 });
+  for (let j = 0; j < 4; j++) parts.push({ x: x + dir * rnd(-0.6, 1) * r, y: y + rnd(-5, 5), vx: dir * (i % 2 ? -1 : 1) * rnd(120, 380), vy: rnd(-20, 90), r: 1, life: rnd(0.15, 0.35), c: '#141110', spark: 1 });
 }
 function moonArc(x, y, dir) { fx.push({ k: 'moon', x, y, dir, life: 0.35, max: 0.35 }); }
 function streak(x0, x1, y, c, w) { fx.push({ k: 'streak', x0, x1, y, c, w, life: 0.32, max: 0.32 }); }
@@ -4392,7 +4410,7 @@ function drawPlayer(figC) {
   }
   const blink = P.inv > 0 && !P.act && Math.floor(T.real / 70) % 2 === 0;
   const tk = P.turn && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < 50 ? 1 - 0.7 * tk / 50 : tk < 130 ? 0.3 + 0.7 * easeOut((tk - 50) / 80) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
-  ctx.save(); ctx.translate(P.x, P.y); ctx.scale((1 + P.ss) * tw, 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
+  ctx.save(); ctx.translate(P.x, P.y); ctx.scale((1 + P.ss) * tw * (P.act && P.act.wh || 1), 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
   const ol = playerMarkK();
   if (ol > 0.02 && !figC) {   // at battle scale he wears a pale ink outline, so among the ranks and his own afterimages (which have none) the eye finds him at once
     drawPrims(P.prims, P.x, P.y, P.face, 1, 0, '#f6eede', 0.85 * ol * (blink ? 0.35 : 1), 3.4 * DPR / (S * cam.z));
@@ -4446,6 +4464,13 @@ function drawFX(inv) {
       ctx.save(); ctx.translate(f.x - f.dir * f.r * 0.5, f.y); ctx.scale(f.dir, 1);
       ctx.globalAlpha = 1 - k * k;
       crescent(f.r, lerp(a0, a0 + 2.5, tail * 0.85), lerp(a0, a0 + 2.5, sweep), f.w * 1.7 * (1 - k * 0.5), inv ? COL.bone : COL.ink, k < 0.6 ? '#fffaf0' : null);
+      ctx.restore(); ctx.globalAlpha = 1;
+    } else if (f.k === 'whirl') {
+      const far = f.i % 2, sweep = easeOut(clamp(k * 3.4, 0, 1)), tail = easeOut(clamp((k - 0.2) / 0.8, 0, 1));
+      const a0 = far ? 0 : Math.PI, a1 = a0 + Math.PI;   /* the near half passes in front of him and below the blade's height, the far half behind and above */
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate((far ? 0.07 : -0.07) * f.dir); ctx.scale(-f.dir, 0.2);
+      ctx.globalAlpha = (1 - k * k) * (far ? 0.45 : 1);
+      crescent(f.r, lerp(a0, a1, tail * 0.9), lerp(a0, a1, sweep), (far ? 20 : 36) * (1 - k * 0.5), inv ? COL.bone : COL.ink, k < 0.6 && !far ? '#fffaf0' : null);
       ctx.restore(); ctx.globalAlpha = 1;
     } else if (f.k === 'moon') {
       const sweep = easeOut(clamp(k * 3.5, 0, 1)), tail = easeOut(clamp((k - 0.3) / 0.7, 0, 1));
