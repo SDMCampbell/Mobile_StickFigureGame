@@ -3542,7 +3542,7 @@ function updatePlayer(dt, gms) {
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
   const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
   PSTYLE.pipe = G.mode === 'title' && !P.act ? 1 : 0; clothStep(dt);
-  P.prims = buildFigure(breathe(P.pose), pk > 0 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE);
+  P.prims = buildFigure(footwork(breathe(P.pose), gms), pk > 0 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE);
   P.charging = chg;
   if (G.mode === 'play' && !P.dead && !G.letterT) { if (chg >= 0) cam.tz = 1 + (KMAX() ? 0.06 : 0.028) * (chg + 1); else if (!P.act && cam.tz > 1 && cam.tz < 1.32) cam.tz = 1; }
   if (KMAX() && G.mode === 'play' && chg >= 1 && chg > (G.lastChg === undefined ? -1 : G.lastChg)) SFX.gather(chg);
@@ -3583,6 +3583,24 @@ function clothStep(dt) {
   const und = (e, h) => w(e[0] + (h[0] - e[0]) * 0.35, e[1] + (h[1] - e[1]) * 0.35 - 9), f = und(p.eF, p.hF), b = und(p.eB, p.hB);
   if (P.charging >= 1 && !P.act && !SET.reduce) { const a = 1.1 * P.charging, t = T.real; f[0] += Math.sin(t / 61) * a; f[1] += Math.sin(t / 47 + 1) * a * 0.6; b[0] += Math.sin(t / 53 + 2) * a; c[0] += Math.sin(t / 71) * a * 0.7; }   // the hold gathers a wind: sleeves and hems begin to flutter
   lg.b = lagStep(F.b, c[0], c[1], dt, 300, 19, 9); lg.sF = lagStep(F.sF, f[0], f[1], dt, 340, 17, 10); lg.sB = lagStep(F.sB, b[0], b[1], dt, 340, 17, 10);
+}
+function footwork(p, ms) {   /* FOOTWORK: a foot on the ground stays where it is until it has somewhere to go, and then it steps - lifted, one foot at a time. (Coming back from a wide finish both feet used to glide inward together.) Drawing only. */
+  const F = P.ft || (P.ft = { fF: [p.fF[0], 0], fB: [p.fB[0], 0], st: null });
+  const on = !P.air && !P.tw && !P.hide && !P.dead && (P.noto || !P.act || P.poseRate !== Infinity) && p.fF[1] < 1.5 && p.fB[1] < 1.5 && G.mode === 'play';
+  if (!on) { F.fF[0] = p.fF[0]; F.fF[1] = 0; F.fB[0] = p.fB[0]; F.fB[1] = 0; F.st = null; return p; }
+  if (F.st) {
+    const s = F.st; s.t += ms; const u = clamp(s.t / s.dur, 0, 1), e = u * u * (3 - 2 * u);
+    F[s.k][0] = lerp(s.x0, p[s.k][0], e); F[s.k][1] = Math.sin(Math.PI * u) * s.h;
+    if (u >= 1) { F[s.k][1] = 0; F.st = null; }
+  }
+  if (!F.st) {
+    const dF = Math.abs(p.fF[0] - F.fF[0]), dB = Math.abs(p.fB[0] - F.fB[0]), k = dF >= dB ? 'fF' : 'fB', d = Math.max(dF, dB);
+    if (d > 3.5) F.st = { k, t: 0, dur: clamp(44 + d * 4, 60, 115), x0: F[k][0], h: clamp(d * 0.35, 1.5, 4.5) };
+  }
+  if (Math.abs(p.fF[0] - F.fF[0]) < 0.05 && Math.abs(p.fB[0] - F.fB[0]) < 0.05 && !F.st) return p;
+  const q = p === P.pose ? clonePose(p) : p;
+  for (const [f, kn] of [['fF', 'kF'], ['fB', 'kB']]) { const dx = F[f][0] - p[f][0]; q[kn][0] += dx * 0.5; q[kn][1] += F[f][1] * 0.6; q[f][0] = F[f][0]; q[f][1] = Math.max(q[f][1], F[f][1]); }
+  return q;
 }
 function breathe(p) {
   if (P.act || P.air) return p;

@@ -1,5 +1,5 @@
 {
- "current_best": 276,
+ "current_best": 277,
  "versions": [
   {
    "version": 0,
@@ -3323,6 +3323,18 @@
    "featured": false,
    "note": "Gone through one by one with reduced motion on (film strips at 390x844 at 2x and state probes). Off there, falling back to the plain move and its plain name: Kuruma, Kagero, Maikaze, Music Play's Uragiri, the Shukuchi blink links, the shudder on the held frame. Still on, and calmer than what they replace: battle's Uragiri (a teleport is less motion than a dash; its afterimage is dropped as all afterimages are); Tsumuji (the rings are drawn, he does not narrow as he turns); the Kage's blink with its dark image, red '!', glint and hint, because it is a thing the player must read. One fault found and fixed: Kawarimi's whole meaning is that the man cuts an afterimage, and reduced motion drops afterimages, so he was swinging at nothing; that one image now stays. Tweens, the noto, cloth and breathing are small eased motions and are unchanged. Variations silenced match v268 frame for frame; no console errors.",
    "path": "versions/v276/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 277,
+   "cycle": 46,
+   "title": "Footwork: his feet stay planted, and step one at a time",
+   "direction": "visual-style",
+   "hypothesis": "If a foot on the ground stays where it is until it has somewhere to go, and then lifts and steps while the other holds, the end of every move stops looking like a figure being slid back into its standing shape.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filmed first, feet only, at 2x: coming home from a wide finish both feet glided inward along the ground together over ten frames. Now, whenever he is on the ground and not mid-cut, each foot is held where it stands until the pose wants it more than 3.5 units away; then the foot with further to go lifts (1.5 to 4.5 units, by distance) and steps in 60 to 115 ms while the other stays down, and the second follows when the first has landed. Traced after a step: front foot from 18 to 8 with a lift peaking at 2.8, then the back foot from -17 to -8 peaking at 3.0. A side effect I wanted: the slow weight shift of the standing pose no longer drags his feet about, because small offsets never trigger a step. It is drawing only (the pose used for trails, afterimages and the fight is untouched), and it is off during cuts, dashes, in the air and on the title. Checked: film strip and a numeric trace at 390x844; variations silenced match v268 frame for frame; no console errors.",
+   "path": "versions/v277/index.html",
    "date": "2026-12-21"
   }
  ]
