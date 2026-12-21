@@ -1464,7 +1464,8 @@ function hitEnemy(e, dmg, o) {
   if (o.counter) { dmg *= 3; if (G.pendImp === e.id) { G.pendImp = 0; impact(e.x, e.y + 45 * e.d.sc, 100, 'sun'); } if (duelClass(e)) cutIn('split', { face: sgn(e.x - P.x) || P.face, foe: e.type, dur: 640 }); }
   else if (e.sen && G.gtime - e.sen < 900) {   // sen: taken in the middle of his own attack
     e.sen = 0; dmg *= 3; o = Object.assign({}, o, { sen: 1 }); G.sens = (G.sens || 0) + 1; addScore(60); meterGain(3);
-    if (T.real - (G.senT || -1e9) > 260) { G.senT = T.real; popText(e.x, e.y + 100 * e.d.sc, '先', COL.gold, 15); }
+    if (e.bk === 3) { addScore(90); meterGain(4); G.reads = (G.reads || 0) + 1; }   /* he came from behind and was read */
+    if (T.real - (G.senT || -1e9) > 260) { G.senT = T.real; popText(e.x, e.y + 100 * e.d.sc, e.bk === 3 ? '見切' : '先', COL.gold, e.bk === 3 ? 17 : 15); }
   }
   e.hp -= dmg; e.hdir = dir * e.face;
   e.flash = 70;

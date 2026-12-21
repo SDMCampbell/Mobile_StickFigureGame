@@ -1,5 +1,5 @@
 {
- "current_best": 269,
+ "current_best": 270,
  "versions": [
   {
    "version": 0,
@@ -3239,6 +3239,18 @@
    "featured": true,
    "note": "From wave 4, in battle only, a Kage (the hooded knife man) that starts his attack within reach has a four-in-ten chance (VAR.blink, own dice, at most one every 3.2 s) of not leaping. He sinks for 200 ms, and is gone, leaving a dark image and the upright stroke of ink; 130 ms later he is 58 units on the far side of the samurai, facing him, with a red '!' over his head, and his knife catches the light the way a duellist's blade does. He then needs 450 ms before the knife arrives (one step in, no leap). The answer is a tap on that side. Checked with a bot that taps the correct side a fixed time after he appears: at 100, 200, 300, 367, 417 and 450 ms the Kage dies and the samurai is unhurt every time (the step is untouchable and kills on the way), so anything up to the last frame answers it; with no answer the samurai loses one life. Film strip at 390x844 (2x) of the whole exchange. With the chance silenced the game matches v268 frame for frame over 320 frames in ten line-ups including three with Kage; hit timing of the samurai's moves still matches v250 (the only difference from v250 in long runs is which men the next wave rolls, because drawing effects use the game's dice). Not in Music Play. No console errors.",
    "path": "versions/v269/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 270,
+   "cycle": 45,
+   "title": "The Kage's teleport is fair, reads in a crowd, and reading it pays",
+   "direction": "core-interaction",
+   "hypothesis": "If a simple player loses no more lives with the blink in the game than without it, the new attack is a test of reading and not of luck; and if answering it is marked on screen, players learn that it has an answer.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Measured before touching anything. A bot fought three minutes in a steady arena of mixed men (half of them Kage), three seeds each, reacting only to tells after a fixed delay, with and without the blink. Reaction 250 ms: 14 to 17 blinks per run, no life lost to any of them; lives lost in total 0, 0, 0 with the blink against 1, 0, 0 without. Reaction 400 ms: 8 to 16 blinks per run, none cost a life; 3, 3, 5 lost in total against 9, 7, 5 without. So the blink is no harder than the Kage's ordinary leap for a player who reads the side; what it asks is the read. Its numbers were left alone. Filmed with five other men on the field at 390x844 (2x): the red '!' and the glint on the knife stand out. One change: cutting him down during that wind-up is marked with a gold \u898b\u5207 (mikiri, 'seen through') in place of the usual \u5148, with a little score and meter. The whole answer filmed: he appears, the tap, the kill with the game's own struck frames. Variations silenced still match v268 frame for frame over 300 frames in eleven line-ups; no console errors. A full-game bot could not be used for this: mine cannot pass the wave-2 duel, so the arena is synthetic.",
+   "path": "versions/v270/index.html",
    "date": "2026-12-21"
   }
  ]
