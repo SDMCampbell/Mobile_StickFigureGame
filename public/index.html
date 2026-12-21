@@ -4395,7 +4395,8 @@ function drawEnemy(e, figC) {
   if (e.flash > 0) col = '#f4ecdc';
   const fogA = e.st === 'enter' ? clamp(e.t / 1800, 0.15, 1) : 1;
   if (e.st === 'present' && !figC && e.t > 450 && e.t < 900) { const m2 = toWorld(e.pose.hip[0] + 7, e.pose.hip[1] + 3, e.x, e.y, e.face, e.d.sc, 0); star(m2[0], m2[1], 4 + 4 * Math.sin((e.t - 450) / 450 * Math.PI), '#fffaf0'); }
-  drawPrims(prims, e.x, e.y + yOff, e.face, e.d.sc, rot, col, fogA);
+  const hsk = T.stop > 0 && e.flash > 0 && !SET.reduce && !figC ? Math.sin(T.real * 0.42 + e.id * 1.7) * Math.min(2.4, 0.6 + T.stop / 22) : 0;   /* while the blow is held, the man who took it shudders; the one who gave it is still */
+  drawPrims(prims, e.x + hsk, e.y + yOff, e.face, e.d.sc, rot, col, fogA);
   if (e.mwK > 0 && !figC && !e.frozen && e.flash <= 0) drawPrims(prims, e.x, e.y + yOff, e.face, e.d.sc, rot, '#b0141d', 0.62 * Math.min(1, e.mwK / 0.3));   /* he turns red */
   if (spun) ctx.restore();
 

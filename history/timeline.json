@@ -1,5 +1,5 @@
 {
- "current_best": 270,
+ "current_best": 271,
  "versions": [
   {
    "version": 0,
@@ -3251,6 +3251,18 @@
    "featured": false,
    "note": "Measured before touching anything. A bot fought three minutes in a steady arena of mixed men (half of them Kage), three seeds each, reacting only to tells after a fixed delay, with and without the blink. Reaction 250 ms: 14 to 17 blinks per run, no life lost to any of them; lives lost in total 0, 0, 0 with the blink against 1, 0, 0 without. Reaction 400 ms: 8 to 16 blinks per run, none cost a life; 3, 3, 5 lost in total against 9, 7, 5 without. So the blink is no harder than the Kage's ordinary leap for a player who reads the side; what it asks is the read. Its numbers were left alone. Filmed with five other men on the field at 390x844 (2x): the red '!' and the glint on the knife stand out. One change: cutting him down during that wind-up is marked with a gold \u898b\u5207 (mikiri, 'seen through') in place of the usual \u5148, with a little score and meter. The whole answer filmed: he appears, the tap, the kill with the game's own struck frames. Variations silenced still match v268 frame for frame over 300 frames in eleven line-ups; no console errors. A full-game bot could not be used for this: mine cannot pass the wave-2 duel, so the arena is synthetic.",
    "path": "versions/v270/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 271,
+   "cycle": 45,
+   "title": "The held frame of a blow is no longer dead still: the man who took it shudders",
+   "direction": "visual-style",
+   "hypothesis": "If, while the game holds on a blow, the man who took it shudders a hair from side to side and the samurai stays perfectly still, the hold reads as force going into a body instead of as the game pausing.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filmed first: during hit-stop every frame was identical (Midare holds two to five frames on each cut), so the strongest instant of a cut was the one with no motion in it at all. Now any man still flashing from a blow is drawn a little to one side and the other while the hold lasts (up to 2.4 units, less on short holds, a different phase for each man so a rank does not move as one); the samurai, his blade and the men who were not hit do not move. It is drawing only: positions, timing and the length of the hold are untouched. Not under reduced motion, and not in the struck-frame cut-ins. Checked: inside one held frame, redrawing 8 ms apart changes about the struck man's outline and nothing else; variations silenced still match v268 frame for frame over 300 frames; no console errors. Music Play holds the whole picture on a blow by design, so this does not show there.",
+   "path": "versions/v271/index.html",
    "date": "2026-12-21"
   }
  ]
