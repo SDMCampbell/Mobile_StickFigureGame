@@ -1200,11 +1200,14 @@ function enemyPose(e) {
     p.dr = 0;
   }
   if (st === 'walk' || st === 'wait' || st === 'back' || st === 'enter') {
-    const amp = st === 'wait' ? 0.25 : 1;
-    set('kF', 5 + 6 * sw * amp, 15 + 2 * cw); set('fF', 6 + 12 * sw * amp, Math.max(0, 4 * cw * amp));
-    set('kB', -3 - 6 * sw * amp, 15 - 2 * cw); set('fB', -4 - 12 * sw * amp, Math.max(0, -4 * cw * amp));
-    p.hip[1] = 30 + Math.abs(cw) * 1.5 * amp; p.ch[1] = 50 + Math.abs(cw) * 1.5 * amp; p.hd[1] = 59 + Math.abs(cw) * 1.5 * amp;
-    p.ch[0] = 3; p.hd[0] = 4;
+    /* THE WALK: the lifted foot now brings its knee up and through, the stride and the lean grow when they run across a wide field, the arms and the weapon swing against the legs, and the head bobs a little after the hips */
+    const amp = st === 'wait' ? 0.25 : 1, rn = st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0, str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
+    set('kF', 5 + (6 + 2 * rn) * sw * amp + 2.6 * lf, 15 + 2 * cw + (1.6 + 2.4 * rn) * lf); set('fF', 6 + str * sw * amp, hl * lf);
+    set('kB', -3 - (6 + 2 * rn) * sw * amp + 2.6 * lb, 15 - 2 * cw + (1.6 + 2.4 * rn) * lb); set('fB', -4 - str * sw * amp, hl * lb);
+    const bob = Math.abs(cw) * 1.5 * amp, bob2 = Math.abs(Math.cos(e.walk - 0.45)) * 1.6 * amp;
+    p.hip[1] = 30 + bob - 1.5 * rn; p.ch[1] = 50 + bob - 2.5 * rn; p.hd[1] = 59 + bob2 - 3.5 * rn;
+    p.hip[0] = 0.6 * sw * amp; p.ch[0] = 3 + 4 * rn + 0.5 * sw * amp; p.hd[0] = 4 + 6 * rn;
+    p.hF[0] += -2.2 * sw * amp + 3 * rn; p.hF[1] += Math.abs(sw) * 1.2 * amp - 2 * rn; p.eF[0] += -1.4 * sw * amp + 3 * rn; p.eF[1] -= 2 * rn; p.hB[0] += 2.4 * sw * amp + 3 * rn; p.hB[1] -= 2 * rn; p.eB[0] += 1.2 * sw * amp + 2 * rn; p.eB[1] -= 2 * rn; p.sw += 0.07 * sw * amp;
   } else if (st === 'windup' || (st === 'riposte' && e.t < RIPOSTE_AT)) {
     const k = clamp(e.t / e.wind, 0, 1), q = easeOut(k);
     const an = st === 'windup' ? easeOut(clamp((e.t - (e.wind - 150)) / 150, 0, 1)) : 0;   /* ANTICIPATION: in the last sixth of a second the wind-up coils a little further - back and down - before it lets go (the tell's timing is untouched) */
@@ -1307,7 +1310,7 @@ function updateEnemy(e, dt) {
       if (adv) { const a = e.ahead; if (a && !a.dead && (a.x - e.x) * wantFace > 0 && Math.abs(a.x - e.x) < (a.mw && a.mw.k === 'flee' && G.music ? 56 : e.gap || (e.gap = rnd(11, 19)))) { adv = false; held = true; } }   /* Music Play: the men behind a man who breaks pull up and let him run */   // close order: nobody walks through the man in front
       if (adv) {
         const run = 1 + (R - 1) * clamp((dist - 170) / 260, 0, 1);   // across a wide field they come at a run, and slow to a fighting advance near him
-        const mw = G.music && MUS.bph !== undefined; e.st = 'walk'; e.x += wantFace * e.spd * run * dt * (mw ? MUS.pulse : 1); const w0 = e.walk; e.walk = mw ? (MUS.bph * (e.spb = e.spd * run > 230 ? 2 : e.spd * run < 160 ? 1 : e.spb || 1) + (e.id & 1)) * Math.PI : e.walk + dt * e.spd * 0.11 * Math.sqrt(run);   /* Music Play: every footfall lands on a beat (two to the beat at a run) */
+        const mw = G.music && MUS.bph !== undefined; e.st = 'walk'; e.runK = run; e.x += wantFace * e.spd * run * dt * (mw ? MUS.pulse : 1); const w0 = e.walk; e.walk = mw ? (MUS.bph * (e.spb = e.spd * run > 230 ? 2 : e.spd * run < 160 ? 1 : e.spb || 1) + (e.id & 1)) * Math.PI : e.walk + dt * e.spd * 0.11 * Math.sqrt(run);   /* Music Play: every footfall lands on a beat (two to the beat at a run) */
         if (Math.floor(w0 / Math.PI) !== Math.floor(e.walk / Math.PI) && fx.length < 140) fx.push({ k: 'rip', x: e.x + rnd(-4, 4), y: -rnd(1, 4), r: 9 * e.d.sc, a: 0.45, life: 0.7, max: 0.7 });
         if (!e.arrived && Math.abs(e.x - cam.x) < VIEW - 10) { e.arrived = 1; fx.push({ k: 'rip', x: e.x, y: -2, r: 26 * e.d.sc, a: 0.8, life: 0.9, max: 0.9 }); dust0(e.x, 4); }
         break;

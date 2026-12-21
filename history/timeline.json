@@ -1,5 +1,5 @@
 {
- "current_best": 257,
+ "current_best": 258,
  "versions": [
   {
    "version": 0,
@@ -3095,6 +3095,18 @@
    "featured": true,
    "note": "Enemy attacks were one eased pose per state. Four changes, drawing only (when a blow lands and the counter's ring are untouched). One: in the last 150 ms of a wind-up the body coils a little further back and down (sword, club and spear). Two: the strike overshoots its pose for about three frames (a deeper lunge, the spear driven further) and comes back. Three: a chop now comes down over the top and through the front. Filming the smear showed that the eased sword angle had always taken the short way round, behind his back and under, which nobody could see because nothing marked its path. Four: a smear, a fan of ink from where the weapon was to where it is with a pale line at the tip, filled in as an arc even when most of the swing happens in one frame, fading in 130 ms; then in recovery he hangs over the weapon, heaving, before the guard comes back up. Also found while testing: my film strips had been rendered in the game's far-away plain-stroke mode (it switches on below 1.5 screen pixels per unit, which a 390-wide test page at 1x is); strips are now filmed at 2x like a real phone, so they show the brush and wash a player sees. Checked in headless Chromium, stepped: zoomed strips at 390x844 @2x of a grunt's chop and an Oni's club (coil, arc with fan over the head, overshoot, hang); game state with variations silenced matches v250 frame for frame for the moves and for an enemy attack that lands, one that is dodged and a walking group, at 390x844 and 1280x800; no console errors. The fan is skipped in the far-away mode, so big battles pay nothing for it.",
    "path": "versions/v257/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 258,
+   "cycle": 43,
+   "title": "The enemy walk: knees that lift, a stride that grows, arms against the legs",
+   "direction": "visual-style",
+   "hypothesis": "If a walking man's lifted foot brings its knee up and through, his arms and weapon swing against his legs and his head bobs a beat after his hips, the ranks coming in look like men walking where before their legs slid like a pair of compasses.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The walk was two sines on straight legs with fixed arms. Now the lifted foot's knee rises and drives forward, the hips sway over the standing foot, the weapon hand and the off hand swing against the legs and the weapon's angle rocks with them, the head bobs slightly after the hips, and when they run in across a wide field (the run factor updateEnemy already computes is now kept on the man as runK) the stride lengthens, the feet lift higher and the body leans into it. Footfalls still land where they did, so Music Play's tread on the beat is untouched. Checked in headless Chromium, stepped, at 2x: a strip of a grunt and a spearman walking in at 390x844 (bent knee on the lifted leg, bob, counter-swing) and at 1280x800 on a wide field; pose numbers logged on a wide field stay sane (feet never below the ground); game state with variations silenced matches v250 frame for frame, including a walking group; no console errors.",
+   "path": "versions/v258/index.html",
    "date": "2026-12-21"
   }
  ]

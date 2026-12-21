@@ -8,14 +8,14 @@
  "run_number": 10,
  "run_start_version": 250,
  "target_version": 286,
- "last_completed_version": 257,
- "strongest_version": 257,
+ "last_completed_version": 258,
+ "strongest_version": 258,
  "in_progress_round": {
-  "version": 258,
-  "started": "2026-12-21T14:51:29-05:00",
+  "version": 259,
+  "started": "2026-12-21T14:53:27-05:00",
   "step": 1
  },
- "next_round_brief": "Run 10 round 8 (v258). Strongest: v257. Protect: same.js equality; film at 2x (film.js default now). Next weakness: the enemy walk is two sines: straight legs sliding, fixed arms, no lean when they run across a wide field. Next: knees that lift, a stride and lean that grow with the run, arms and weapon that counter-swing, a head that bobs a beat late. Then hit reactions and the man Uragiri appears behind.",
+ "next_round_brief": "Run 10 round 9 (v259). Strongest: v258. Protect: same.js equality. Next: what happens to a man when he is hit. A non-lethal hit is one lean-back pose and a white flash; a kill goes straight to the dismemberment. And the man Uragiri appears behind only stands frozen. Next: a first frame of shock on any hit (a jolt through the whole body, arms flung, the hat knocked askew), a stagger step on non-lethal hits, and for Uragiri's man a start and a half turn of the head before the cut.",
  "last_cycle_review": "Cycle 1 of run 10 (v251-256): the samurai's snapped poses became tweens with a contact frame, carry-through and overshoot (v251, featured); the dash became drive, flight and reach (v252); the blade is seen going home in a noto that fits each move's existing click (v253, featured); Uragiri, the teleport-behind step, by chance on a lone man (v254, featured, core-interaction); cloth and hat follow-through on springs (v255); standing life, a tightening hold and a visible turn (v256). Biggest difference: v251 and v253, because every move passes through them; Uragiri is the thing a player will name. Nothing became repetitive yet, but four of six rounds were polish on the same figure; the enemies have had nothing. Two directions tried (polish, core-interaction). More ambitious next: enemy animation as a whole, and new attack animations with their own choreography. Hit timing stayed identical to v250 throughout (same.js with variations silenced).",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -33,9 +33,10 @@
   "v61 stingers and silences verified by offline render levels and code path, not heard.",
   "run 9: screen readers checked through the Chromium accessibility tree and Playwright aria_snapshot only; no NVDA, VoiceOver or TalkBack session",
   "run 9: short Safari / SE / notch layouts emulated by viewport size and CSS inset variables, not on real devices",
-  "run 9: flash guard measured with a whole-screen luminance proxy of WCAG 2.3.1 in stepped headless play, not a certified PEAT-style analysis"
+  "run 9: flash guard measured with a whole-screen luminance proxy of WCAG 2.3.1 in stepped headless play, not a certified PEAT-style analysis",
+  "v258: the enemies' full running stride on a wide field was not caught on film (they had slowed to a walk by the time they were in frame); only its pose numbers were checked"
  ],
  "next_run_starting_brief": "Starting brief for a future run (after run 9, v206-v241, menus). Strongest: v241 (release candidate). Protect: the menu materials (paper/inkred/ink/lacquer plates, kakejiku scrolls, gold ring), first-frame tap areas, ask-twice leaves (two real presses >= 200 ms apart, held keys ignored), the 400 ms resume hold, the scroll that reads, zero-inset layouts, the flash guard (<= 3 full-screen flashes/s), the screen-reader lines (#say short, #help keys), the duel bench and Music Play sync (stepped |max| 8.3 ms). Open: (1) real devices: notched iPhone, iPhone SE, Android, iPad, with VoiceOver/TalkBack and NVDA (everything here was emulated in headless Chromium); (2) the SE title's sound pill nearly touches the IAI hanko at 375x553; (3) a deliberate seal tap within 300 ms of a fighting press still draws a cut first (trade-off kept); (4) panelFit zooms DOM text down to 0.84 on the shortest screens (small text about 10 px there): a denser compact layout would be better; (5) the flash guard is a whole-screen proxy of WCAG 2.3.1, not a certified photosensitivity test. Ambitious: a shareable clip export of a Music Play run, or song-driven stages.",
- "updated": "2026-12-21T14:51:29-05:00",
+ "updated": "2026-12-21T14:53:27-05:00",
  "run_focus": "Run 10 (6 x 6), owner 2026-12-21: 'do an agile-loops run refining the animations - adding some extra frames/details so that everything looks smoother + new attack animations that have a chance to trigger along with the current implementation + I wonder if we could implement a new type of attack/animation/movement some kind of instant transmission \"teleports behind you kid\" animation'. Scope: (1) in-between frames and detail for the samurai and the enemies (draws, cuts, steps, sheathing, walking, wind-ups, hits, falls, idling), (2) new attack animations that trigger by chance beside the existing ones without changing when a cut lands, (3) a teleport-behind attack. Protect: input timing and hit timing, Music Play sync (cuts on their beats), the duel's counter window, 60 fps at scale, reduced motion, the flash guard. v242-v250 were post-run additions between runs 9 and 10; this run starts from v250."
 }
