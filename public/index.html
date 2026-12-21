@@ -759,6 +759,8 @@ const POSES = {
   notoFront:{ hip:[0,29.5], ch:[0.5,50], hd:[4.5,57.6], eF:[9,43], hF:[12,52], eB:[6,40], hB:[10,41], kF:[5,15], fF:[7,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },   // sheathing in front of him: the scabbard upright in the left hand, the hilt under the brim of his hat, his head bowed to it
   notoLow: { hip:[0,15], ch:[6.5,32], hd:[11.5,39], eF:[13,25], hF:[15,19], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // ...down on one knee
   notoHip: { hip:[-1,28], ch:[1,48.5], hd:[4,57], eF:[9,39], hF:[10,31], eB:[-4,38], hB:[2,30], kF:[7,14.5], fF:[11,0], kB:[-7,14], fB:[-11,0], sw:0, dr:0 },   // ...or standing, at the hip
+  perch:  { hip:[-4,13], ch:[4,30], hd:[9,38], eF:[12,24], hF:[9,16], eB:[1,22], hB:[4,15], kF:[10,17], fF:[4,0], kB:[7,16], fB:[-5,0], sw:0, dr:0 },   /* KARASU: squatting on a man's hat, heels together, a hand at the hilt */
+  perchCoil: { hip:[-5,11], ch:[5,27], hd:[11,34], eF:[13,21], hF:[9,14], eB:[2,19], hB:[5,13], kF:[10,16], fF:[4,0], kB:[7,15], fB:[-5,0], sw:0, dr:0 },
   sheathe:{ hip:[0,30], ch:[0,51], hd:[1,60], eF:[8,40], hF:[10,32], eB:[-3,40], hB:[2,31], kF:[5,15], fF:[8,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },
   notoUp: { hip:[0,29], ch:[3,49], hd:[6,58], eF:[14,42], hF:[24,36.5], eB:[-6,41], hB:[-3,32], kF:[6,15], fF:[9,0], kB:[-6,14], fB:[-9,0], sw:Math.PI+0.185, dr:1, sy:1 },   // nōtō standing: the scabbard drawn back in the left hand, the point of the blade at its mouth
   notoIn:{ hip:[0,15], ch:[7,33], hd:[11,41], eF:[14,27], hF:[19,21], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // nōtō: on one knee, the last of the blade sliding home
@@ -1050,7 +1052,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -1660,7 +1662,7 @@ function kill(e, style, dir, o) {
   e.dead = true; if (G.music) { musKill(e); musFlinch(e); }
   const sc = e.d.sc;
   const duelK = (o.counter || (o.sen && erupts.length < 3)) && e.y < 12;
-  const pr = buildFigure(duelK || e.st === 'air' || e.st === 'down' ? e.pose || enemyPose(e) : shockPose(e.pose || enemyPose(e), dir * e.face), enemyStyle(e));
+  const pr = buildFigure(duelK || style === 'cleave' || e.st === 'air' || e.st === 'down' ? e.pose || enemyPose(e) : shockPose(e.pose || enemyPose(e), dir * e.face), enemyStyle(e));
   if ((o.counter || (o.sen && erupts.length < 3)) && e.y < 12) { startErupt(e, pr, dir); erupts[erupts.length - 1].duel = !!o.counter; }
   else dismember(pr, e.x, e.y, e.face, sc, style, dir, e.rot);
   G.kills++; G.killT = G.gtime; G.chiburi = false;
@@ -2309,6 +2311,18 @@ function mvMidare(dir) {
   };
 }
 /* KAZEKIRI — long hold: cross the whole line, sheathe, everything falls apart */
+/* KARASU - by chance, at the end of a Kazekiri through two men or more, he is not standing past the line: he is crouched on the last man's hat, a hand at the hilt.
+   A breath, then a second draw straight down through him. The man parts down the middle as he lands at his feet, and the line behind falls as Kazekiri's does.
+   The line is marked, held and felled exactly as in the plain move; only where he ends differs (beside the last man, not at the far end of the run). Battle only. */
+function perchMan(m) {
+  let b = null; for (const e of m.marks) if (!b || (e.x - b.x) * m.dir > 0) b = e;
+  if (G.mode !== 'play' || G.music || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
+  const ok = !G.karaLast && vrnd() < VAR.kara; G.karaLast = ok; return ok ? b : null;
+}
+function perchTop(e) {   /* the top of a man's hat as he is drawn (his rank's depth and size included) */
+  let top = 0; for (const p of buildFigure(e.pose || enemyPose(e), enemyStyle(e))) if (p.g === 'head') { const y = p.t === 0 ? Math.max(p.y1, p.y2) : p.t === 2 ? Math.max.apply(null, p.p.filter((v, i) => i % 2)) : p.y + p.r; if (y > top) top = y; }
+  const dep = clamp((R - 1) * 1.1, 0, 1); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
+}
 function mvKaze(dir) {
   const ct = counterFor(dir, 380 * R);
   /* KAGERO - by chance there is no run to see: he is gone from where he stood, a pale image of him is cutting beside every man of the line at once,
@@ -2336,6 +2350,15 @@ function mvKaze(dir) {
       }
       if (m.stage === 0) {
         m.stage = 1; P.x = m.x1;
+        const pm = kg ? null : perchMan(m);
+        if (pm) {
+          m.pm = pm; m.vr = 'kara'; m.px = pm.x; m.ph = perchTop(pm); P.x = m.px; P.vx = 0; m.lift = m.ph; m.camX = m.px; m.q = 0.07;
+          snapPose('perch'); P.ss = 0; P.ssV = 0; P.trail.length = 0;
+          for (const a of afters) if ((a.x - m.px) * dir > 4) a.life = 0;   /* nothing of him is left past the man he stands on */
+          inkLine(m.x0 - dir * 40, m.px + dir * 4, 42); vanishFx(m.px, m.ph, dir); SFX.air(m.px);
+          callout((m.counter ? 'COUNTER · ' : '') + 'KARASU', 'Kazekiri · The Crow Alights', G.callout ? G.callout.c : COL.bone); (G.varN = G.varN || {}).kara = (G.varN.kara || 0) + 1;
+          hitstop(170);
+        } else
         if (kg) { m.rv = T.real; arrive(dir, 220); }   /* he is shown once the frame has reached him (below) */
         else { setPose('follow', Infinity); arrive(dir, 220); inkLine(m.x0 - dir * 40, m.x1 + dir * 40, 42); }
         shake(0.2);
@@ -2344,12 +2367,26 @@ function mvKaze(dir) {
       /* KAGERO's arrival is the picture the whole variation is for. On an upright phone the line is longer than the frame and the camera is still on its way, so he waits
          unseen until he is inside it - never longer than 110 ms of real time. Drawing only: he already stands at the far end and the line is already marked. */
       if (m.rv) { const sx = screenOf(P.x, 40)[0]; if ((sx > W * 0.1 && sx < W * 0.9) || T.real - m.rv > 110) { m.rv = 0; P.hide = false; snapPose('follow'); vanishFx(m.x1, 0, -dir); } }
+      if (m.pm && m.stage < 3) {   /* perched; from 370 he comes down through the man, so that he lands as the line is felled (430) */
+        const k = clamp((m.t - 370) / 60, 0, 1);
+        cam.fx = 0; cam.fy = m.ph * 0.45; cam.fz = 1.42; cam.froll = 0; cam.funtil = T.real + 80;   /* the frame goes to him */
+        if (k <= 0) { P.x = m.px; m.lift = m.ph; if (m.t > 290) setPose('perchCoil', 9); }
+        else {
+          if (!m.dv) { m.dv = 1; snapPose('plunge'); SFX.shing(m.px); m.q = 0.5; }
+          P.x = m.px + dir * 32 * k; m.lift = m.ph * (1 - k * k); m.camX = P.x;
+          if (Q.lvl < 2) { const o = figOrg(); afters.push({ prims: buildFigure(P.pose, PSTYLE), x: o[0], y: o[1], face: dir, sc: 1, rot: 0, life: 230, max: 230, c: '#efe6d2' }); }
+        }
+      }
       if (m.stage === 1 && m.marks.length) { cam.tz = 1.16; }
       if (m.t > 260 && m.stage === 1 && m.marks.length && !m.ducked) { m.ducked = 1; duck(0.08, 60); }
-      if (m.t > 262 && m.stage === 1) setPose('sheathe', 14);   // the blade is on its way home before the click
-      if (m.t > 330 && m.stage === 1) { m.stage = 2; setPose('sheathe', Infinity); duck(0.55, 10); SFX.click(); if (m.marks.length) duck(0.06, 40); }
+      if (m.t > 262 && m.stage === 1 && !m.pm) setPose('sheathe', 14);   // the blade is on its way home before the click
+      if (m.t > 330 && m.stage === 1) { m.stage = 2; if (!m.pm) setPose('sheathe', Infinity); duck(0.55, 10); if (!m.pm) SFX.click(); if (m.marks.length) duck(0.06, 40); }
       if (m.t > 430 && m.stage === 2) {
         m.stage = 3; duck(0.55, 30); cam.tz = 1; G.letterT = 0;
+        if (m.pm) {   /* down: he is at the man's feet, and the stroke stands in the air where he came through */
+          m.lift = 0; P.x = m.px + dir * 32; m.camX = undefined; snapPose('land'); stretch(-0.3); dust(P.x, 12); ring(P.x, 4, 44);
+          fx.push({ k: 'vline', x: m.px + dir * 2, y: (m.ph + 8) / 2, h: m.ph + 30, born: T.real, life: 1, max: 1 });
+        }
         if (m.marks.length) {
           G.sun = 1; G.flash = 0.35; G.flashC = '#fff0e0';
         }
@@ -2357,11 +2394,15 @@ function mvKaze(dir) {
         const order = m.marks.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
         const stp = m.s16 || clamp(700 / Math.max(1, order.length), 14, 75);   // Music Play: one man per sixteenth
         if (m.gh) for (const g of m.gh) { const d = Math.abs(g.x - P.x) / Math.max(1, Math.abs(m.x1 - m.x0)); g.life = g.max = 200 + d * (stp * order.length + 280); }   // the ghosts go out one by one, back down the line with the falling   // a long line falls as one wave, not a slow count
-        order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { dir, heavy: true, armor: 3, style: 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
+        order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { dir, heavy: true, armor: 3, style: e === m.pm ? 'cleave' : 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
         if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && (!G.music || musCine('imp'))) { if (KMAX()) { G.impLine = { x0: m.x0, x1: P.x, y: 45, dir }; impact((m.x0 + P.x) / 2, 45, 100, 'neg'); } else impact(P.x, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
         if (m.marks.length >= 2 && SET.kcam !== 'off') G.dolly = { x0: P.x, x1: order[order.length - 1].x, t0: T.real, dur: 420 + stp * order.length };
         if (m.marks.length >= 3) caption('一息', m.marks.length + ' IN ONE BREATH', 2.5);
         m.inv = false;
+      }
+      if (m.pm && m.stage === 3) {   /* the half that showed slides home, and the click */
+        m.q = 0.5 * (1 - clamp((m.t - 480) / 80, 0, 1)); if (m.t > 500) setPose('sheathe', 10);
+        if (m.t > 565 && !m.clk) { m.clk = 1; SFX.click(); }
       }
     }
   };
@@ -2829,7 +2870,7 @@ function drawCutWorld(c, x, y, u) {   // a live close-up of the field around one
   let np = 0; for (let i = pieces.length - 1; i >= 0 && np < 36; i--) if (near(pieces[i])) { drawPiece(pieces[i], FGc); np++; }   // the newest pieces are the ones falling now
   for (const er of erupts) if (near(er)) drawErupt(er, FGc);
   if (Q.lvl === 0 && !c.lean) { ctx.globalAlpha = 0.26; let ne = 0; for (const e of enemies) if (near(e) && ne++ < 14) drawEnemy(e, FGc); ctx.globalAlpha = 1; }   // the living, faded - skipped when frames are tight, and in the triptych   // the living fade back: the panel belongs to the one falling
-  if (!P.dead && !P.hide && near(P)) drawPrims(P.prims, P.x, P.y, P.face, 1, 0, FGc);
+  if (!P.dead && !P.hide && near(P)) { const fo = figOrg(); drawPrims(P.prims, fo[0], fo[1], P.face, 1, fo[2], FGc); }
   ctx.fillStyle = c.bg === 3 ? '#0b0909' : COL.blood; for (const p of parts) if (p.blood && near(p)) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.7, 0, TAU); ctx.fill(); }
 }
 function drawCutBlade(c, x, y, u) {   // the scabbard mouth, close: the last of the blade going home, then the click
@@ -2983,6 +3024,21 @@ function drawLessonCard(h, a) {
   lines.forEach((l, i) => txt(l, cx, y + (56 + 14 * i) * k * FS, 11 * k, 'rgba(239,230,210,.85)', 'center', 600, a * rev));
 }
 
+function cleavePrims(list, cx) {   /* a figure parted along the upright line x = cx (its own coordinates): [the half behind, the half in front] */
+  const A = [], B = [];
+  const clip = (pts, s) => { const o = []; for (let i = 0; i < pts.length; i += 2) { const x1 = pts[i] - cx, y1 = pts[i + 1], j = (i + 2) % pts.length, x2 = pts[j] - cx, y2 = pts[j + 1], in1 = x1 * s >= 0, in2 = x2 * s >= 0; if (in1) o.push(x1 + cx, y1); if (in1 !== in2) o.push(cx, y1 + (y2 - y1) * x1 / (x1 - x2)); } return o; };
+  for (const p of list) {
+    if (p.t === 0) {
+      const a = p.x1 < cx, b = p.x2 < cx;
+      if (a === b) (a ? A : B).push(p);
+      else { const my = p.y1 + (p.y2 - p.y1) * (p.x1 - cx) / (p.x1 - p.x2); A.push(Object.assign({}, p, a ? { x2: cx, y2: my } : { x1: cx, y1: my })); B.push(Object.assign({}, p, a ? { x1: cx, y1: my } : { x2: cx, y2: my })); }
+    } else if (p.t === 1 || p.t === 2) {
+      let pts = p.p; if (p.t === 1) { pts = []; for (let i = 0; i < 16; i++) pts.push(p.x + Math.cos(i / 16 * TAU) * p.r, p.y + Math.sin(i / 16 * TAU) * p.r); }
+      const a = clip(pts, -1), b = clip(pts, 1); if (a.length >= 6) A.push({ t: 2, p: a, c: p.c, g: p.g }); if (b.length >= 6) B.push({ t: 2, p: b, c: p.c, g: p.g });
+    } else (p.x < cx ? A : B).push(p);
+  }
+  return [A, B];
+}
 function dismember(prims, x, y, face, sc, style, dir, rot) {
   const n0 = pieces.length;
   const groups = { head: [], upper: [], lower: [], weapon: [] };
@@ -3006,6 +3062,15 @@ function dismember(prims, x, y, face, sc, style, dir, rot) {
     pieces.push(pc);
     return pc;
   };
+  if (style === 'cleave') {   /* cut from the crown down: the two halves stand a moment, then fall away from each other */
+    let hx = 0, hn = 0; for (const p of groups.head) if (p.t === 1) { hx += p.x; hn++; }
+    const hv = cleavePrims(groups.upper.concat(groups.lower, groups.head), hn ? hx / hn : 0);
+    const bk = make(hv[0], -face * 9, 0, 0, 'body', true), fr = make(hv[1], face * 9, 0, 0, 'body', true);
+    if (bk) { bk.topple = 1; bk.delay = 230; bk.fountain = 0.8; bk.neck = [-1, 36]; }
+    if (fr) { fr.topple = -1; fr.delay = 170; fr.fountain = 0.8; fr.neck = [2, 30]; }
+    make(groups.weapon, dir * rnd(40, 160), rnd(150, 380), rnd(-12, 12), 'weapon');
+    bleed(x, y + 40 * sc, dir, 24);
+  } else
   if (style === 'halve' || style === 'blast') {
     const bl = style === 'blast';   // blast: no slow slide - the top half is thrown down the line of the cut
     const up = make(groups.upper.concat(groups.head), dir * (bl ? rnd(300, 540) : rnd(140, 260)), bl ? rnd(150, 340) : rnd(120, 260), dir * face * (bl ? rnd(6, 11) : rnd(3, 7)), 'upper');
@@ -3864,6 +3929,10 @@ function closeZ() {   // how close the title stands: his hat just under the name
 }
 function openStep(rdt) {   // every frame, before the camera settles
   const was = PIPE.k;
+  if (G.pipeSlow && (G.mode !== 'play' || !P.act || P.act.id !== 'pipecut' || T.real > G.pipeSlow)) {   /* the cut's slow time never outlives the cut: the player's first move is at full speed */
+    if (T.real < G.pipeSlow && G.mode === 'play') { T.slowUntil = T.real; T.slowF = 1; T.sm = 1; PIPE.hold = 0; }
+    G.pipeSlow = 0;
+  }
   if (!PIPE.init) { PIPE.init = 1; cam.cutZ = 1; cam.y = -40; }
   if (G.mode === 'title') { PIPE.k = SET.reduce ? 1 : Math.min(1, PIPE.k + rdt / 1000); PIPE.z = closeZ(); PIPE.pc = null; PIPE.pc2 = null; }   /* how close is settled on the title and kept while the shot opens */
   else if (G.mode !== 'pause' && PIPE.k > 0) { if (SET.reduce) PIPE.k = 0; else if (PIPE.hold > 0) PIPE.hold -= rdt; else PIPE.k = Math.max(0, PIPE.k - rdt / (SHOT_MS - 260)); }   /* the hold before it (pipeDrop) is on top of SHOT_MS's draw back */
@@ -3916,16 +3985,27 @@ function pipeCut(dir) {
   for (let k = 0; k < 7; k++) parts.push({ x: wb[0], y: wb[1], vx: dir * rnd(20, 150), vy: rnd(20, 170), r: rnd(0.6, 1.2), life: rnd(0.25, 0.55), c: k % 2 ? '#e8813a' : '#f2c46a', spark: 1 });   /* the ember knocked out of the bowl */
   for (let k = 0; k < 3; k++) PIPE.puffs.push({ x: wb[0] + rnd(-1, 1), y: wb[1] + rnd(-1, 1), vx: dir * rnd(2, 9), vy: rnd(4, 10), r: rnd(0.9, 1.5), age: 0, life: rnd(0.8, 1.3) });
   at(cx); crack(0.5); tone(2300, 1250, 0.05, 0.09, 'triangle'); noise(0.04, 5200, 2600, 0.14, 'highpass', 0.8);   /* a dry tick: bamboo, not a body */
+  PIPE.cutAt = [cx, cy];
   return true;
+}
+/* The cut is the first thing the game shows, so it is given its weight: the frame is struck (the negative, then ink on paper, bursting from the pipe),
+   then time runs slow while the halves part and the ember scatters, and the close-up stays on it until time is back. Only shown: the first wave waits
+   the same slowed time. A first tap ends the slow time at once (openStep). Music Play keeps the song's clock and has none of it. */
+function pipeBeat() {
+  const c = PIPE.cutAt || [P.x, 40];
+  if (SET.reduce || SET.kcam === 'off') { hitstop(SET.reduce ? 60 : 36); return; }
+  const lite = SET.kcam === 'light';
+  impact(c[0], c[1], lite ? 100 : 150, 'flick'); slowmo(lite ? 0.3 : 0.18, lite ? 420 : 760);
+  PIPE.hold = Math.max(PIPE.hold || 0, lite ? 560 : 900); G.pipeSlow = T.real + 1200;
 }
 function mvPipeCut() {
   const dir = P.face;
   return {
-    id: 'pipecut', name: '', sub: '', t: 0, dur: 840, cancelAt: PIPE_CUT_MS + 70, inv: false, dir, stage: 0,
+    id: 'pipecut', name: '', sub: '', t: 0, dur: 840, cancelAt: PIPE_CUT_MS + 30, inv: false, dir, stage: 0,   /* (was + 70: in the cut's slow time that was most of half a second before a first tap was taken) */
     upd(m) {
       if (m.stage === 0) {
         setPose('stance', 15);   /* the hand comes down from his lips to the hilt as he sinks */
-        if (m.t >= PIPE_CUT_MS) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); if (!G.music) hitstop(36); } else m.dur = m.t; }
+        if (m.t >= PIPE_CUT_MS) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); if (!G.music) pipeBeat(); } else m.dur = m.t; }
       } else if (m.t > PIPE_CUT_MS + 210) setPose('sheathe', 9);
       if (m.stage === 1 && m.t > 740 && !m.clk) { m.clk = 1; SFX.click(P.x); }
     }
@@ -4168,7 +4248,7 @@ function drawImpact() {
   for (const pc of pieces) drawPiece(pc, FG);
   for (const er of erupts) drawErupt(er, FG);
   for (const e of enemies) drawEnemy(e, FG);
-  if (!P.dead) drawPrims(P.prims, P.x, P.y, P.face, 1, 0, hurt ? '#efe6d2' : FG);
+  if (!P.dead && !P.hide) { const fo = figOrg(); drawPrims(P.prims, fo[0], fo[1], P.face, 1, fo[2], hurt ? '#efe6d2' : FG); }
   for (const f of fx) if (f.k === 'arc' || f.k === 'moon') { const keep = fx; fx = [f]; drawFX(false); fx = keep; }
   if (L) {   // the cut itself, the only colour in the frame
     const u = Math.pow(1 / cam.bz, 0.8), a = L.x0 - L.dir * 26 / cam.bz, b = L.x1 + L.dir * 70 / cam.bz, m = lerp(a, b, 0.62), w = 4.6 * u;
@@ -4243,7 +4323,7 @@ function draw() {
     for (const pc of pieces) drawPiece(pc, figC);
     for (const er of erupts) drawErupt(er, figC);
     for (const e of enemies) if (!e.dead && e.vis) { e.prF = FRAME; e.pr = buildFigure(e.pose, enemyStyle(e)); drawPrims(e.pr, e.x, e.y - e.dy, e.face, e.d.sc * (1 - 0.1 * (e.ln || 0) * dep), e.st === 'air' ? e.rot : e.st === 'down' ? -1.45 : 0, figC); }
-    if (!P.dead && G.mode !== 'over' && !P.hide) drawPrims(P.prims, P.x, P.y, P.face, 1, 0, figC);
+    if (!P.dead && G.mode !== 'over' && !P.hide) { const fo = figOrg(); drawPrims(P.prims, fo[0], fo[1], P.face, 1, fo[2], figC); }
     drawFX(inv);
     ctx = main;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.3; ctx.drawImage(RC.c, 0, bandY, W, bandH); ctx.restore();
