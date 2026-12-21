@@ -1,5 +1,5 @@
 {
- "current_best": 258,
+ "current_best": 259,
  "versions": [
   {
    "version": 0,
@@ -3107,6 +3107,18 @@
    "featured": false,
    "note": "The walk was two sines on straight legs with fixed arms. Now the lifted foot's knee rises and drives forward, the hips sway over the standing foot, the weapon hand and the off hand swing against the legs and the weapon's angle rocks with them, the head bobs slightly after the hips, and when they run in across a wide field (the run factor updateEnemy already computes is now kept on the man as runK) the stride lengthens, the feet lift higher and the body leans into it. Footfalls still land where they did, so Music Play's tread on the beat is untouched. Checked in headless Chromium, stepped, at 2x: a strip of a grunt and a spearman walking in at 390x844 (bent knee on the lifted leg, bob, counter-swing) and at 1280x800 on a wide field; pose numbers logged on a wide field stay sane (feet never below the ground); game state with variations silenced matches v250 frame for frame, including a walking group; no console errors.",
    "path": "versions/v258/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 259,
+   "cycle": 43,
+   "title": "Being hit: a jolt, a whipped head, a stagger step; and Uragiri's man feels it coming",
+   "direction": "visual-style",
+   "hypothesis": "If a blow sends a jolt through the man it lands on (chest driven, head and arms left behind, a foot knocked up), and the pieces of a kill come apart from that drawing and not from his walk, hits read as hits; and if the man Uragiri stands behind hunches and starts to turn his head, the held breath has someone in it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Three drawing changes. One: a non-lethal hit was a single lean back. It now opens with a 90 ms jolt (hips and chest driven the way the blow went, both arms flung up, the weapon knocked round, the front foot off the ground), then the head whips back the other way and he comes out of it on a stagger step; the direction is the blow's, so a man cut from behind is driven forward. Two: a kill used to dismember whatever walking or waiting pose he happened to be in; the pieces now come apart from a shock pose (the blow going through him, knees gone), which also varies how the dead lie. Duel deaths, where the body stands while the cuts open, and men already in the air keep their own poses. Three: the man Uragiri appears behind is no longer just held: over 110 ms of real time his shoulders come up, his weapon dips and his head starts round toward the samurai, under the red '!'. Also: a tweened sweep of more than a third of a turn no longer overshoots (the overshoot left a hook in the blade's trail after the kneeling finish), and Uragiri's upright stroke closes in 115 ms. Checked in headless Chromium at 2x, stepped: strips at 390x844 of Uragiri's held breath and of a spearman taking a non-lethal step-cut; game state with variations silenced matches v250 frame for frame for all moves and enemy attacks; 90 single-man taps at both sizes: every man killed, never left hidden, no console errors.",
+   "path": "versions/v259/index.html",
    "date": "2026-12-21"
   }
  ]
