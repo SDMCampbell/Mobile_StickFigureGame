@@ -1,5 +1,5 @@
 {
- "current_best": 246,
+ "current_best": 247,
  "versions": [
   {
    "version": 0,
@@ -2963,6 +2963,18 @@
    "featured": false,
    "note": "Post-run addition (owner request). The owner's own song Look It Up (1:30, 128 BPM bass house by his description, credited as its file's tag has it: dooged) is the second row of the picker, under Doog Goes Round. It is an MP3 in public/music/ (re-encoded LAME VBR quality 5, about 138 kbps, 1.6 MB from 2.2 MB; cover art, lyrics and the generator's comment tag removed), fetched only when picked, as the first song is. No code changes beyond the entry in MUS_SONGS. The beat finder reads 128.01 BPM with full confidence, one grid, two drops (0:30 and 1:07). Played to the end in stepped time at 390x844 and 1280x800: 76 draws of eight kinds, all within 50 ms of their beat, the results sheet shown, no console errors. The picker with two songs fits 390x844, 375x553, 844x390 and 1280x800 without scrolling. Not checked: the song or the cuts against it by ear, real devices. The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
    "path": "versions/v246/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 247,
+   "cycle": 41,
+   "title": "Country Yeet: a third example song in Music Play",
+   "direction": "content",
+   "hypothesis": "If the picker's examples differ in genre as well as tempo, a player without a file hears more of what the mode does with different music.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition (owner request). The owner's own song Country Yeet (2:49, credited as its file's tag has it: dooged) is the third row of the picker. It is an MP3 in public/music/ (re-encoded LAME VBR quality 5, about 118 kbps, 2.5 MB from 3.7 MB; cover art, lyrics and the generator's comment tag removed), fetched only when picked. No code changes beyond the entry in MUS_SONGS. The beat finder reads 135.98 BPM with full confidence, one grid, two drops (1:29 and 2:16); a few quiet windows read at two thirds of that and are counted as the same tempo. The owner gave no tempo for this song, so 136 is the game's reading alone. Played to the end in stepped time at 390x844 (129 draws) and 1280x800 (128): eight kinds, all within 50 ms of their beat, the results sheet shown, no console errors. The picker with three songs fits 390x844, 375x553, 844x390 and 1280x800 without scrolling. Not checked: the song or the cuts against it by ear, real devices. The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
+   "path": "versions/v247/index.html",
    "date": "2026-12-21"
   }
  ]
