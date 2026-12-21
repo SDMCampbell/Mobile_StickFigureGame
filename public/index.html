@@ -4793,7 +4793,7 @@ function menuAct(id) {
    on an ink tray at the foot, BEGIN raised in the middle. */
 function titleMenuLayout(coarse, nRows) {
   const d = DPR, wide = H <= W, mb = (wide ? 14 : 24) * d + SAFE.b * d, ml = 24 * d + SAFE.l * d;
-  const mL = coarse ? '♪ 音 MUSIC PLAY (DESKTOP ONLY)' : '♪ 音 MUSIC PLAY (U) · DESKTOP ONLY',   /* for now Music Play is offered for desktop: the plate says so on every screen (it still opens on a phone) */
+  const mL = coarse ? '♪ 音 MUSIC PLAY' : '♪ 音 MUSIC PLAY (U)',
      sL = coarse ? '◆ MOVES & SETTINGS' : '◆ MOVES & SETTINGS (O)';
   const bL = '始  BEGIN', bS = '';   /* one word on the plate; the line above it is the whole of the controls (a touch or a direction anywhere else still begins) */
   const tight = !wide && H / d < 700, K = menuK();
@@ -5125,8 +5125,47 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     if (nF - p0 > fps * 6) regs.push({ a: p0, b: nF, L: bestP }); else regs[regs.length - 1].b = nF;
     return regs;
   })();
-  let tsec = null;
-  if (tsecF) {   /* each section: refine its period with the comb inside it, then the DP inside it */
+  /* STEADY PHASE — the DP above takes each beat where the onsets are strongest, so when an off-beat (open hats, a pumping bass) comes in as loud as the kick it can slide half a beat
+     and stay there, and the bar line slides with it. A song at one tempo does not do that: its beat keeps its place and only drifts. So the beat is also tracked as a phase against
+     the song's own period: one state per half frame, a step of at most a frame and a half a beat (3.7% of tempo), each beat scored together with the two beats either side of it.
+     The evidence is the onset envelope plus an accent envelope made of the middle one of the three bands at each moment: a kick or a snare moves two bands at once, while the open
+     hats of a house drop, the sub of a drum and bass line or an off-beat stab move one, so of two lanes half a beat apart the one with the drums on it wins. The best path is the grid: it follows a slow drift in tempo, and it may jump to another phase only at a
+     fixed price that a few bars of clearly better evidence repay (an edit, a bar with a beat missing) and an even contest between the kick and the off-beat never does.
+     Measured against the owner's drum stems (v249), bar lines the game had on the right beat and within 60 ms: Chord's Prayer 37% before, 100% now (the DP had 98% of the first drop's
+     kicks on the off-beat and the bar line a beat out after it); Doog Goes Round 0% before (bar one sat on beat 3, then 2, with 40% of the song half a beat out), 98% now. */
+  const steady = (P, a, b) => {
+    const nS = Math.max(8, Math.round(P * 2)), K = Math.floor((b - a - 2) / P) + 1; if (K < 16) return null;
+    const ev = new Float32Array(nF); { const ac2 = new Float32Array(nF), w = Math.round(fps * 0.35), c = new Float64Array(nF + 1);
+      for (let t = 0; t < nF; t++) { let l = 0; for (let d = 0; d <= 5 && t + d < nF; d++) if (fLo[t + d] > l) l = fLo[t + d];   /* the thump of a kick reaches the low band up to 60 ms after its click */
+        const m = Math.max(fMid[t], fMid[t - 1] || 0, fMid[t + 1] || 0) / mm, h = Math.max(fHi[t], fHi[t - 1] || 0, fHi[t + 1] || 0) / mh; l /= ml;
+        ac2[t] = Math.max(Math.min(l, m), Math.min(Math.max(l, m), h)); c[t + 1] = c[t] + ac2[t]; }   /* the middle one of the three bands: a drum moves two of them at once, a hat or a bass note one */
+      let m2 = 0, s2 = 0; for (let t = 0; t < nF; t++) { const x0 = Math.max(0, t - w), x1 = Math.min(nF, t + w + 1); ac2[t] = Math.max(0, ac2[t] - (c[x1] - c[x0]) / (x1 - x0)); m2 += ac2[t] / nF; }
+      for (let t = 0; t < nF; t++) s2 += (ac2[t] - m2) * (ac2[t] - m2); s2 = Math.sqrt(s2 / nF) || 1;
+      for (let t = 0; t < nF; t++) ev[t] = smo[t] + 1.5 * Math.max(ac2[t], 0.6 * (ac2[t - 1] || 0), 0.6 * (ac2[t + 1] || 0)) / s2; }
+    const ei = t => { const i = Math.floor(t), f = t - i; return i < 0 || i + 1 >= nF ? 0 : ev[i] * (1 - f) + ev[i + 1] * f; };
+    const raw = new Float32Array(K * nS), E = new Float32Array(K * nS), ST = 3, LAM = 0.12, JUMP = 250, BK = new Int8Array(K * nS), JM = new Int32Array(K); let C = new Float32Array(nS), C2 = new Float32Array(nS);
+    for (let k = 0; k < K; k++) for (let j = 0; j < nS; j++) raw[k * nS + j] = ei(a + k * P + j * P / nS);
+    for (let k = 0; k < K; k++) for (let j = 0; j < nS; j++) { let s = 0; for (let d = -2; d <= 2; d++) if (k + d >= 0 && k + d < K) s += raw[(k + d) * nS + j]; E[k * nS + j] = s; }
+    for (let j = 0; j < nS; j++) C[j] = E[j];
+    for (let k = 1; k < K; k++) {
+      let jm = 0; for (let q = 1; q < nS; q++) if (C[q] > C[jm]) jm = q; JM[k] = jm;
+      for (let j = 0; j < nS; j++) { let bv = C[jm] - JUMP, bs = 99; for (let s = -ST; s <= ST; s++) { const v = C[(j - s + nS) % nS] - LAM * s * s; if (v > bv) { bv = v; bs = s; } } C2[j] = E[k * nS + j] + bv; BK[k * nS + j] = bs; }
+      const sw = C; C = C2; C2 = sw;
+    }
+    let j = 0; for (let q = 1; q < nS; q++) if (C[q] > C[j]) j = q;
+    const st = new Int32Array(K); let nj = 0; for (let k = K - 1; k > 0; k--) { const s = BK[k * nS + j]; if (s === 99) { const pj = JM[k]; let d = j - pj; if (d > nS / 2) d -= nS; if (d < -nS / 2) d += nS; st[k] = d; j = pj; nj++; } else { st[k] = s; j = (j - s + nS) % nS; } }
+    const out = []; let u = j; for (let k = 0; k < K; k++) { u += st[k]; const f = a + k * P + u * P / nS; if (f >= a && f < b - 1 && (!out.length || f - out[out.length - 1] > 0.5 * P)) out.push(f); }
+    out.jumps = nj; return out;
+  };
+  /* A stretch whose pulse reads weak in the autocorrelation (a sparse, syncopated beat under a rap; a verse with the drums pulled back) is still in time if its onsets sit on the
+     grid: where more than half of the strong onsets fall within 35 ms of a beat or a half-beat (a passage with no beat manages a quarter, by chance), it is not played free.
+     Measured against the drum stem of Benjamin Button Disease (v249): 56 of its 100 seconds were being played free over a steady 94 BPM beat. */
+  const gridFit = (sb, a, b) => { let n = 0, hit = 0, k = 0; for (let t = Math.max(2, a); t < Math.min(nF - 2, b); t++) { if (!(on[t] > 2 && on[t] >= on[t - 1] && on[t] > on[t + 1] && on[t] >= on[t - 2] && on[t] >= on[t + 2])) continue;
+    while (k + 1 < sb.length && sb[k + 1] <= t) k++; const p0 = sb[k], p1 = k + 1 < sb.length ? sb[k + 1] : p0 + bestP; let d = Math.min(Math.abs(t - p0), Math.abs(t - p1), Math.abs(t - (p0 + p1) / 2)); n++; if (d <= 3) hit++; }
+    return n >= 8 ? hit / n : 0; };
+  let tsec = null, sb0 = null, plain = !tsecF;
+  if (tsecF && tsecF.every(g => g.L === bestP)) { sb0 = steady(bestP, 0, nF); if (sb0) { an_dbg.fit = []; for (const g of tsecF) if (g.weak) { const f = gridFit(sb0, g.a, g.b); an_dbg.fit.push([+(g.a / fps).toFixed(1), +(g.b / fps).toFixed(1), +f.toFixed(2)]); if (f >= 0.55) g.weak = 0; } plain = !tsecF.some(g => g.weak); } }
+  if (tsecF && !plain) {   /* each section: refine its period with the comb inside it, then the DP inside it */
     const combR = (P, a, b) => { let best = -1, bp = 0; for (let ph = 0; ph < P; ph += 0.5) { let s2 = 0, n = 0; for (let t = a + ph; t < b - 1; t += P) { s2 += si(t); n++; } s2 /= n || 1; if (s2 > best) { best = s2; bp = ph; } } return [best, bp]; };
     const out = []; tsec = [];
     for (const g of tsecF) {
@@ -5144,6 +5183,9 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     }
     if (out.length > 8) { bf.length = 0; out.forEach(f => bf.push(f)); } else tsec = null;
   }
+  if (!tsec) { const sb = sb0 || steady(bestP, 0, nF); if (sb) { let s0 = 0, s1 = 0; for (const f of bf) s0 += si(f); for (const f of sb) s1 += si(f);
+    an_dbg.st = { r: s0 > 0 ? s1 / s0 : 0, n: sb.length, dp: bf.length, jumps: sb.jumps };
+    if (!an_dbg.noSteady) { bf.length = 0; sb.forEach(f => bf.push(Math.round(f))); } } }
   /* sub-frame: each beat to the centroid of the onset peak around it */
   const OFS = (N / 2 - HOP * 0.5) / sr + 0.011;
   const beats = bf.map(t => { let s = 0, w = 0; for (let d = -2; d <= 2; d++) { const v = on[t + d] || 0; s += v * d; w += v; } const tt = t + (w > 0 ? clampN(s / w, -1.5, 1.5) * 0.6 : 0); return tt / fps + OFS; });
@@ -5204,6 +5246,7 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   /* DRIVE — how hard the music is pushing on a fixed scale, the same for every song (momentum is measured against the song's own range; drive is not):
      the tempo, how clearly the beat stands out of the flux (the kick and the snare on the eighth-note grid against what falls between),
      how many hits a second, the low end, and the level against the song's own loudest. A song with a driving beat from bar 1 plays fast from bar 1. */
+  let hotD = false;
   const drv = (() => {
     const F = [], dbs = [];
     for (let b = 0; b < nBr; b++) {
@@ -5219,6 +5262,7 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     const top = dbs.slice().sort((x, y) => x - y)[Math.floor(0.9 * (dbs.length - 1))] || 0;
     const d = F.map(f => { const T = clampN((f.bpm - 85) / 40, 0, 1), P = clampN((f.onR - 1.4) / 1.2, 0, 1), D = clampN((f.dens - 0.8) / 1.6, 0, 1), Lo = clampN((f.low - 4.4) / 0.6, 0, 1), Lv = clampN((f.db - top + 13) / 6, 0, 1) * clampN((f.db + 52) / 10, 0, 1);
       f.T = T; f.P = P; f.D = D; f.Lo = Lo; f.Lv = Lv; return T * Lv * clampN(0.45 * P + 0.4 * D + 0.25 * Lo, 0, 1); });
+    hotD = F.length > 1 && F[0].D + F[1].D >= 1 && F[0].Lv + F[1].Lv >= 1.5;
     const sm = d.map((v, b) => { const w = [d[b - 1], v, d[b + 1]].filter(x => x !== undefined).sort((x, y) => x - y); return w[w.length >> 1]; });   /* one odd bar is not a change */
     if (tsec ? tsec.every(g => g.free) : bc < 2.2 && twMed < 0.6) sm.fill(0);   /* no pulse, no drive: a song with no beat stays free and calm */
     else if (tsec) sm.forEach((v, b) => { const tb = bars[b].t - OFS; if (tsec.some(g => g.free && tb >= g.t0 - 0.5 && tb < g.t1)) sm[b] = 0; });
@@ -5227,7 +5271,10 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   })();
   /* the momentum a listener feels: it climbs no faster than a build can climb (it has to be earned), falls with the music, and a drop slams it straight up */
   const rawM = raw.map((v, b) => Math.max(v, Math.min(raw[b - 1] === undefined ? v : raw[b - 1], raw[b + 1] === undefined ? v : raw[b + 1])));   /* a one-bar fill or dropout is not a change of section */
-  const RATE = 0.028 * barS, env0 = []; for (let b = 0; b < nBr; b++) env0.push(b ? Math.min(rawM[b], env0[b - 1] + RATE) : Math.min(rawM[0], 0.3));
+  /* a song with no intro (it opens on the chorus, drums and bass already in) has nothing to earn: where the first two bars are as strong as the song's middle bar and full of hits, the momentum starts there.
+     Benjamin Button Disease, against its stems (v249): drums and bass at full level from bar 1, and the game spent 12 seconds climbing to it. */
+  const hot0 = (() => { if (nBr < 8) return false; const md = raw.slice().sort((x, y) => x - y)[nBr >> 1]; return rawM[0] >= 0.85 * md && rawM[1] >= 0.85 * md && md >= 0.4 && hotD; })(), E0 = hot0 ? rawM[0] : Math.min(rawM[0], 0.3);
+  const RATE = 0.028 * barS, env0 = []; for (let b = 0; b < nBr; b++) env0.push(b ? Math.min(rawM[b], env0[b - 1] + RATE) : E0);
   const drops = [], demoted = [];
   for (let b = 4; b < nBr; b++) {
     let pre = 0, pn = 0, post = 0, qn = 0; for (let j = Math.max(0, b - 8); j < b; j++) { pre += raw[j]; pn++; } for (let j = b; j < Math.min(nBr, b + 4); j++) { post += raw[j]; qn++; }
@@ -5235,11 +5282,17 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     pre = Math.min(pre / pn, p4 / p4n); post /= qn; const s = post - pre; bars[b].rise = s;
     let built = 0; for (let j = Math.max(0, b - 24); j < b - 3; j++) built = Math.max(built, env0[j]);   /* momentum held at least four bars before it */
     let pr4 = 0; for (let j = Math.max(0, b - 5); j < b - 1; j++) pr4 += raw[j] / 4;
-    if (post > 0.8 && raw[b] - raw[b - 1] > 0.2 && pr4 < post - 0.03 && s <= 0.18) { if (built >= 0.4) drops.push({ b, t: bars[b].t, s: 0.8 * (raw[b] - raw[b - 1]) * (0.5 + built) }); continue; }   /* the floor falls out for a bar at the top of a build, then the drop */
+    let pr3 = 0, p3n = 0; for (let j = Math.max(0, b - 5); j < b - 1; j++) { pr3 += raw[j]; p3n++; } pr3 /= p3n || 1;   /* the four bars before the bar that fell out */
+    if (post > 0.8 && raw[b] - raw[b - 1] > 0.2 && pr4 < post - 0.03 && s <= 0.18 && raw[b - 1] < pr3 - 0.1) { if (built >= 0.4) drops.push({ b, t: bars[b].t, s: 0.8 * (raw[b] - raw[b - 1]) * (0.5 + built) }); continue; }   /* the floor falls out for a bar at the top of a build, then the drop */
     if (s > 0.18 && post > 0.6 && raw[b] > raw[b - 1] + 0.08) (built >= 0.4 ? drops : demoted).push({ b, t: bars[b].t, s: s * (0.5 + built) });
   }
   drops.sort((a, b) => b.s - a.s); const keep = []; for (const d of drops) if (keep.every(k => Math.abs(k.b - d.b) >= 12)) keep.push(d); keep.sort((a, b) => a.t - b.t);
-  const env = []; for (let b = 0; b < nBr; b++) env.push(keep.some(d => d.b === b) ? rawM[b] : b ? Math.min(rawM[b], env[b - 1] + RATE) : Math.min(rawM[0], 0.3));
+  /* the drop is the bar the drums come in on: where the level rises first (the bass creeping back under a breakdown) and the drive only jumps a bar or three later, the drop is that later bar.
+     Chord's Prayer's third drop, against its stems (v249): the bass returns at bar 100, the kick on every beat at bar 103. */
+  for (const d of keep) if (drv[d.b] < 0.5) for (let j = d.b + 1; j <= Math.min(nBr - 1, d.b + 4); j++) if (drv[j] - drv[j - 1] >= 0.3 && drv[j] >= 0.7 && raw[j] >= raw[d.b] && keep.every(k => k === d || Math.abs(k.b - j) >= 8)) { d.b = j; d.t = bars[j].t; break; }
+  /* a pause is not a reset: when the music comes back after two or three bars of silence, the momentum it held before them is still there (Look It Up stops dead twice and slams back both times;
+     only one of the two can be a drop, and the other was being climbed to all over again) */
+  const env = []; for (let b = 0; b < nBr; b++) env.push(keep.some(d => d.b === b) ? rawM[b] : b ? Math.min(rawM[b], Math.max(env[b - 1] + RATE, env[b - 2] || 0, env[b - 3] || 0, env[b - 4] || 0)) : E0);
   for (const d of keep) {   /* a build climbs toward its drop: from where the music last sat low, the momentum ramps bar by bar to just under the drop */
     let a = d.b - 1; while (a > 0 && d.b - a < 24 && rawM[a - 1] >= 0.35 && rawM[a - 1] <= rawM[a] + 0.08) a--;   /* back through the climb (not through a breakdown: that is quiet on purpose) */
     for (let j = Math.max(0, a - 4); j < a; j++) if (rawM[j] >= rawM[a] + 0.25) { a = Math.max(a, d.b - 4); break; }   /* come down from a peak: that is a breakdown, and only its last four bars rise */
@@ -6147,7 +6200,7 @@ function musUI() {
 #mu h2{margin:0 0 6px;font-size:22px}#mu p{margin:0 0 10px;color:#a89c88;font-size:13px}
 #mu button{width:100%;min-height:52px;text-align:left;background:#2a2522;color:#efe6d2;border:1px solid #4a423c;border-radius:4px;margin:6px 0;padding:6px 12px;font:inherit;cursor:pointer}
 #mu button small{display:block;color:#a89c88;font-size:12px}#mu button:focus-visible{outline:2px solid #d9b45c;outline-offset:2px}
-#mu .eg{margin:8px 0 0;font-size:12px;color:#a89c88}#mu .songs{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+#mu .eg{margin:8px 0 0;font-size:12px;color:#a89c88}#mu .drop.nod{display:none}#mu .songs{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
 #mu .go{background:#9e0f18;border-color:#c8171f}#mu .go small{color:#f0dcc0}#mu .demo{border-color:#d9b45c;background:#2e2618}#mu .drop{border:1px dashed #5a514a;border-radius:4px;padding:12px;text-align:center;color:#a89c88;font-size:13px;margin:6px 0}
 #mu.over .drop{border-color:#d9b45c;color:#efe6d2;background:#2a2522}#mu .bar{height:6px;background:#2e2825;border-radius:3px;overflow:hidden;margin:12px 0 6px}#mu .bar i{display:block;height:100%;width:0;background:#d9b45c;transition:width .15s}
 #mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}
@@ -6156,7 +6209,7 @@ function musUI() {
 #mu .pk{position:relative;width:fit-content;max-width:calc(100% - 14px);margin:2px auto 10px;padding:9px 0 11px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}#mu .pk::before,#mu .pk::after{content:'';position:absolute;left:-7px;right:-7px;height:9px;border-radius:4px;background:linear-gradient(90deg,#b08a3e 0 9px,transparent 9px calc(100% - 9px),#b08a3e calc(100% - 9px)),linear-gradient(#4a3424,#2a1d14 55%,#140d08)}#mu .pk::before{top:0}#mu .pk::after{bottom:0;height:11px}#mu .pk canvas.poster{max-width:calc(100% - 16px);border:solid #6a1f1a;border-width:10px 7px 12px;box-sizing:content-box;border-radius:0;padding:1px;background:#c9a456;box-shadow:none}
 @media (min-width:700px) and (min-height:960px),(min-width:700px) and (min-height:700px) and (pointer:coarse){#mu .card{zoom:1.22;max-height:calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / 1.22)}}
 @media (max-height:520px) and (min-width:560px){#mu .card{width:min(760px,100%)}#mu .card:has(canvas.poster){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}#mu .card:has(canvas.poster) .pk{grid-row:1/span 3;margin:0 7px}#mu .card:has(canvas.poster) canvas.poster{height:calc(100dvh - 82px - max(16px,var(--sat)) - max(16px,var(--sab)));max-height:none;width:auto;margin:0}#mu .card:has(canvas.poster) .foot{position:static;margin:0;padding:0;background:none}
-#mu .card:has(.drop){display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:start}#mu .card:has(.drop)>h2,#mu .card:has(.drop)>p{grid-column:1/-1}#mu .card:has(.drop) .songs{display:contents}#mu .card:has(.drop)>.eg{display:none}#mu .card:has(.drop) .drop{align-self:stretch;display:flex;align-items:center;justify-content:center}#mu button{min-height:46px;margin:4px 0}}`;
+#mu .card:has(.drop){display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:10px;align-items:start}#mu .card:has(.drop)>h2,#mu .card:has(.drop)>p{grid-column:1/-1}#mu .card:has(.drop) .songs{display:contents}#mu .card:has(.drop)>.eg{display:none}#mu .card:has(.drop) .drop:not(.nod){align-self:stretch;display:flex;align-items:center;justify-content:center}#mu .card:has(.drop)>button,#mu .card:has(.drop) .songs>button{align-self:stretch}#mu button{min-height:46px;margin:4px 0}}`;
   document.head.appendChild(st);
   const el = MUS.el = document.createElement('div'); el.id = 'mu'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Music Play');
   document.body.appendChild(el);
@@ -6172,7 +6225,7 @@ function musHide() { if (MUS.el) MUS.el.style.display = 'none'; MUS.open = false
 function musEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 function musPick(err) {
   musShow(`<h2>音 — Music Play</h2><p>Bring a song. It plays, and the samurai fights to it on his own — every cut on the beat. The file never leaves this device.</p>
-<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().length ? `<p class="eg">Or fight to an example song</p><div class="songs">${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${(f.artist ? musEsc(f.artist) + ' · ' : '')}${musDemoMeta(i).bpm ? musDemoMeta(i).bpm + ' BPM · ' : ''}${musDemoMeta(i).len}</small></button>`).join('')}</div>` : ''}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
+<button class="go" data-a="file">Choose a song…<small>MP3, WAV, OGG, M4A — any audio file</small></button><div class="drop${touchUI() ? ' nod' : ''}">or drop an audio file here</div>${musLiveAvail().any ? `<button data-a="live">聴 Listen along — ${musLiveAvail().tab ? 'play music in another tab' : 'play music out loud nearby'}<small>Beta · Spotify, YouTube, anything: the game listens and finds the beat as it plays</small></button>` : ''}${musDemos().length ? `<p class="eg">Or fight to an example song</p><div class="songs">${musDemos().map((f, i) => `<button class="demo" data-a="demo" data-i="${i}">▶ ${musEsc(musDemoMeta(i).title)}<small>${(f.artist ? musEsc(f.artist) + ' · ' : '')}${musDemoMeta(i).bpm ? musDemoMeta(i).bpm + ' BPM · ' : ''}${musDemoMeta(i).len}</small></button>`).join('')}</div>` : ''}${err ? `<p class="err">${musEsc(err)}</p>` : ''}<button data-a="back">${touchUI() ? '◂ Back' : '◂ Back (Esc)'}</button>`);
 }
 function musProg(k, msg) {
   if (!MUS.el || !MUS.open) return; const b = MUS.el.querySelector('.bar i'), m = MUS.el.querySelector('.msg');
@@ -6279,7 +6332,9 @@ const MUS_SONGS = [
   { file: 'music/doog-goes-round.mp3', title: 'Doog Goes Round', artist: 'dooged', bpm: 174, len: '4:41' },
   { file: 'music/look-it-up.mp3', title: 'Look It Up', artist: 'dooged', bpm: 128, len: '1:30' },
   { file: 'music/country-yeet.mp3', title: 'Country Yeet', artist: 'dooged', bpm: 136, len: '2:49' },
-  { file: 'music/hear-our-prayer.mp3', title: 'Hear Our Prayer', artist: 'dooged', bpm: 126, len: '4:03' }
+  { file: 'music/chords-prayer.mp3', title: 'Chord’s Prayer', artist: 'dooged', bpm: 126, len: '4:03' },
+  { file: 'music/danis-eyebrow.mp3', title: 'Dani’s Eyebrow', artist: 'dooged', bpm: 131, len: '3:20' },
+  { file: 'music/benjamin-button-disease.mp3', title: 'Benjamin Button Disease', artist: 'dooged', bpm: 94, len: '1:41' }
 ];
 async function musSong(d) {   /* fetch the file, then it goes the way of any song the player brings */
   audioOn(); if (!AC) { musPick('This browser cannot play audio here.'); return; }
