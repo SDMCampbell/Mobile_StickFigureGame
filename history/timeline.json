@@ -1,5 +1,5 @@
 {
- "current_best": 266,
+ "current_best": 267,
  "versions": [
   {
    "version": 0,
@@ -3203,6 +3203,18 @@
    "featured": false,
    "note": "Battle's Uragiri holds a breath in real time and slow motion, which Music Play does not have. Music Play gets its own form, built on the plain step: when the step is aimed at one man alone on his ground, about one time in four (never twice running, not under reduced motion) the dash is not drawn. He vanishes with the upright stroke of ink, a pale image of him already stands behind the man, the man starts, the stroke lands on him from behind at the instant the plain step's would (and throws him back the way the samurai came), and the samurai is standing past him, facing back, blade out, before it goes home. Called out as URAGIRI. Whole-song check at 390x844 and 1280x800, silenced, at normal odds and forced: all 168 (166 on desktop) cuts land, none missed, offsets identical to every earlier run (mean +0.07 ms, -17.33 to +8.00). Forced, 11 of the song's 87 steps were Uragiri; at normal odds 3 or 4. Film strip of one inside the song at 390x844 (2x), including the song's own struck frame on that kill. Battle is unchanged: variations silenced still match v250 frame for frame; 90 single-man taps at both sizes, every man killed, no console errors.",
    "path": "versions/v266/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 267,
+   "cycle": 44,
+   "title": "KAWARIMI: he cut an afterimage",
+   "direction": "core-interaction",
+   "hypothesis": "If a man who is already swinging finds the samurai gone (his blow finishes through a pale image while the samurai stands behind him), the teleport stops being only an attack on a standing man and becomes the answer to an attack, which is what 'teleports behind you' means.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "A second form of Uragiri for a man caught mid-swing, and the first chance animation for counters. When the step is aimed at one man alone who is in his tell, six times in ten (VAR.kawa, never twice running, battle only) it is KAWARIMI: the samurai is gone, the man's blow comes down in real time through the pale image left where he stood (with its smear; the image parts in a puff of pale flecks and a stroke, and is gone), a red '?' stands over him, the samurai is behind him with his hand on the hilt for a slightly longer breath (190 ms), and the cut comes from behind. Against the Oni it is a true counter ('COUNTER \u00b7 KAWARIMI', gold): the cut does the counter's triple damage and plays the counter's struck frame. Outcomes are the same as the plain moves they stand in for: a grunt mid-swing dies either way; the Oni is left on 3 of 6 with the samurai unhurt either way, checked over 150 frames after each. The Ronin and other bosses never get it. Checked in headless Chromium, stepped: film strips at 390x844 (2x) of a grunt and of the Oni; variations silenced still match v250 frame for frame, including a plain counter on the Oni and a cut on a swinging grunt; no console errors.",
+   "path": "versions/v267/index.html",
    "date": "2026-12-21"
   }
  ]

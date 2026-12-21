@@ -1011,7 +1011,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -1934,6 +1934,11 @@ function mvSenko(dir) {
   // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
   const sw1 = !!tgt && !blocked && !ct && SET.kcam !== 'off', sw = sw1 && swath >= 2, lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= (e.sen && G.gtime - e.sen < 600 ? 3 : 1);
   let vr = 'ripple', um = false;
+  if (ct && tgt === ct && !ct.d.boss && SET.kcam !== 'off' && !G.music && G.mode === 'play' && ct.y < 8 && !ct.fm && !G.uraLast) {   /* KAWARIMI as a counter: the Oni's blow falls on an afterimage */
+    const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
+    const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b);
+    if (path.length === 1 && path[0] === ct && vrnd() < VAR.kawa) { G.uraLast = true; return senkoUra(dir, f, ct, true, true); }
+  }
   if (sw1) {
     const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
     const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b).sort((p, q) => (p.x - q.x) * dir);
@@ -1943,7 +1948,7 @@ function mvSenko(dir) {
     /* Music Play's Uragiri: the step itself is untouched (same sweep, same place to stand), so the cut cannot leave its beat; only what is seen differs */
     um = !!G.music && G.forceVar === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && !G.uraLast && vrnd() < VAR.ura;
     if (G.forceVar) vr = G.forceVar;
-    else if (uraOK && !G.uraLast && vrnd() < VAR.ura) vr = 'ura';
+    else if (uraOK && !G.uraLast && vrnd() < (isTell(tgt) ? VAR.kawa : VAR.ura)) vr = 'ura';   /* a man caught mid-swing is the likeliest to find him gone */
     else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
     else if (sw && nL >= 3) {
       if (SET.reduce) vr = Math.random() < 0.3 ? 'click' : 'ripple';
@@ -1956,7 +1961,7 @@ function mvSenko(dir) {
     G.stopGap = vr === 'stop' ? 0 : gap + 1;
     (G.varN = G.varN || {})[vr] = (G.varN[vr] || 0) + 1;
     if (KMAX() && vr !== 'stop' && vr !== 'blink' && vr !== 'moon' && T.real - (G.whip ? G.whip.t0 : -1e9) > 380 && (!G.music || musCine('whip'))) { G.whip = { t0: T.real, dir, n: nL, dur: 260 + 12 * Math.min(10, nL) }; SFX.whip(P.x, nL); if (R < 1.6) slowmo(0.35, 110 + 10 * Math.min(4, nL)); }   // up close the step ramps: the pass in slow time, the arrival at full speed   // MAX: the camera whips along the cut and the frame smears
-    if (vr === 'ura') return senkoUra(dir, f, tgt);
+    if (vr === 'ura') return senkoUra(dir, f, tgt, isTell(tgt), false);
     if (vr === 'stop') { G.stopT = T.real; return senkoStop(dir, f, x1, path, lethal); }
     if (vr === 'blink') return senkoBlink(dir, f, x1, path, lethal);
     if (vr === 'moon') return senkoMoon(dir, f, x1, path, lethal);
@@ -2002,15 +2007,15 @@ function mvSenko(dir) {
 }
 /* URAGIRI — a step variation for one man: there is no dash. He is gone from where he stood, and is standing behind the man with his hand on the hilt.
    A held breath in which the man has not yet understood; then the draw, from behind. He ends behind where the man was, facing back the way he came. */
-function senkoUra(dir, f, tgt) {
-  const x0 = P.x, xb = tgt.x + dir * 31, pre = 60, hold = 150;
+function senkoUra(dir, f, tgt, kw, counter) {   /* kw: the man was mid-swing (KAWARIMI: his blow finishes on the afterimage); counter: he is duel class, and the cut is a counter */
+  const x0 = P.x, xb = tgt.x + dir * (31 + (tgt.d.sc > 1.2 ? 8 : 0)), pre = 60, hold = kw ? 190 : 150;
   return {
-    id: 'senko', name: f ? 'SHUKUCHI ×' + (f + 1) : 'URAGIRI', sub: f ? 'Uragiri · Behind you' : 'Behind you', t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
+    id: 'senko', counter: !!counter, name: (counter ? 'COUNTER · ' : '') + (kw ? 'KAWARIMI' : f ? 'SHUKUCHI ×' + (f + 1) : 'URAGIRI'), sub: kw ? 'He cut an afterimage' : f ? 'Uragiri · Behind you' : 'Behind you', t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
     dir, x0, x1: xb, hit: new Set(), cut: [], rt: 0, stage: 0, camX: x0,
     upd(m) {
       if (m.stage === 0) {   // gone: an afterimage and a pinch of air where he stood
-        m.stage = 1; ghost(x0, 0, dir, 420, 'stance'); vanishFx(x0, P.y, dir); P.hide = true; P.trail.length = 0;
-        if (!tgt.dead) { tgt.frozen = true; tgt.cutMark = 0; }
+        m.stage = 1; m.g0 = ghost(x0, 0, dir, kw ? 520 : 420, 'stance'); vanishFx(x0, P.y, dir); P.hide = true; P.trail.length = 0;
+        if (!tgt.dead) { tgt.frozen = true; tgt.cutMark = 0; if (kw && tgt.d.wpn !== 'bow') { tgt.st = 'strike'; tgt.t = 120; tgt.uraK = 1; tgt.face = -dir; SFX.swish(tgt.x, 1); } }
         m.tg = tgt;
         slowmo(0.1, pre + hold + 30);
       } else if (m.stage < 3) m.rt += T.rdt || 0;
@@ -2020,15 +2025,20 @@ function senkoUra(dir, f, tgt) {
         if (m.rt >= pre) {   // and he is there, behind the man, the blade still home
           m.stage = 2; P.hide = false; P.x = xb; P.y = 0; P.face = -dir; snapPose('stance'); P.peek = 5; vanishFx(xb, 0, -dir); m.camX = xb;
           at(xb); metal(1760, 0.16, 0.04);
-          if (!tgt.dead) { popText(tgt.x, tgt.y + 82 * tgt.d.sc, '!', COL.red, 20); tgt.uraT = T.real; }
+          if (!tgt.dead) { popText(tgt.x, tgt.y + 82 * tgt.d.sc, kw ? '?' : '!', COL.red, 20); if (!kw) tgt.uraT = T.real; }
         }
+      }
+      if (kw && !m.gc && m.rt >= 85) {   /* his blow arrives where the samurai was: the image parts and is gone */
+        m.gc = 1; if (m.g0) { m.g0.life = Math.min(m.g0.life, 150); m.g0.max = 150; }
+        fx.push({ k: 'arc', x: x0 + dir * 8, y: 40, dir: -dir, r: 34, a: -0.5, w: 5, life: 0.2, max: 0.2 });
+        for (let i = 0; i < 8; i++) parts.push({ x: x0 + (i % 3 - 1) * 5, y: 22 + i * 5, vx: (i % 2 ? 1 : -1) * (40 + i * 14), vy: 30 + i * 9, r: 1.6, life: 0.4, c: '#efe6d2', spark: 1 });
       }
       if (m.stage === 2) { P.ss = -0.4 * (1 - easeOut(clamp((m.rt - pre) / 80, 0, 1))); P.ssV = 0; }   // he arrives edge-on and fills out (in real time: the world around him is all but stopped)
       if (m.stage === 2 && m.rt >= pre + hold) {   // the draw
         m.stage = 3; P.peek = 0; T.slowUntil = T.real; T.slowF = 1; T.sm = 1; /* the breath is over: the cut is at full speed */ setPose('cutMid', Infinity); P.ss = 0.18; P.ssV = 0; SFX.shing(P.x);
         if (!tgt.dead) {
-          tgt.frozen = false; tgt.uraT = 0; m.hit.add(tgt.id);
-          hitEnemy(tgt, 1, { dir: -dir, kx: 60, stun: 380, armor: 0, style: 'decap' });
+          tgt.frozen = false; tgt.uraT = 0; tgt.uraK = 0; m.hit.add(tgt.id);
+          hitEnemy(tgt, 1, { dir: -dir, kx: 60, stun: 380, armor: 0, style: 'decap', counter: !!counter });
           slashArc(tgt.x, tgt.y + 40 * tgt.d.sc, -dir, 36, rnd(-0.3, 0.3), 7); SFX.cut(tgt.x); hitstop(45); shake(0.2, -dir, 0);
         }
         if (G.combo > m.c0) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; }
@@ -3600,13 +3610,16 @@ function simWorld(dt, gms, rdt) {
     const tgt = enemyPose(e);
     if (!e.cur) e.cur = clonePose(tgt);
     const rate = e.mwK > 0 ? (e.mwK > 0.72 ? 40 : 26) : e.mw && e.mw.k === 'flee' ? 30 : e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;
-    if (e.uraT && e.frozen) lerpPoseInto(e.cur, tgt, 1 - Math.exp(-28 * rdt / 1000));   // in real time: the world around them is all but stopped
+    if ((e.uraT || e.uraK) && e.frozen) {   // in real time: the world around them is all but stopped
+      const sw0 = e.cur.sw, lk = 1 - Math.exp(-(e.uraK && !e.uraT ? 40 : 28) * rdt / 1000); lerpPoseInto(e.cur, tgt, lk);
+      if (e.uraK && e.st === 'strike' && (e.d.wpn === 'sword' || e.d.wpn === 'club')) { let d = tgt.sw - sw0; while (d > 0.3) d -= TAU; while (d < -TAU) d += TAU; e.cur.sw = sw0 + d * lk; }   /* Kawarimi: his blow finishes, through the place the samurai was */
+    }
     if (!e.frozen) {
       const sw0 = e.cur.sw, lk = 1 - Math.exp(-rate * dt); lerpPoseInto(e.cur, tgt, lk);
       if (e.st === 'strike' && (e.d.wpn === 'sword' || e.d.wpn === 'club')) { let d = tgt.sw - sw0; while (d > 0.3) d -= TAU; while (d < -TAU) d += TAU; e.cur.sw = sw0 + d * lk; }   // a chop comes down over the top and through the front, never round behind him
     }
     e.pose = e.cur;
-    if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && !e.frozen && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false) {   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
+    if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && (!e.frozen || e.uraK) && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false) {   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
       const p = e.pose, L2 = e.d.wpn === 'spear' ? 64 : e.d.wpn === 'club' ? 42 : 30, L1 = e.d.wpn === 'spear' ? 40 : 6, q = e.trP && e.tr ? e.trP : { x: p.hF[0], y: p.hF[1], sw: p.sw };
       const n = Math.min(8, Math.max(1, Math.ceil(Math.abs(p.sw - q.sw) / 0.28))); e.tr = e.tr || [];
       for (let j = 1; j <= n; j++) { const f = j / n, hx = lerp(q.x, p.hF[0], f), hy = lerp(q.y, p.hF[1], f), a = lerp(q.sw, p.sw, f), ca = Math.cos(a), sa = Math.sin(a);   // a wide swing in one frame is still an arc: the frames between are filled in
