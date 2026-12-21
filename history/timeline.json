@@ -1,5 +1,5 @@
 {
- "current_best": 261,
+ "current_best": 262,
  "versions": [
   {
    "version": 0,
@@ -3143,6 +3143,18 @@
    "featured": true,
    "note": "The second chance attack animation. About one Tsuiraku in four (VAR.kuru 0.3, own dice, never twice running, battle only, not under reduced motion) is KURUMA, 'Falling Wheel'. He appears in the sky tucked, with the blade held out past his head, makes a quarter turn while he hangs and one and three quarter more on the way down, and lands in Tsuiraku's landing on Tsuiraku's frame. New plumbing that other moves can use: a move can turn the whole figure over (m.rot, about his middle, through figOrg); the scarf, the blade trail and afterimages follow the turn, and the trail fills in the arc between two frames so a fast turn draws a wheel and not a polygon. Pale turned images of him hang down the fall path and an upright stroke of ink marks it for a tenth of a second at the landing; the wheel's own trail is cleared on landing so nothing hangs over the held impact frame. Checked in headless Chromium, stepped: film strips at 390x844 (2x) alone, with two men and with four including an Oni, and at 1280x800; with the wheel forced, kills, positions, combo, health and move clock match plain Tsuiraku frame for frame at both sizes in four line-ups (two men, a mixed four, men on the left, nobody); variations silenced still match v250 for every move; no console errors.",
    "path": "versions/v261/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 262,
+   "cycle": 43,
+   "title": "The samurai is struck: the blow lands, throws him back, and a low step catches him",
+   "direction": "visual-style",
+   "hypothesis": "If the frame that is held red when he is hit shows the blow landing on him (not a man standing upright), and he then goes back and is caught on a low step, losing a life reads as a blow and not as a colour change.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Being hit was one pose, and the held red frame showed him still standing at ease because the new pose had not begun. Now three: the contact frame (chest driven back, head and arms left behind, a foot off the ground) is set outright so the held frame shows it; then the lean back while he slides; then a low braced step with the hand back at the hilt before he stands. The same goes for the shove from a charging formation. Also this round, before the review: played in real time with real keys at 1280x800 and touch at 390x844 and 844x390 with all three chance variations at their normal odds (begin, taps both sides, a hold, pause; Uragiri and Setsuna came up on their own; no errors), and measured frame cost in a six-man scene over 1,350 frames: 8.5 ms a frame with variations silenced, 9.7 ms with every move forced to its variation (software rendering, so real devices sit well under this). Checked: film strip at 390x844 (2x) of the hit; game state with variations silenced matches v250 frame for frame, including the hit itself; no console errors.",
+   "path": "versions/v262/index.html",
    "date": "2026-12-21"
   }
  ]

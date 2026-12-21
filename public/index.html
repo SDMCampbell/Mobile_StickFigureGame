@@ -764,6 +764,8 @@ const POSES = {
   spinBack:{ hip:[0,28], ch:[-3,48], hd:[-6,57], eF:[2,58], hF:[-4,68], eB:[-8,46], hB:[-12,52], kF:[8,14], fF:[14,0], kB:[-10,13], fB:[-17,0], sw:2.55, dr:1 },
   cutRise:{ hip:[2,24], ch:[10,44], hd:[15,52], eF:[16,52], hF:[20,62], eB:[3,38], hB:[8,40], kF:[14,12], fF:[22,0], kB:[-11,11], fB:[-18,0], sw:1.35, dr:1 },
   cutSpin:{ hip:[0,24], ch:[-6,42], hd:[-9,50], eF:[-14,40], hF:[-26,36], eB:[-2,34], hB:[-8,30], kF:[10,12], fF:[16,0], kB:[-14,12], fB:[-22,0], sw:Math.PI - 0.15, dr:1 },
+  hurtHit:{ hip:[-1,29], ch:[-10,43], hd:[-8,51], eF:[1,43], hF:[12,47], eB:[-9,45], hB:[1,50], kF:[6,16], fF:[12,4], kB:[-8,14], fB:[-12,0], sw:0, dr:0 },   /* the frame the blow lands: chest driven back, head and arms left behind, a foot off the ground */
+  hurtRec:{ hip:[-4,24], ch:[-2,41], hd:[1,49], eF:[8,34], hF:[10,27], eB:[-8,34], hB:[-4,28], kF:[8,13], fF:[14,0], kB:[-12,11], fB:[-20,0], sw:0, dr:0 },   /* and the step that catches him, low, hand back at the hilt */
   hurt:   { hip:[-3,28], ch:[-9,46], hd:[-13,54], eF:[2,38], hF:[8,34], eB:[-14,40], hB:[-20,44], kF:[4,14], fF:[8,0], kB:[-8,14], fB:[-12,0], sw:0, dr:0 },
   smoke:  { hip:[0,30], ch:[1,50], hd:[2.5,58.6], eF:[10,44], hF:[13.5,54.7], eB:[-4,39], hB:[3,30], kF:[6,15], fF:[9,0], kB:[-6,15], fB:[-9,0], sw:-0.2, dr:0 },   // the title: a kiseru at his lips, the other hand resting on the hilt (sw is the pipe's angle while the blade is home)
   smokeLow:{ hip:[0,30], ch:[1,50], hd:[2,59.2], eF:[8,38.5], hF:[16,45], eB:[-4,39], hB:[3,30], kF:[6,15], fF:[9,0], kB:[-6,15], fB:[-9,0], sw:0.14, dr:0 },   // ...and lowered while the smoke leaves him
@@ -1844,7 +1846,7 @@ function hurtPlayer(e) {
   if (R > 1.3 && G.wave >= 6) showHint('linger');
   G.red = 1; hitstop(90); shake(0.45, sgn(P.x - e.x), 0.3); SFX.hurt();
   bleed(P.x, P.y + 44, sgn(P.x - e.x), 10);
-  setPose('hurt', Infinity);
+  snapPose('hurtHit');   /* the held frame shows the blow landing, not a man standing */
   if (P.hp <= 0) die();
 }
 function die() {
@@ -3217,7 +3219,7 @@ function fmImpale(e, dir) {   // he steps onto braced points: thrown back; wound
   showHint('spearwall');
   if (P.dead || P.inv > 0) { if (P.act && P.act.id === 'senko') P.act.inv = false; P.vx = -dir * 300; return; }
   G.fmImp = (G.fmImp || 0) + 1;
-  if (!G.braceBroke || G.fmImp <= 2) { P.act = null; P.inv = 600; P.hurtT = 240; setPose('hurt', Infinity); P.vx = -dir * 340; bleed(P.x, P.y + 44, -dir, 4); return; }   // the first time it only throws him back
+  if (!G.braceBroke || G.fmImp <= 2) { P.act = null; P.inv = 600; P.hurtT = 240; snapPose('hurtHit'); P.vx = -dir * 340; bleed(P.x, P.y + 44, -dir, 4); return; }   // the first time it only throws him back
   hurtPlayer(e); P.vx = -dir * 340;
 }
 function formPose(e, p) {   // stance cues for the formations
@@ -3457,7 +3459,7 @@ function updatePlayer(dt, gms) {
       && !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 170)) { G.chiburi = true; P.act = mvChiburi(); }
   // idle posing
   if (!P.act) {
-    if (P.hurtT > 0) setPose('hurt', 20);
+    if (P.hurtT > 0) setPose(P.hurtT > 205 ? 'hurtHit' : P.hurtT > 80 ? 'hurt' : 'hurtRec', P.hurtT > 80 ? 26 : 16);   /* struck, thrown back, caught on a low step */
     else if (P.air) setPose('air', 12);
     else if (active && held[active]) {
       const k = tierOf(now() - held[active].t);
