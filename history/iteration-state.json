@@ -8,14 +8,14 @@
  "run_number": 10,
  "run_start_version": 250,
  "target_version": 286,
- "last_completed_version": 283,
- "strongest_version": 283,
+ "last_completed_version": 284,
+ "strongest_version": 284,
  "in_progress_round": {
-  "version": 284,
-  "started": "2026-12-21T15:54:15-05:00",
+  "version": 285,
+  "started": "2026-12-21T15:56:11-05:00",
   "step": 1
  },
- "next_round_brief": "Run 10 round 34 (v284). Strongest: v283 (same build as v281). Verification: tablet 768x1024 and desktop 1280x800 with ver.js, and the keyboard through every move on desktop (tap, three hold tiers, both sides, pause, quit to title and back), then reduced motion, lowest quality and flash guard in v285, release candidate in v286.",
+ "next_round_brief": "Run 10 round 35 (v285). Strongest: v284 (same build as v281). Verification: reduced motion at 390x844 (which variations still show, and that none leaves him unseen), the lowest quality level forced, and the flash guard setting, each with ver.js; then the release candidate in v286 with Music Play on a second song, the full regression once more, and next_run_starting_brief.",
  "last_cycle_review": "Cycle 5 of run 10 (v275-280): frame cost measured against v250 and the heavier effects tied to the quality governor (v275); reduced motion gone through variation by variation, and Kawarimi's afterimage kept under it (v276); footwork, so his feet stay planted and step one at a time instead of sliding (v277); each variation's sounds logged and swishes given to the two that were silent (v278); the samurai turns to face a Kage who appears behind him, and the title, opening and the full teleport exchange looked over (v279); the review pass and the wheel's ghost images thinned (v280). Biggest difference: v277, the only one a player sees all the time; standing and shifting now look like a man on his feet. What became repetitive: three of six rounds were checks that changed almost nothing, which is what the cycle was for. Directions: visual-style, core-interaction (the governor), navigation (reduced motion, sound). What I moved away from: a faster head turn as the cue for the Kage, which could not be told apart on film. More ambitious next: nothing. Cycle 6 is verification only, one screen size or mode per round, fixing only what is found, ending in the release candidate.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -41,6 +41,6 @@
   "Sound was checked by logging which sounds are triggered on which frame; nobody has listened to it."
  ],
  "next_run_starting_brief": "Starting brief for a future run (after run 9, v206-v241, menus). Strongest: v241 (release candidate). Protect: the menu materials (paper/inkred/ink/lacquer plates, kakejiku scrolls, gold ring), first-frame tap areas, ask-twice leaves (two real presses >= 200 ms apart, held keys ignored), the 400 ms resume hold, the scroll that reads, zero-inset layouts, the flash guard (<= 3 full-screen flashes/s), the screen-reader lines (#say short, #help keys), the duel bench and Music Play sync (stepped |max| 8.3 ms). Open: (1) real devices: notched iPhone, iPhone SE, Android, iPad, with VoiceOver/TalkBack and NVDA (everything here was emulated in headless Chromium); (2) the SE title's sound pill nearly touches the IAI hanko at 375x553; (3) a deliberate seal tap within 300 ms of a fighting press still draws a cut first (trade-off kept); (4) panelFit zooms DOM text down to 0.84 on the shortest screens (small text about 10 px there): a denser compact layout would be better; (5) the flash guard is a whole-screen proxy of WCAG 2.3.1, not a certified photosensitivity test. Ambitious: a shareable clip export of a Music Play run, or song-driven stages.",
- "updated": "2026-12-21T15:54:15-05:00",
+ "updated": "2026-12-21T15:56:11-05:00",
  "run_focus": "Run 10 (6 x 6), owner 2026-12-21: 'do an agile-loops run refining the animations - adding some extra frames/details so that everything looks smoother + new attack animations that have a chance to trigger along with the current implementation + I wonder if we could implement a new type of attack/animation/movement some kind of instant transmission \"teleports behind you kid\" animation'. Scope: (1) in-between frames and detail for the samurai and the enemies (draws, cuts, steps, sheathing, walking, wind-ups, hits, falls, idling), (2) new attack animations that trigger by chance beside the existing ones without changing when a cut lands, (3) a teleport-behind attack. Protect: input timing and hit timing, Music Play sync (cuts on their beats), the duel's counter window, 60 fps at scale, reduced motion, the flash guard. v242-v250 were post-run additions between runs 9 and 10; this run starts from v250."
 }
