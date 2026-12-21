@@ -972,13 +972,39 @@ const P = {
 function stretch(v) { P.ss = v; P.ssV = 0; }
 function arrive(dir, slide) { P.ss = -0.2; P.ssV = 0; P.vx += dir * (slide || 140); skid(P.x, dir); }
 function skid(x, dir) { for (let i = 0; i < 7; i++) parts.push({ x: x - dir * rnd(0, 18), y: 1, vx: dir * rnd(40, 220), vy: rnd(10, 70), r: rnd(1.5, 3.5), life: rnd(0.25, 0.5), c: 'rgba(60,52,46,.45)', dust: 1 }); decals.push({ x: x - dir * 10, w: 22, a: 0.18, mud: 1, y: -1, born: G.gtime, seed: Math.random() * 99 }); }
+/* IN-BETWEENS — a pose set with Infinity used to be swapped in within a single frame: the cut was one drawing, then the next. Now the frame it is set on is the
+   contact drawing (part of the way there, the blade mid-swing with its smear behind it) and the next two or three frames carry the swing through, a little past
+   the pose and back. Only the drawing changes: every hit still lands on the frame it always did. */
+const TWN = { dash: [34, 0.5], follow: [70, 0.3], kneel: [70, 0.3], spinBack: [70, 0.3], land: [45, 0.5], hurt: [40, 0.5], stance: [50, 0.3], deep: [50, 0.3], plunge: [50, 0.4], air: [50, 0.4], notoIn: [50, 0.4], noto: [40, 0.3], sheathe: [60, 0.3] };
+const backOut = u => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2);
 function setPose(name, rate) {
+  const snap = rate === Infinity;
+  if (snap && (P.tw ? P.tw.to === name : P.at === name)) { P.poseT = name; P.poseRate = Infinity; return; }   // the same drawing, held
   P.poseT = name; P.poseRate = rate === undefined ? 18 : rate;
-  if (rate === Infinity) P.pose = clonePose(POSES[name]);
+  if (!snap) { P.tw = null; P.at = null; return; }
+  const to = POSES[name], k = TWN[name] || [50, 0.4], fr = clonePose(P.pose);
+  let d = to.sw - fr.sw; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+  { const lo = Math.min(fr.sw, fr.sw + d), hi = Math.max(fr.sw, fr.sw + d); for (const q of [-Math.PI / 2, 3 * Math.PI / 2, -5 * Math.PI / 2]) if (q > lo + 0.05 && q < hi - 0.05) { d -= sgn(d) * TAU; break; } }   // never down through the ground: the blade goes the other way round
+  P.tw = { to: name, from: fr, t: 0, dur: k[0], k0: k[1], dsw: d, back: !!to.dr, fresh: 1 }; P.at = null;
+  if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
+  tweenPose(k[1]);
+}
+function bladeAt(d) { const p = P.pose; return toWorld(p.hF[0] + Math.cos(p.sw) * d, p.hF[1] + Math.sin(p.sw) * d, P.x, P.y, P.face, 1, 0); }
+function tweenPose(e) {
+  const w = P.tw, a = w.from, b = POSES[w.to], o = P.pose;
+  for (const k of J) { o[k][0] = a[k][0] + (b[k][0] - a[k][0]) * e; o[k][1] = a[k][1] + (b[k][1] - a[k][1]) * e; }
+  if (o.fF[1] < 0) o.fF[1] = 0; if (o.fB[1] < 0) o.fB[1] = 0;
+  o.sw = a.sw + w.dsw * e; o.dr = b.dr;
+}
+function tweenStep(ms) {
+  const w = P.tw; if (w.fresh) { w.fresh = 0; return; }
+  w.t += ms; const u = clamp(w.t / w.dur, 0, 1);
+  if (u >= 1) { P.pose = clonePose(POSES[w.to]); P.at = w.to; P.tw = null; return; }
+  tweenPose(w.k0 + (1 - w.k0) * (w.back ? backOut(u) : easeOut(u)));
 }
 function resetPlayer() {
   Object.assign(P, { x: 0, y: 0, vx: 0, vy: 0, face: 1, hp: 5, inv: 0, air: false, hide: false, peek: 0, act: null, dead: false, hurtT: 0, trail: [], ss: 0, ssV: 0 });
-  P.pose = clonePose(POSES.idle); P.poseT = 'idle';
+  P.pose = clonePose(POSES.idle); P.poseT = 'idle'; P.tw = null; P.at = 'idle';
   P.scarf = []; for (let i = 0; i < 9; i++) P.scarf.push({ x: -i * 5, y: 50, px: -i * 5, py: 50 });
 }
 resetPlayer();
@@ -2381,7 +2407,7 @@ function bleed(x, y, dir, n) {
 }
 function ghost(x, y, face, life, pose) {   // a pale afterimage standing where he was - or where, for an instant, he seemed to be
   if (SET.reduce) return null;
-  const g = { prims: buildFigure(pose ? POSES[pose] : P.pose, PSTYLE), x, y, face, sc: 1, life, max: life, c: '#efe6d2' };
+  const g = { prims: buildFigure(pose ? POSES[pose] : P.tw ? POSES[P.tw.to] : P.pose, PSTYLE), x, y, face, sc: 1, life, max: life, c: '#efe6d2' };
   afters.push(g); if (afters.length > 70) afters.splice(0, afters.length - 70); return g;
 }
 function afterimage(bright) {
@@ -2829,7 +2855,7 @@ function startGame() {
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
   G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
-  if (op) { P.pose = op.pose; P.poseT = op.t; cam.x = op.x; cam.y = op.y; pipeDrop(); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
+  if (op) { P.pose = op.pose; P.poseT = op.t; P.tw = null; P.at = null; cam.x = op.x; cam.y = op.y; pipeDrop(); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
   startWave(1);
   setTimeout(() => showHint('start'), 900);
 }
@@ -3312,7 +3338,7 @@ function updatePlayer(dt, gms) {
     else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
     else if (P.poseT === 'sheathe') setPose('idle', 6);
   }
-  if (P.poseRate !== Infinity) lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt));
+  if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
   const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */

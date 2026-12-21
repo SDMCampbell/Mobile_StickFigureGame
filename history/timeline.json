@@ -1,5 +1,5 @@
 {
- "current_best": 250,
+ "current_best": 251,
  "versions": [
   {
    "version": 0,
@@ -3011,6 +3011,18 @@
    "featured": false,
    "note": "Post-run addition (owner request). In Music Play a click or a tap on the song's line at the foot of the frame moves the song there, and so does a press on the bar under the song's name on the pause screen (the skip stays paused). The fight is not wound forward or back: the song restarts from the bar line at or just before the place pressed, the field is cleared, and the director takes its plan up from there as it does at the top of a song (musSeek, musStart(at)). The draws of the first second and a half after a skip are let go, because nobody could walk in for them; the first cut comes about 1.9 s after the skip. The kill count and the draws already made are kept, and the draws jumped over are not counted against him on the results sheet. With a mouse the line thickens under the pointer and shows the time it would skip to; a finger gets a taller strip (18 px above the line, down to the edge of the screen). Not while listening along, where there is no song to move. Checked in headless Chromium: in stepped time, Chord's Prayer at 390x844 and 1280x800 with skips forward, back, to the start, into the bar before a set-piece and to the last seconds: every skip landed on a bar line, 99% of the cuts after them on a true beat by the drum stem, the song ended and the results sheet came up, no console errors. With the real audio clock and real presses at 1280x800 (mouse) and 390x844 (touch): a press at half way put the clock at half way, a press in the field did nothing, a press on the pause bar moved the clock and stayed paused, and the cuts after resuming were within 15 ms of their beats. Not checked: by ear, real devices (the strip at the very foot of a phone sits beside the system's home gesture). The snapshot here is index.html alone and needs public/music/ beside it for the example songs.",
    "path": "versions/v250/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 251,
+   "cycle": 42,
+   "title": "His cuts are swung, not swapped: in-between frames for every snapped pose",
+   "direction": "polish",
+   "hypothesis": "If the frame a cut lands on shows the blade part-way through its arc with a smear behind it, and the next two or three frames carry the swing through and a little past the pose, a player sees a sword being swung where before he saw one drawing replaced by another, and no hit moves by a frame.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Run 10 opens (owner: smoother animation with extra frames and detail, new attack animations that trigger by chance, and a teleport-behind attack). Reading the code and a film strip of one Senko on a phone showed why the samurai looked stepped: every cut, dash and finish was set with setPose(name, Infinity), one held drawing that popped to the next in a single frame; only the sheathe and the idle were eased (the enemies already ease between states). Now a snapped pose is a short tween: the frame it is set on is the contact drawing (30 to 50 percent of the way, blade mid-swing, with the blade's last positions seeded into the ribbon trail so the smear is there at once), then two or three frames carry it through with a small overshoot and back (34 to 70 ms depending on the pose). The blade never sweeps down through the ground: if the short way round would, it goes over the top. Ghosts of 'the same cut a pace ahead' still use the finished pose. Checked in headless Chromium with a seeded random stream and stepped frames: film strips of Senko (follow and kneel finishes), Midare and Kazekiri at 390x844 show the blade at intermediate angles on the frames after each cut; kills, his position, combo and action clock match v250 frame for frame over 150 frames for Senko (one man, a rank), Midare, Tsuiraku, Kazekiri, Kamaitachi, Kasumi and a grunt's attack at 390x844 and 1280x800; no console errors.",
+   "path": "versions/v251/index.html",
    "date": "2026-12-21"
   }
  ]
