@@ -1,5 +1,5 @@
 {
- "current_best": 274,
+ "current_best": 275,
  "versions": [
   {
    "version": 0,
@@ -3299,6 +3299,18 @@
    "featured": false,
    "note": "The game teaches with one-line hints, each shown once per run. A new one fires the first time a Kage completes his blink: 'The Kage is gone, and BEHIND you. Tap that side before the knife lands'. It joins the same queue as the others, so it waits if another lesson is on screen (checked by state: it is queued on the frame he appears; in the test it sat behind a new-draw card that the test's wave jump had raised). Review checks before the cycle closed found one real fault from v273: the frequency test reported the samurai unseen for up to 47 frames. A chain link from the fourth on hides the dash, and when the kill camera's slow motion caught him mid-link he stayed hidden for most of a second. Fixed: he is unseen for at most 120 ms of real time, then the dash is drawn after all; the same test now reports 7 frames at most. Other review checks: real keys at 1280x800 and touch at 390x844 and 844x390 in real time, everything at normal odds, no errors; 90 single-man taps at both sizes, every man killed, never two Uragiri running; the arena bot at 400 ms reaction over 150 s, two seeds: 10 and 11 blinks, none cost a life; variations silenced match v268 frame for frame over 300 frames in ten line-ups.",
    "path": "versions/v274/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 275,
+   "cycle": 46,
+   "title": "Frame cost in a crowd, measured; the new effects step aside when frames are tight",
+   "direction": "layout",
+   "hypothesis": "If the run's additions cost a visible share of a frame in a late-wave crowd, a slow phone would pay for them; measuring says whether they do, and tying the optional ones to the game's own quality governor makes sure they are the first thing to go.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "A 25-second stepped fight in a standing crowd of 34 mixed men with a bot throwing every move, same dice for each build, timing update plus draw (headless software rendering, so absolute numbers are far above a real device). Phone size at 2x: v250 mean 34.7 ms, median 15; this build mean 36.1 to 36.9, median 15. Desktop 1280x800: 29.1 against 29.5, median 11 against 12. The median frame costs the same; the mean is carried by a few very long frames (the struck-frame panels, 150 ms and up in software) that v250 has too, and run-to-run noise is about 3 ms. So the run's animation costs a few percent at most. One change all the same: the game already lowers its own drawing quality when its frame time runs long (reflections first); at its lowest level the enemy weapon smears are now neither recorded nor drawn, Kuruma leaves no turned afterimages and Kagero shows eight images, not fourteen. With quality forced to that level, three runs each of v274 and this build gave means of 17.3 to 18.5 and 16.3 to 19.9: no difference I can separate from noise, which I record as it is. Variations silenced match v268 frame for frame; no console errors.",
+   "path": "versions/v275/index.html",
    "date": "2026-12-21"
   }
  ]

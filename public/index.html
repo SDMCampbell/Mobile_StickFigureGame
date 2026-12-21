@@ -2289,7 +2289,7 @@ function mvKaze(dir) {
         while (m.gh.length < 9 && m.gh.length <= Math.floor(k * 8.99)) { const g = ghost(P.x, 0, dir, 1700); if (!g) break; m.gh.push(g); }   // he is seen all along the line at once
         }
         region(px, P.x + dir * 20, -10, 140, e => { if (!e.frozen) { e.frozen = true; m.marks.push(e);
-          if (kg) { const n = m.marks.length, hy = Math.max(0, e.y); if (m.gh.length < 14) { const g = ghost(e.x - dir * 27, hy, dir, 1700, KP[(n * 2 + (m.x0 | 0)) % 5]); if (g) m.gh.push(g); } hazeArc(e.x - dir * 4, hy + 40, dir, n); }
+          if (kg) { const n = m.marks.length, hy = Math.max(0, e.y); if (m.gh.length < (Q.lvl ? 8 : 14)) { const g = ghost(e.x - dir * 27, hy, dir, 1700, KP[(n * 2 + (m.x0 | 0)) % 5]); if (g) m.gh.push(g); } hazeArc(e.x - dir * 4, hy + 40, dir, n); }
         } });
         return;
       }
@@ -2360,7 +2360,7 @@ function mvMeteor(dir) {
         const k = clamp((m.t - 215) / 95, 0, 1); P.x = cx; P.y = gy + H0 * (1 - k * k); P.vy = 0;
         if (kuru) {   /* a quarter turn while he hangs, the rest on the way down */
           m.rot = -TAU * 2 * (k > 0 ? 0.125 + 0.875 * k : 0.125 * Math.pow(clamp((m.t - 155) / 60, 0, 1), 2)); P.ss = 0; P.ssV = 0;
-          if (k > 0 && k < 1) { const o = figOrg(); afters.push({ prims: buildFigure(P.pose, PSTYLE), x: o[0], y: o[1], face: dir, sc: 1, rot: o[2], life: 240, max: 240, c: '#efe6d2' }); }
+          if (k > 0 && k < 1 && Q.lvl < 2) { const o = figOrg(); afters.push({ prims: buildFigure(P.pose, PSTYLE), x: o[0], y: o[1], face: dir, sc: 1, rot: o[2], life: 240, max: 240, c: '#efe6d2' }); }
         } else
         if (k > 0) { afterimage(true); P.afterT = 12; }
         if (k >= 1) {
@@ -3646,7 +3646,7 @@ function simWorld(dt, gms, rdt) {
       if (e.st === 'strike' && (e.d.wpn === 'sword' || e.d.wpn === 'club')) { let d = tgt.sw - sw0; while (d > 0.3) d -= TAU; while (d < -TAU) d += TAU; e.cur.sw = sw0 + d * lk; }   // a chop comes down over the top and through the front, never round behind him
     }
     e.pose = e.cur;
-    if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && (!e.frozen || e.uraK) && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false) {   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
+    if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && (!e.frozen || e.uraK) && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false && Q.lvl < 2) {   /* when frames are tight the smears step aside first */   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
       const p = e.pose, L2 = e.d.wpn === 'spear' ? 64 : e.d.wpn === 'club' ? 42 : 30, L1 = e.d.wpn === 'spear' ? 40 : 6, q = e.trP && e.tr ? e.trP : { x: p.hF[0], y: p.hF[1], sw: p.sw };
       const n = Math.min(8, Math.max(1, Math.ceil(Math.abs(p.sw - q.sw) / 0.28))); e.tr = e.tr || [];
       for (let j = 1; j <= n; j++) { const f = j / n, hx = lerp(q.x, p.hF[0], f), hy = lerp(q.y, p.hF[1], f), a = lerp(q.sw, p.sw, f), ca = Math.cos(a), sa = Math.sin(a);   // a wide swing in one frame is still an arc: the frames between are filled in
@@ -4392,7 +4392,7 @@ function drawEnemy(e, figC) {
     // weapon edge goes red
     drawPrims(prims.filter(p => p.g === 'weapon'), e.x, e.y + yOff, e.face, sc, rot, `rgba(200,23,31,${0.4 + 0.5 * q})`, 1, 2.5);
   }
-  if (e.tr && e.tr.length > 1 && !LOD) {   // the weapon's smear: a fan from where it was to where it is, fading from its old edge
+  if (e.tr && e.tr.length > 1 && !LOD && Q.lvl < 2) {   // the weapon's smear: a fan from where it was to where it is, fading from its old edge
     const tr = e.tr, n = tr.length;
     for (let i = 1; i < n; i++) {
       const p0 = tr[i - 1], p1 = tr[i], al = 0.42 * (i / (n - 1)) * (1 - p1.age / 130);
