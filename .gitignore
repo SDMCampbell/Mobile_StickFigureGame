@@ -1,0 +1,7 @@
+# Showcase videos and their frames are review material, not part of the game: they stay out of the repository.
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.m4v
+*.avi
