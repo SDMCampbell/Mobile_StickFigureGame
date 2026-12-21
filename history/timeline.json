@@ -1,5 +1,5 @@
 {
- "current_best": 253,
+ "current_best": 254,
  "versions": [
   {
    "version": 0,
@@ -3047,6 +3047,18 @@
    "featured": true,
    "note": "When a move ended the pose's blade flag went to 0 in one frame: the katana disappeared and the click played over a man with empty hands. Now any sheathing with the blade out plays a noto in the time the move already allowed before its click (66 to 170 ms, from the old easing rate): first the blade comes round to the scabbard's mouth while the left hand draws the scabbard back through the belt to meet it (a new notoUp pose and a scabbard shift, sy), then it slides home gathering speed, only the steel still outside being drawn, and a small glint marks the tsuba meeting the mouth. Kazekiri, Senba and Mugen, which used to swap to the sheathed pose on the very frame of their click, now start the blade home 70 to 100 ms before it; the chiburi after a lull takes an unhurried 390 ms. Checked in headless Chromium, stepped and seeded: zoomed film strips at 390x844 of the end of a Senko (4 frames: round, in, in, home, glint), Kazekiri and the chiburi (the slide is visible over about 20 frames); game state matches v250 frame for frame over 220 frames for every move plus a three-step chain at 390x844 and 1280x800, now with the page's frame loop and clock stubbed so two runs of the same build always agree (before this the comparison itself differed between runs once in eight); no console errors.",
    "path": "versions/v253/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 254,
+   "cycle": 42,
+   "title": "Uragiri: he is gone, and is standing behind the man",
+   "direction": "core-interaction",
+   "hypothesis": "If now and then a tap on a lone man shows no dash at all (he vanishes, is standing behind the man with his hand on the hilt for a held breath, then draws from behind), the player gets the 'teleports behind you' beat the owner asked for, without the step's outcome changing.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "A new Senko variation, URAGIRI (Behind you), the owner's third ask. When a tap finds one killable man alone on open ground it is taken about three times in ten and never twice running (in practice a little under a quarter of such steps; Setsuna keeps its own quarter). There is no dash: an afterimage and an upright stroke of ink close where he stood; 60 ms later he is 31 units behind the man, edge-on and filling out, facing the man's back, blade still home with a hand of steel showing; the man is held and a red '!' rises over him; the world runs at a tenth speed for the 150 ms breath (choreographed in real time, like Setsuna), then time snaps back to full speed for the draw: a level cut from behind through the in-betweens of v251, the head goes the way he came from, and the noto of v253 follows. Same damage as the step it replaces; he ends 15 units short of the step's usual place and facing back. Its own dice (vrnd) decide it, so taking or not taking it never shifts the game's other random choices; chances live in a VAR table exposed on __IAI (0 silences, 1 forces). Not in Music Play yet: there the cut must land on the planned latency. A new fx, vline, fades in real time so it closes while the world is held. Checked in headless Chromium, stepped: film strips at 390x844 of the whole move (gone 3 frames, behind 9, hitstop on the cut 5, head off, noto, glint); 240 single-man taps (grunt, archer, kage, alternating sides) at 390x844 and at 1280x800 with Reduce motion: 51 and 55 Uragiri, 63 and 58 Setsuna, the rest plain steps, never two Uragiri running, every man killed, no hit taken, he is never left hidden, no console errors; with VAR.ura = 0 the game state still matches v250 frame for frame for every move.",
+   "path": "versions/v254/index.html",
    "date": "2026-12-21"
   }
  ]

@@ -1002,6 +1002,9 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
+const VAR = { ura: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
+function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
 function bladeAt(d) { const p = P.pose; return toWorld(p.hF[0] + Math.cos(p.sw) * d, p.hF[1] + Math.sin(p.sw) * d, P.x, P.y, P.face, 1, 0); }
 function tweenPose(e) {
@@ -1848,7 +1851,8 @@ function execRelease(r) {
 }
 function drawVoice(m) {   // every draw has its own voice
   const x = P.x;
-  if (m.id === 'senko') { SFX.shing(x); SFX.rush(x); if (m.flow) { at(x); const fq = 660 * Math.pow(2, m.flow / 6); tone(fq, fq, 0.2, 0.06, 'triangle', 0, 0.3); } }
+  if (m.vr === 'ura') SFX.air(x);   // no draw is heard yet
+  else if (m.id === 'senko') { SFX.shing(x); SFX.rush(x); if (m.flow) { at(x); const fq = 660 * Math.pow(2, m.flow / 6); tone(fq, fq, 0.2, 0.06, 'triangle', 0, 0.3); } }
   else if (m.id === 'midare') SFX.shing(x);
   else if (m.id === 'kaze') { SFX.shing(x); SFX.tear(x + m.dir * 120); }
   else if (m.id === 'meteor') { SFX.rush(x); }
@@ -1911,17 +1915,22 @@ function mvSenko(dir) {
     const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b).sort((p, q) => (p.x - q.x) * dir);
     const nL = path.filter(lethal).length;
     const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
+    const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !G.music && G.mode === 'play';   // one man, alone on his patch of ground
     if (G.forceVar) vr = G.forceVar;
+    else if (uraOK && !G.uraLast && vrnd() < VAR.ura) vr = 'ura';
     else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
     else if (sw && nL >= 3) {
       if (SET.reduce) vr = Math.random() < 0.3 ? 'click' : 'ripple';
       else if (nL >= Math.max(5, swathThr()) && T.real - (G.moonT || -1e9) > 7000 && Math.random() < 0.5) vr = 'moon';
       else { const r = Math.random(); vr = r < 0.4 ? 'blink' : r < 0.55 ? 'click' : 'ripple'; }
     }
+    if (vr === 'ura') { if (!uraOK) vr = 'ripple'; } else
     if (vr === 'stop' ? nL < 1 : nL < 3 || !sw) vr = 'ripple';
+    G.uraLast = vr === 'ura';   // never twice running
     G.stopGap = vr === 'stop' ? 0 : gap + 1;
     (G.varN = G.varN || {})[vr] = (G.varN[vr] || 0) + 1;
     if (KMAX() && vr !== 'stop' && vr !== 'blink' && vr !== 'moon' && T.real - (G.whip ? G.whip.t0 : -1e9) > 380 && (!G.music || musCine('whip'))) { G.whip = { t0: T.real, dir, n: nL, dur: 260 + 12 * Math.min(10, nL) }; SFX.whip(P.x, nL); if (R < 1.6) slowmo(0.35, 110 + 10 * Math.min(4, nL)); }   // up close the step ramps: the pass in slow time, the arrival at full speed   // MAX: the camera whips along the cut and the frame smears
+    if (vr === 'ura') return senkoUra(dir, f, tgt);
     if (vr === 'stop') { G.stopT = T.real; return senkoStop(dir, f, x1, path, lethal); }
     if (vr === 'blink') return senkoBlink(dir, f, x1, path, lethal);
     if (vr === 'moon') return senkoMoon(dir, f, x1, path, lethal);
@@ -1958,6 +1967,51 @@ function mvSenko(dir) {
       if (m.t > 240 && !m.clk) { m.clk = 1; SFX.click(); if (m.late) { SFX.sever(P.x); shake(0.3, 0, -1); } }   // zanshin: the blade clicks home and the whole rank comes apart at once
     }
   };
+}
+/* URAGIRI — a step variation for one man: there is no dash. He is gone from where he stood, and is standing behind the man with his hand on the hilt.
+   A held breath in which the man has not yet understood; then the draw, from behind. He ends behind where the man was, facing back the way he came. */
+function senkoUra(dir, f, tgt) {
+  const x0 = P.x, xb = tgt.x + dir * 31, pre = 60, hold = 150;
+  return {
+    id: 'senko', name: f ? 'SHUKUCHI ×' + (f + 1) : 'URAGIRI', sub: f ? 'Uragiri · Behind you' : 'Behind you', t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
+    dir, x0, x1: xb, hit: new Set(), cut: [], rt: 0, stage: 0, camX: x0,
+    upd(m) {
+      if (m.stage === 0) {   // gone: an afterimage and a pinch of air where he stood
+        m.stage = 1; ghost(x0, 0, dir, 420, 'stance'); vanishFx(x0, P.y, dir); P.hide = true; P.trail.length = 0;
+        if (!tgt.dead) { tgt.frozen = true; tgt.cutMark = 0; }
+        slowmo(0.1, pre + hold + 30);
+      } else if (m.stage < 3) m.rt += T.rdt || 0;
+      if (m.stage < 3) m.t = 0;   // the move's own clock starts at the cut
+      if (m.stage === 1) {
+        m.camX = lerp(x0, xb, easeOut(clamp(m.rt / pre, 0, 1)));
+        if (m.rt >= pre) {   // and he is there, behind the man, the blade still home
+          m.stage = 2; P.hide = false; P.x = xb; P.y = 0; P.face = -dir; snapPose('stance'); P.peek = 5; vanishFx(xb, 0, -dir); m.camX = xb;
+          at(xb); metal(1760, 0.16, 0.04);
+          if (!tgt.dead) popText(tgt.x, tgt.y + 82 * tgt.d.sc, '!', COL.red, 20);
+        }
+      }
+      if (m.stage === 2) { P.ss = -0.4 * (1 - easeOut(clamp((m.rt - pre) / 80, 0, 1))); P.ssV = 0; }   // he arrives edge-on and fills out (in real time: the world around him is all but stopped)
+      if (m.stage === 2 && m.rt >= pre + hold) {   // the draw
+        m.stage = 3; P.peek = 0; T.slowUntil = T.real; T.slowF = 1; T.sm = 1; /* the breath is over: the cut is at full speed */ setPose('cutMid', Infinity); P.ss = 0.18; P.ssV = 0; SFX.shing(P.x);
+        if (!tgt.dead) {
+          tgt.frozen = false; m.hit.add(tgt.id);
+          hitEnemy(tgt, 1, { dir: -dir, kx: 60, stun: 380, armor: 0, style: 'decap' });
+          slashArc(tgt.x, tgt.y + 40 * tgt.d.sc, -dir, 36, rnd(-0.3, 0.3), 7); SFX.cut(tgt.x); hitstop(45); shake(0.2, -dir, 0);
+        }
+        if (G.combo > m.c0) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; }
+        if (m.flow === 1 && G.combo > m.c0) showHint('chain');
+      }
+      if (m.stage < 3) return;
+      if (m.t > 95) setPose('sheathe', 14);
+      if (m.t > 45) m.inv = false;
+      if (m.t > 170 && !m.clk) { m.clk = 1; SFX.click(); }
+    }
+  };
+}
+function vanishFx(x, y, dir) {   // the air closing where a man was (or opening where he now is): a thin upright stroke and a few flecks pulled toward it
+  fx.push({ k: 'vline', x, y: y + 32, h: 66, life: 9, max: 9, born: T.real });
+  for (let i = 0; i < 7; i++) parts.push({ x: x + rnd(-16, 16), y: y + rnd(6, 62), vx: rnd(-40, 40), vy: rnd(-30, 90), r: 1, life: rnd(0.14, 0.3), c: '#fffaf0', spark: 1 });
+  dust0(x, 3);
 }
 /* SETSUNA — a swath variation: the world stops. Only he moves; one line crosses the rank, and when time returns the cut lands on every one of them at once */
 function senkoStop(dir, f, x1, path, lethal) {
@@ -4380,6 +4434,13 @@ function drawFX(inv) {
       ctx.strokeStyle = al > 0.55 ? '#fffaf0' : (SET.gore ? '#b3121d' : '#3a3431'); ctx.lineWidth = al > 0.55 ? 1.1 : 0.8;
       ctx.beginPath(); ctx.moveTo(f.x - c * L2 * 0.47, f.y - s2 * L2 * 0.47); ctx.lineTo(f.x + c * L2 * 0.47, f.y + s2 * L2 * 0.47); ctx.stroke();
       ctx.globalAlpha = 1;
+    } else if (f.k === 'vline') {   // an upright stroke of ink, widest in its first frame, gone in ten
+      const k = clamp((T.real - f.born) / 150, 0, 1); if (k >= 1) { f.life = 0; continue; }   // in real time, so it closes even while the world is held
+      const hh = f.h * (1 - k * 0.5), w = 5 * (1 - k) * (1 - k);
+      ctx.globalAlpha = 1 - k; ctx.fillStyle = inv ? COL.bone : COL.ink;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y - hh / 2); ctx.quadraticCurveTo(f.x + w, f.y, f.x, f.y + hh / 2); ctx.quadraticCurveTo(f.x - w, f.y, f.x, f.y - hh / 2); ctx.fill();
+      ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(f.x, f.y - hh * 0.42); ctx.lineTo(f.x, f.y + hh * 0.42); ctx.stroke();
+      ctx.globalAlpha = 1;
     } else if (f.k === 'star') {
       const k2 = 1 - f.life / f.max; star(f.x, f.y, f.r * Math.sin(k2 * Math.PI), '#fffaf0');
     } else if (f.k === 'sline') {
@@ -6712,7 +6773,7 @@ addEventListener('dragleave', () => { if (MUS.el) MUS.el.classList.remove('over'
 addEventListener('drop', e => { if (MUS.el) MUS.el.classList.remove('over'); if (!(G.mode === 'title' || MUS.open)) return; e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { audioOn(); musFile(f); } });
 
 window.__IAI = {
-  G, P, T, SET, held, cam, music: MUS, musAnalyze, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false,
+  G, P, T, SET, held, cam, music: MUS, musAnalyze, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false, VAR,
   get enemies() { return enemies; }, get erupts() { return erupts; }, get pieces() { return pieces; }, screenOf, renderSfx, SFX, CH, Q,
   step(ms, n) { for (let i = 0; i < (n || 1); i++) update(ms); draw(); }, SFXN, upd: update, drw: draw, _bf: buildFigure, _dp: drawPrims, _es: enemyStyle, _de: drawEnemy, _wt: worldTransform, _bg: drawBG, _reeds: drawReeds, get counts() { return { parts: parts.length, pieces: pieces.length, fx: fx.length, decals: decals.length, afters: afters.length, texts: texts.length }; },
   get hintHidden() { return !!(G.cap || scrollUp() || bigCut() || G.roll); }, get cuts() { return CUTS; },
