@@ -1,5 +1,5 @@
 {
- "current_best": 267,
+ "current_best": 268,
  "versions": [
   {
    "version": 0,
@@ -3215,6 +3215,18 @@
    "featured": true,
    "note": "A second form of Uragiri for a man caught mid-swing, and the first chance animation for counters. When the step is aimed at one man alone who is in his tell, six times in ten (VAR.kawa, never twice running, battle only) it is KAWARIMI: the samurai is gone, the man's blow comes down in real time through the pale image left where he stood (with its smear; the image parts in a puff of pale flecks and a stroke, and is gone), a red '?' stands over him, the samurai is behind him with his hand on the hilt for a slightly longer breath (190 ms), and the cut comes from behind. Against the Oni it is a true counter ('COUNTER \u00b7 KAWARIMI', gold): the cut does the counter's triple damage and plays the counter's struck frame. Outcomes are the same as the plain moves they stand in for: a grunt mid-swing dies either way; the Oni is left on 3 of 6 with the samurai unhurt either way, checked over 150 frames after each. The Ronin and other bosses never get it. Checked in headless Chromium, stepped: film strips at 390x844 (2x) of a grunt and of the Oni; variations silenced still match v250 frame for frame, including a plain counter on the Oni and a cut on a swinging grunt; no console errors.",
    "path": "versions/v267/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 268,
+   "cycle": 44,
+   "title": "Each chance animation says which move it is",
+   "direction": "navigation",
+   "hypothesis": "If the line under a chance animation's name begins with the move it stands in for ('Tsuiraku \u00b7 Falling Wheel'), a player who sees KURUMA come up on the hold they always use understands at once that it is their Tsuiraku wearing another face, not something they did differently.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The game has no move list; the callout under the fight is where moves are named. Seven new names now appear there by chance, and a new name on a familiar input could read as a different move or a mistake. Each one's subtitle now leads with its parent: 'Midare \u00b7 Whirlwind', 'Tsuiraku \u00b7 Falling Wheel', 'Kazekiri \u00b7 Heat Haze', 'Kamaitachi \u00b7 Dancing Wind', 'Senko \u00b7 Behind you', 'Senko \u00b7 He cut an afterimage'. Checked at 390x844 (2x): the four longest fit the callout on one line. Also this round, before the review: real keys at 1280x800 and touch at 390x844 and 844x390 in real time with everything at its normal odds (begin, taps both sides, hold, pause; Setsuna and Uragiri came up unprompted), no console errors; variations silenced still match v250.",
+   "path": "versions/v268/index.html",
    "date": "2026-12-21"
   }
  ]

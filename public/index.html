@@ -1968,7 +1968,7 @@ function mvSenko(dir) {
   }
   if (um) vr = 'ura';
   return {
-    id: 'senko', um, tg: um ? tgt : null, name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: um ? (f ? 'Uragiri · Behind you' : 'Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
+    id: 'senko', um, tg: um ? tgt : null, name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
     dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [],
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
@@ -2010,7 +2010,7 @@ function mvSenko(dir) {
 function senkoUra(dir, f, tgt, kw, counter) {   /* kw: the man was mid-swing (KAWARIMI: his blow finishes on the afterimage); counter: he is duel class, and the cut is a counter */
   const x0 = P.x, xb = tgt.x + dir * (31 + (tgt.d.sc > 1.2 ? 8 : 0)), pre = 60, hold = kw ? 190 : 150;
   return {
-    id: 'senko', counter: !!counter, name: (counter ? 'COUNTER · ' : '') + (kw ? 'KAWARIMI' : f ? 'SHUKUCHI ×' + (f + 1) : 'URAGIRI'), sub: kw ? 'He cut an afterimage' : f ? 'Uragiri · Behind you' : 'Behind you', t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
+    id: 'senko', counter: !!counter, name: (counter ? 'COUNTER · ' : '') + (kw ? 'KAWARIMI' : f ? 'SHUKUCHI ×' + (f + 1) : 'URAGIRI'), sub: kw ? 'Senkō · He cut an afterimage' : f ? 'Uragiri · Behind you' : 'Senkō · Behind you', t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
     dir, x0, x1: xb, hit: new Set(), cut: [], rt: 0, stage: 0, camX: x0,
     upd(m) {
       if (m.stage === 0) {   // gone: an afterimage and a pinch of air where he stood
@@ -2203,7 +2203,7 @@ function mvMidare(dir) {
   const tsu = G.mode === 'play' && !G.tsuLast && vrnd() < VAR.tsu; G.tsuLast = tsu;
   if (tsu) seq = G.musSub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
-    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
+    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Midare · Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
     dir, x0: P.x, cuts: G.musSub ? [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub] : [60, 115, 170, 225, 280, 345], ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
     upd(m) {
       if (m.t < 60) { P.x = lerp(m.x0, m.x0 + dir * 26, easeOut(m.t / 60)); setPose('stance', Infinity); }
@@ -2249,7 +2249,7 @@ function mvKaze(dir) {
   const kg = G.mode === 'play' && !SET.reduce && !G.kageLast && vrnd() < VAR.kage; G.kageLast = kg;
   const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
-    id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
+    id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Kazekiri · Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
     dir, x0: P.x, x1: P.x + dir * (G.music ? Math.min(370 * R, VIEW * 1.35) : 370 * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
     upd(m) {
       if (m.t < 70) { if (!m.ci) { m.ci = 1; if (!G.music || musCine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
@@ -2315,7 +2315,7 @@ function mvMeteor(dir) {
      He appears, falls and lands exactly when and where Tsuiraku does; only the drawing differs. */
   const kuru = G.mode === 'play' && !SET.reduce && !G.kuruLast && vrnd() < VAR.kuru; G.kuruLast = kuru;
   return {
-    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : ct ? 'COUNTER · TSUIRAKU' : 'TSUIRAKU', sub: kuru ? 'Falling Wheel' : 'Falling Star', t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
+    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : ct ? 'COUNTER · TSUIRAKU' : 'TSUIRAKU', sub: kuru ? 'Tsuiraku · Falling Wheel' : 'Falling Star', t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
     dir, x0, cx, counter: !!ct, stage: 0, camX: x0, hit: new Set(),
     upd(m) {
       if (m.stage === 0) {   // a breath, low
@@ -2376,7 +2376,7 @@ function mvKamaitachi() {
      Kamaitachi ends on. The click and the cuts come when and where Kamaitachi's do. */
   const mk = G.mode === 'play' && !SET.reduce && !G.maiLast && vrnd() < VAR.mai; G.maiLast = mk;
   return {
-    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: mk ? 'Dancing Wind · stationary' : 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
+    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: mk ? 'Kamaitachi · Dancing Wind' : 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {
       if (m.stage === 0) {   // gone: the draw is heard, not seen
         m.stage = 1; P.trail.length = 0; SFX.shing(P.x); dust0(P.x, 4);
