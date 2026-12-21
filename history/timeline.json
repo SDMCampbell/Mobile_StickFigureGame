@@ -1,5 +1,5 @@
 {
- "current_best": 282,
+ "current_best": 283,
  "versions": [
   {
    "version": 0,
@@ -3395,6 +3395,18 @@
    "featured": false,
    "note": "No change to the game this round; the build is v281's. At 375x553 at 2x every variation was played and drawn full-screen: nothing leaves the frame (0 frames with the samurai outside it), Kuruma's wheel and Maikaze's flip clear the top with room to spare, the name plates sit under the fight and above the meter, the Kage's hint breaks into two lines that fit the width, and no errors. Inside a song at this size three were filmed where they fall (Music Play's Uragiri at 5.6 s, Kagero at 56.3 s, Kuruma at 46.7 s): Kagero's far end is inside the frame there, so he appears on time, and Kuruma's wheel sits just under the count banner without covering it. One item left open from v258 was also closed: enemies running in were filmed; the legs open and close in step. I cannot judge from stills whether the feet slide at that speed.",
    "path": "versions/v282/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 283,
+   "cycle": 47,
+   "title": "Verification, landscape (844x390): nothing to fix",
+   "direction": "navigation",
+   "hypothesis": "The landscape frame is short and wide. If Kuruma's lift, Maikaze's flip or the Kage's hint run into the top of it, or a plate runs into the meter, a full-screen frame of each will show it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No change to the game this round. At 844x390 at 2x every variation was played and drawn full-screen: the samurai is never outside the frame, Kuruma's wheel and Maikaze's flip stay under the top edge, name plates sit between the fight and the meter, and no errors. The frame is wide enough that Kagero's far end is already in it, so v281's wait never engages here (unseen for 7 frames, as before). Inside a song at this size Maikaze (16.5 s) and Tsumuji (39.3 s) were filmed where they fall and read as intended: the flip finishes before the two-way cut lands, and the whirl narrows between cuts without leaving its place. Real touch input at this size was exercised in round 30 (begin, taps, a hold, pause) with no errors and nothing has changed in it since.",
+   "path": "versions/v283/index.html",
    "date": "2026-12-21"
   }
  ]
