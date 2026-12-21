@@ -1,5 +1,5 @@
 {
- "current_best": 275,
+ "current_best": 276,
  "versions": [
   {
    "version": 0,
@@ -3311,6 +3311,18 @@
    "featured": false,
    "note": "A 25-second stepped fight in a standing crowd of 34 mixed men with a bot throwing every move, same dice for each build, timing update plus draw (headless software rendering, so absolute numbers are far above a real device). Phone size at 2x: v250 mean 34.7 ms, median 15; this build mean 36.1 to 36.9, median 15. Desktop 1280x800: 29.1 against 29.5, median 11 against 12. The median frame costs the same; the mean is carried by a few very long frames (the struck-frame panels, 150 ms and up in software) that v250 has too, and run-to-run noise is about 3 ms. So the run's animation costs a few percent at most. One change all the same: the game already lowers its own drawing quality when its frame time runs long (reflections first); at its lowest level the enemy weapon smears are now neither recorded nor drawn, Kuruma leaves no turned afterimages and Kagero shows eight images, not fourteen. With quality forced to that level, three runs each of v274 and this build gave means of 17.3 to 18.5 and 16.3 to 19.9: no difference I can separate from noise, which I record as it is. Variations silenced match v268 frame for frame; no console errors.",
    "path": "versions/v275/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 276,
+   "cycle": 46,
+   "title": "Reduced motion: what every addition does there, and the one image that must stay",
+   "direction": "visual-style",
+   "hypothesis": "If each thing the run added is looked at with reduced motion on, anything that still moves hard or silently loses its meaning there will show; a player who has asked for less motion should lose spectacle, never information.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Gone through one by one with reduced motion on (film strips at 390x844 at 2x and state probes). Off there, falling back to the plain move and its plain name: Kuruma, Kagero, Maikaze, Music Play's Uragiri, the Shukuchi blink links, the shudder on the held frame. Still on, and calmer than what they replace: battle's Uragiri (a teleport is less motion than a dash; its afterimage is dropped as all afterimages are); Tsumuji (the rings are drawn, he does not narrow as he turns); the Kage's blink with its dark image, red '!', glint and hint, because it is a thing the player must read. One fault found and fixed: Kawarimi's whole meaning is that the man cuts an afterimage, and reduced motion drops afterimages, so he was swinging at nothing; that one image now stays. Tweens, the noto, cloth and breathing are small eased motions and are unchanged. Variations silenced match v268 frame for frame; no console errors.",
+   "path": "versions/v276/index.html",
    "date": "2026-12-21"
   }
  ]

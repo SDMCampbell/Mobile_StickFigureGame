@@ -2040,7 +2040,8 @@ function senkoUra(dir, f, tgt, kw, counter) {   /* kw: the man was mid-swing (KA
     dir, x0, x1: xb, hit: new Set(), cut: [], rt: 0, stage: 0, camX: x0,
     upd(m) {
       if (m.stage === 0) {   // gone: an afterimage and a pinch of air where he stood
-        m.stage = 1; m.g0 = ghost(x0, 0, dir, kw ? 520 : 420, 'stance'); vanishFx(x0, P.y, dir); P.hide = true; P.trail.length = 0;
+        m.stage = 1; m.g0 = ghost(x0, 0, dir, kw ? 520 : 420, 'stance');
+        if (!m.g0 && kw) { m.g0 = { prims: buildFigure(POSES.stance, PSTYLE), x: x0, y: 0, face: dir, sc: 1, life: 520, max: 520, c: '#efe6d2' }; afters.push(m.g0); }   /* reduced motion drops afterimages, but this one is what the man cuts: it stays */ vanishFx(x0, P.y, dir); P.hide = true; P.trail.length = 0;
         if (!tgt.dead) { tgt.frozen = true; tgt.cutMark = 0; if (kw && tgt.d.wpn !== 'bow') { tgt.st = 'strike'; tgt.t = 120; tgt.uraK = 1; tgt.face = -dir; SFX.swish(tgt.x, 1); } }
         m.tg = tgt;
         slowmo(0.1, pre + hold + 30);
