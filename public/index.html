@@ -743,6 +743,8 @@ const POSES = {
   stance: { hip:[-5,22], ch:[5,40], hd:[10,48], eF:[13,31], hF:[11,24], eB:[4,30], hB:[8,23], kF:[12,13], fF:[18,0], kB:[-14,9], fB:[-23,0], sw:0, dr:0 },
   deep:   { hip:[-7,17], ch:[6,34], hd:[12,42], eF:[14,26], hF:[12,19], eB:[5,25], hB:[9,18], kF:[14,11], fF:[22,0], kB:[-16,6], fB:[-28,0], sw:0, dr:0 },
   dash:   { hip:[0,23], ch:[13,38], hd:[20,45], eF:[8,30], hF:[15,27], eB:[4,32], hB:[7,26], kF:[15,11], fF:[26,0], kB:[-12,9], fB:[-27,3], sw:0, dr:0 },   // iai: he runs with the blade still in its sheath, right hand over the hilt, left thumb on the guard - the draw is never seen, only where it ended
+  dashFly:{ hip:[1,25], ch:[15,37], hd:[23,42], eF:[9,29], hF:[16,26], eB:[5,31], hB:[8,25], kF:[15,21], fF:[9,9], kB:[-13,17], fB:[-28,15], sw:0, dr:0 },   // the middle of the step: both feet off the ground, the front knee driven through
+  dashBrake:{ hip:[-3,19], ch:[8,36], hd:[13,44], eF:[7,28], hF:[13,24], eB:[2,30], hB:[6,24], kF:[16,13], fF:[30,0], kB:[-9,5], fB:[-23,0], sw:0, dr:0 },   // ...and the front foot reaching for the ground to stop him
   follow: { hip:[0,26], ch:[4,45], hd:[7,54], eF:[-6,42], hF:[-21,40], eB:[3,36], hB:[8,30], kF:[12,13], fF:[18,0], kB:[-9,12], fB:[-17,0], sw:Math.PI-0.08, dr:1 },
   cutHi:  { hip:[2,26], ch:[8,45], hd:[12,54], eF:[18,48], hF:[26,53], eB:[2,36], hB:[6,28], kF:[13,13], fF:[20,0], kB:[-9,12], fB:[-16,0], sw:0.95, dr:1 },
   cutLo:  { hip:[2,25], ch:[9,43], hd:[13,52], eF:[18,36], hF:[27,29], eB:[2,34], hB:[5,26], kF:[13,13], fF:[20,0], kB:[-9,12], fB:[-16,0], sw:-0.75, dr:1 },
@@ -975,7 +977,7 @@ function skid(x, dir) { for (let i = 0; i < 7; i++) parts.push({ x: x - dir * rn
 /* IN-BETWEENS — a pose set with Infinity used to be swapped in within a single frame: the cut was one drawing, then the next. Now the frame it is set on is the
    contact drawing (part of the way there, the blade mid-swing with its smear behind it) and the next two or three frames carry the swing through, a little past
    the pose and back. Only the drawing changes: every hit still lands on the frame it always did. */
-const TWN = { dash: [34, 0.5], follow: [70, 0.3], kneel: [70, 0.3], spinBack: [70, 0.3], land: [45, 0.5], hurt: [40, 0.5], stance: [50, 0.3], deep: [50, 0.3], plunge: [50, 0.4], air: [50, 0.4], notoIn: [50, 0.4], noto: [40, 0.3], sheathe: [60, 0.3] };
+const TWN = { dash: [34, 0.5], dashFly: [36, 0.45], dashBrake: [36, 0.45], follow: [70, 0.3], kneel: [70, 0.3], spinBack: [70, 0.3], land: [45, 0.5], hurt: [40, 0.5], stance: [50, 0.3], deep: [50, 0.3], plunge: [50, 0.4], air: [50, 0.4], notoIn: [50, 0.4], noto: [40, 0.3], sheathe: [60, 0.3] };
 const backOut = u => 1 + 2.4 * Math.pow(u - 1, 3) + 1.4 * Math.pow(u - 1, 2);
 function setPose(name, rate) {
   const snap = rate === Infinity;
@@ -989,6 +991,7 @@ function setPose(name, rate) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
+function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
 function bladeAt(d) { const p = P.pose; return toWorld(p.hF[0] + Math.cos(p.sw) * d, p.hF[1] + Math.sin(p.sw) * d, P.x, P.y, P.face, 1, 0); }
 function tweenPose(e) {
   const w = P.tw, a = w.from, b = POSES[w.to], o = P.pose;
@@ -1908,7 +1911,7 @@ function mvSenko(dir) {
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
-      if (k < 1) { setPose('dash', Infinity); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
+      if (k < 1) { dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.sw) region(px - dir * 4, P.x + dir * 22, -10, 85, e => {   // a swath: he is through them before they know; they fall behind him
         if (m.hit.has(e.id)) return; m.hit.add(e.id);
         slashArc(e.x, e.y + 40 * e.d.sc, dir, 30 + Math.random() * 10, rnd(-0.6, 0.6));
@@ -1955,7 +1958,7 @@ function senkoStop(dir, f, x1, path, lethal) {
         else ts.rt = m.rt;
         if (m.stage === 1) {   // he alone moves: through all of them, the blade never seen
           const k = clamp((m.rt - pre) / trav, 0, 1);
-          P.x = lerp(x0, x1, 1 - Math.pow(1 - k, 3)); P.face = dir; setPose('dash', Infinity);
+          P.x = lerp(x0, x1, 1 - Math.pow(1 - k, 3)); P.face = dir; dashPose(k);
           if ((P.x - m.gx) * dir >= gs && k < 1) { m.gx = P.x; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: dir, sc: 1, life: 340, max: 340, c: '#3a3431' }); }
           while (m.pi < n && (path[m.pi].x - P.x) * dir <= 4) {   // the line has passed through him; he does not know it yet
             const e = path[m.pi++]; if (e.dead) continue;
@@ -2117,7 +2120,7 @@ function mvKaze(dir) {
       if (m.t < 190) {
         const k = easeOut((m.t - 70) / 120), px = P.x;
         P.x = lerp(m.x0, m.x1, k);
-        setPose('dash', Infinity); afterimage(); P.ss = 0.42; P.ssV = 0;
+        dashPose(k); afterimage(); P.ss = 0.42; P.ssV = 0;
         m.gh = m.gh || []; while (m.gh.length < 9 && m.gh.length <= Math.floor(k * 8.99)) { const g = ghost(P.x, 0, dir, 1700); if (!g) break; m.gh.push(g); }   // he is seen all along the line at once
         region(px, P.x + dir * 20, -10, 140, e => { if (!e.frozen) { e.frozen = true; m.marks.push(e); } });
         return;

@@ -1,5 +1,5 @@
 {
- "current_best": 251,
+ "current_best": 252,
  "versions": [
   {
    "version": 0,
@@ -3023,6 +3023,18 @@
    "featured": true,
    "note": "Run 10 opens (owner: smoother animation with extra frames and detail, new attack animations that trigger by chance, and a teleport-behind attack). Reading the code and a film strip of one Senko on a phone showed why the samurai looked stepped: every cut, dash and finish was set with setPose(name, Infinity), one held drawing that popped to the next in a single frame; only the sheathe and the idle were eased (the enemies already ease between states). Now a snapped pose is a short tween: the frame it is set on is the contact drawing (30 to 50 percent of the way, blade mid-swing, with the blade's last positions seeded into the ribbon trail so the smear is there at once), then two or three frames carry it through with a small overshoot and back (34 to 70 ms depending on the pose). The blade never sweeps down through the ground: if the short way round would, it goes over the top. Ghosts of 'the same cut a pace ahead' still use the finished pose. Checked in headless Chromium with a seeded random stream and stepped frames: film strips of Senko (follow and kneel finishes), Midare and Kazekiri at 390x844 show the blade at intermediate angles on the frames after each cut; kills, his position, combo and action clock match v250 frame for frame over 150 frames for Senko (one man, a rank), Midare, Tsuiraku, Kazekiri, Kamaitachi, Kasumi and a grunt's attack at 390x844 and 1280x800; no console errors.",
    "path": "versions/v251/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 252,
+   "cycle": 42,
+   "title": "The step is three drawings: the drive, the flight, the reach",
+   "direction": "polish",
+   "hypothesis": "If the dash shows him driving off the back foot, in the air with the front knee through, then reaching for the ground, a player sees a man crossing the ground where before he saw one frozen lunge slid across the field.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The dash was one held pose for the whole step (about 16 frames with the hitstop in it). It is now three key drawings chosen by how far through the step he is (dash, then the new dashFly with both feet off the ground, then the new dashBrake with the front foot reaching ahead), with the tween from v251 carrying one into the next, in Senko, in Setsuna's crossing and in Kazekiri's run. His afterimages take whichever drawing he was in, so the trail behind him shows the stride. Checked in headless Chromium, stepped and seeded: a zoomed film strip of one Senko at 390x844 shows drive (2 frames plus the hitstop), flight (6), reach (2), then the kneeling finish with the blade coming over the top; game state matches v250 frame for frame over 200 frames for all the moves (Senko one man and a rank, Midare, Tsuiraku, Kazekiri, Kamaitachi, Kasumi, Setsuna, Zan'ei, Kogetsu, Mugen, Senba) at 390x844 and 1280x800 (one 0.05-unit difference in a starting position on one Zan'ei run, which comes from the unseeded title screen before the test starts); no console errors.",
+   "path": "versions/v252/index.html",
    "date": "2026-12-21"
   }
  ]
