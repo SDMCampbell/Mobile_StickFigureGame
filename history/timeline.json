@@ -1,5 +1,5 @@
 {
- "current_best": 273,
+ "current_best": 274,
  "versions": [
   {
    "version": 0,
@@ -3287,6 +3287,18 @@
    "featured": false,
    "note": "A chain already quickens and lengthens each link and leaves a standing ghost at every one. From the fourth link on (SHUKUCHI x4 and up), in battle, the dash figure is no longer drawn: the upright stroke of ink closes where he stood, the men on the way are cut by a blade nobody sees, the ink streak joins the two places, and he is standing at the far end in his finish. The step itself is the plain step: same sweep, same reach, same end, so nothing about timing or safety changes. Not under reduced motion. Not in Music Play, where beats come fast enough that nearly every step would qualify and the samurai would spend the song unseen. Checked: film strip at 390x844 (2x) of a fourth link through a man; game state matches v268 frame for frame for three-, four- and six-link chains and the plain steps; a whole song in Music Play still lands all 168 cuts on the same offsets; no console errors.",
    "path": "versions/v273/index.html",
+   "date": "2026-12-21"
+  },
+  {
+   "version": 274,
+   "cycle": 45,
+   "title": "The Kage's blink explains itself, and a chain link can no longer hide him in slow motion",
+   "direction": "navigation",
+   "hypothesis": "If the first time a Kage comes up behind the samurai the game says what happened and what to do, a new player is not simply stabbed by something they did not understand.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The game teaches with one-line hints, each shown once per run. A new one fires the first time a Kage completes his blink: 'The Kage is gone, and BEHIND you. Tap that side before the knife lands'. It joins the same queue as the others, so it waits if another lesson is on screen (checked by state: it is queued on the frame he appears; in the test it sat behind a new-draw card that the test's wave jump had raised). Review checks before the cycle closed found one real fault from v273: the frequency test reported the samurai unseen for up to 47 frames. A chain link from the fourth on hides the dash, and when the kill camera's slow motion caught him mid-link he stayed hidden for most of a second. Fixed: he is unseen for at most 120 ms of real time, then the dash is drawn after all; the same test now reports 7 frames at most. Other review checks: real keys at 1280x800 and touch at 390x844 and 844x390 in real time, everything at normal odds, no errors; 90 single-man taps at both sizes, every man killed, never two Uragiri running; the arena bot at 400 ms reaction over 150 s, two seeds: 10 and 11 blinks, none cost a life; variations silenced match v268 frame for frame over 300 frames in ten line-ups.",
+   "path": "versions/v274/index.html",
    "date": "2026-12-21"
   }
  ]

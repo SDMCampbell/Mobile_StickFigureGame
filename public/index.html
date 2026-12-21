@@ -1350,7 +1350,7 @@ function updateEnemy(e, dt) {
       }
       if (e.bk === 2) {   /* a held moment with nobody there, then he is behind the samurai with the knife back: a red mark over him and the whole of his wind-up still to come */
         e.bkT += ms; e.t = e.wind - 470; e.face = sgn(P.x - e.x) || e.face;
-        if (e.bkT >= 130) { e.bk = 3; e.t = e.wind - 450; vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
+        if (e.bkT >= 130) { e.bk = 3; e.t = e.wind - 450; showHint('blink'); vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
         break;
       }
       if (e.t >= e.wind) strike(e);
@@ -1998,9 +1998,9 @@ function mvSenko(dir) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
       if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
-      else if (k < 1 && m.flow >= 3 && !SET.reduce && !G.music) { if (!P.hide) { P.hide = true; m.bl = 1; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
+      else if (k < 1 && m.flow >= 3 && !SET.reduce && !G.music && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
       else
-      if (k < 1) { dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
+      if (k < 1) { if (m.bl) P.hide = false; /* slow time caught him between places: he is seen after all, an eighth of a second at most unseen */ dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
       if (m.sw) region(px - dir * 4, P.x + dir * 22, -10, 85, e => {   // a swath: he is through them before they know; they fall behind him
         if (m.hit.has(e.id)) return; m.hit.add(e.id);
@@ -2640,6 +2640,7 @@ const HINTS = {
   swath: 'One step takes the whole rank — tap toward where they stand thickest',
   chain: 'SHUKUCHI — keep stepping in rhythm: each link is quicker and reaches further',
   volley: 'Arrows! Step INTO the volley — your cut knocks them out of the air',
+  blink: 'The Kage is gone — and BEHIND you. Tap that side before the knife lands',
   linger: 'Don\'t stand in the crowd — land, and step again',
   armor: 'Armored Oni: HOLD for Midare or longer to break the armor',
   boss: 'The Ronin parries — release on his glint ✦, or use Kazekiri',
