@@ -1052,7 +1052,7 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4, shuku: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -1115,7 +1115,7 @@ function sidePress(side) {
   held[side] = { t, lastTier: ho ? ho.lastTier : 0 };
   CH.pend = null;
   active = side;
-  if (!P.act && !P.dead) { const f0 = P.face; P.face = side === 'L' ? -1 : 1; if (P.face !== f0) P.turn = { t0: T.real - 50, to: P.face }; }   // the turn is seen: he comes round from edge-on over five frames (as in Music Play)
+  if (!P.act && !P.dead) { const f0 = P.face; P.face = side === 'L' ? -1 : 1; if (P.face !== f0) P.turn = { t0: T.real - 65, to: P.face }; }   // the turn is seen: he comes round from edge-on over five frames (as in Music Play)
   return side;
 }
 const CHORD_MS = 140, CH = { pend: null };
@@ -1392,7 +1392,7 @@ function updateEnemy(e, dt) {
       if (e.bk === 2) {   /* a held moment with nobody there, then he is behind the samurai with the knife back: a red mark over him and the whole of his wind-up still to come */
         e.bkT += ms; e.t = e.wind - 470; e.face = sgn(P.x - e.x) || e.face;
         if (e.bkT >= 130) { e.bk = 3; e.t = e.wind - 450; showHint('blink');
-          if (!P.act && !P.dead && !(active && held[active])) { const f = sgn(e.x - P.x); if (f && f !== P.face) { P.face = f; P.turn = { t0: T.real - 50, to: f }; } }   /* the samurai has felt him: he comes round to face the knife (unless a button is held: the player's aim is not taken from them) */ vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
+          if (!P.act && !P.dead && !(active && held[active])) { const f = sgn(e.x - P.x); if (f && f !== P.face) { P.face = f; P.turn = { t0: T.real - 65, to: f }; } }   /* the samurai has felt him: he comes round to face the knife (unless a button is held: the player's aim is not taken from them) */ vanishFx(e.x, 0, -e.face); popText(e.x, e.y + 84 * d.sc, '!', COL.red, 20); metal(1320, 0.14, 0.05); dust0(e.x, 3); }
         break;
       }
       if (e.t >= e.wind) strike(e);
@@ -1979,6 +1979,9 @@ function sweep(xa, xb, ymax, m, o) {
 }
 
 /* SENKŌ — tap: dash through the nearest enemy */
+function shukuRoll(m) {   /* Shukuchi was every link of a chain from the fourth: on a phone held upright that was the samurai blinking out on every tap. It is now a chance on each such link, never two running */
+  if (m.sk === undefined) { m.sk = !G.shukuLast && vrnd() < VAR.shuku; G.shukuLast = m.sk; } return m.sk;
+}
 function mvSenko(dir) {
   const f = T.real < (G.flowT || 0) ? Math.min(5, (G.flow || 0) + 1) : 0; G.flow = f; if (f + 1 > (G.bestFlow || 1)) G.bestFlow = f + 1;
   G.lastStep = { x: P.x, dir, t: T.real, used: 0 };   // where he just was: a swing or an arrow that arrives too late finds an afterimage there
@@ -2040,7 +2043,7 @@ function mvSenko(dir) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
       if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
-      else if (k < 1 && m.flow >= 3 && !SET.reduce && !G.music && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
+      else if (k < 1 && m.flow >= 3 && !SET.reduce && !G.music && shukuRoll(m) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
       else
       if (k < 1) { if (m.bl) P.hide = false; /* slow time caught him between places: he is seen after all, an eighth of a second at most unseen */ dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
@@ -2323,6 +2326,12 @@ function perchTop(e) {   /* the top of a man's hat as he is drawn (his rank's de
   let top = 0; for (const p of buildFigure(e.pose || enemyPose(e), enemyStyle(e))) if (p.g === 'head') { const y = p.t === 0 ? Math.max(p.y1, p.y2) : p.t === 2 ? Math.max.apply(null, p.p.filter((v, i) => i % 2)) : p.y + p.r; if (y > top) top = y; }
   const dep = clamp((R - 1) * 1.1, 0, 1); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
 }
+/* KARASU's frame: one shot that holds his spot and the hat he stands on, so the whole of his way is in the picture - it opens as he goes, and stays until the line has fallen */
+function karaCam(m, k) {
+  const d = Math.abs(m.pm.x - m.x0), mid = (m.x0 + m.pm.x) / 2, fz = clamp(VIEW / (d / 2 + 54 * R), 0.55, 1.12);
+  if (k < 1) { m.camX = lerp(m.cx0, mid, k); cam.cutX = 1; } else m.camX = mid;
+  cam.fx = 0; cam.fy = 8; cam.fz = fz; cam.froll = 0; cam.funtil = Math.max(cam.funtil, T.real + 80, m.fall || 0);
+}
 function mvKaze(dir) {
   const ct = counterFor(dir, 380 * R);
   /* KAGERO - by chance there is no run to see: he is gone from where he stood, a pale image of him is cutting beside every man of the line at once,
@@ -2338,7 +2347,12 @@ function mvKaze(dir) {
         const k = easeOut((m.t - 70) / 120), px = P.x;
         P.x = lerp(m.x0, m.x1, k);
         m.gh = m.gh || [];
+        /* KARASU is chosen here, before the run, from the men who stand in its way: there is no run to see. He is gone from his spot, and the frame opens along the way he went */
+        if (m.kd === undefined) { m.kd = 1; if (!kg) { const c = [], xa = Math.min(m.x0, m.x1 + dir * 20), xb = Math.max(m.x0, m.x1 + dir * 20); for (const e of enemies) { const hw = 10 * e.d.sc; if (!e.dead && !e.frozen && e.x + hw >= xa && e.x - hw <= xb && e.y <= 140 && e.y + 60 * e.d.sc >= -10) c.push(e); }   /* region()'s own test, only looked at: region() also cuts the reeds and turns arrows */
+          const pm = perchMan({ marks: c, dir, x0: m.x0 });
+          if (pm) { m.pm = pm; m.vr = 'kara'; m.cx0 = cam.x; P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 420, 'deep'); vanishFx(m.x0, 0, dir); SFX.air(m.x0); } } }
         if (kg) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 380, 'deep'); vanishFx(m.x0, 0, dir); SFX.air(m.x0); } }
+        else if (m.pm) { karaCam(m, k * k * (3 - 2 * k)); }
         else {
         dashPose(k); afterimage(); P.ss = 0.42; P.ssV = 0;
         while (m.gh.length < 9 && m.gh.length <= Math.floor(k * 8.99)) { const g = ghost(P.x, 0, dir, 1700); if (!g) break; m.gh.push(g); }   // he is seen all along the line at once
@@ -2350,12 +2364,13 @@ function mvKaze(dir) {
       }
       if (m.stage === 0) {
         m.stage = 1; P.x = m.x1;
-        const pm = kg ? null : perchMan(m);
+        if (m.pm && (m.pm.dead || !m.marks.includes(m.pm))) { m.pm = null; m.vr = ''; m.camX = undefined; P.hide = false; G.karaLast = false; }   /* the man he meant to stand on is not in the line after all: the plain arrival */
+        const pm = m.pm;
         if (pm) {
-          m.pm = pm; m.vr = 'kara'; m.px = pm.x; m.ph = perchTop(pm); P.x = m.px; P.vx = 0; m.lift = m.ph; m.camX = m.px; m.q = 0.07;
+          m.px = pm.x; m.ph = perchTop(pm); P.x = m.px; P.vx = 0; m.lift = m.ph; m.q = 0.07; P.hide = false;
           snapPose('perch'); P.ss = 0; P.ssV = 0; P.trail.length = 0;
-          for (const a of afters) if ((a.x - m.px) * dir > 4) a.life = 0;   /* nothing of him is left past the man he stands on */
-          inkLine(m.x0 - dir * 40, m.px + dir * 4, 42); vanishFx(m.px, m.ph, dir); SFX.air(m.px);
+          m.path = m.marks.slice().sort((a, b) => (a.x - b.x) * dir); m.pn = 0;   /* the men on his way, in the order he passed them */
+          vanishFx(m.px, m.ph, dir); SFX.air(m.px);
           callout((m.counter ? 'COUNTER · ' : '') + 'KARASU', 'Kazekiri · The Crow Alights', G.callout ? G.callout.c : COL.bone); (G.varN = G.varN || {}).kara = (G.varN.kara || 0) + 1;
           hitstop(170);
         } else
@@ -2367,41 +2382,41 @@ function mvKaze(dir) {
       /* KAGERO's arrival is the picture the whole variation is for. On an upright phone the line is longer than the frame and the camera is still on its way, so he waits
          unseen until he is inside it - never longer than 110 ms of real time. Drawing only: he already stands at the far end and the line is already marked. */
       if (m.rv) { const sx = screenOf(P.x, 40)[0]; if ((sx > W * 0.1 && sx < W * 0.9) || T.real - m.rv > 110) { m.rv = 0; P.hide = false; snapPose('follow'); vanishFx(m.x1, 0, -dir); } }
-      if (m.pm && m.stage < 3) {   /* perched; from 370 he comes down through the man, so that he lands as the line is felled (430) */
-        const k = clamp((m.t - 370) / 60, 0, 1);
-        cam.fx = 0; cam.fy = m.ph * 0.45; cam.fz = 1.42; cam.froll = 0; cam.funtil = T.real + 80;   /* the frame goes to him */
-        if (k <= 0) { P.x = m.px; m.lift = m.ph; if (m.t > 290) setPose('perchCoil', 9); }
-        else {
-          if (!m.dv) { m.dv = 1; snapPose('plunge'); SFX.shing(m.px); m.q = 0.5; }
-          P.x = m.px + dir * 32 * k; m.lift = m.ph * (1 - k * k); m.camX = P.x;
-          if (Q.lvl < 2) { const o = figOrg(); afters.push({ prims: buildFigure(P.pose, PSTYLE), x: o[0], y: o[1], face: dir, sc: 1, rot: 0, life: 230, max: 230, c: '#efe6d2' }); }
-        }
+      if (m.pm && m.stage < 3) {   /* crouched on the hat, hand on the hilt. The cuts he made on the way are only now seen: one stroke across each man, from his spot toward him */
+        P.x = m.px; m.lift = m.ph; karaCam(m, 1);
+        const n = m.path.length, t0 = 232, stp = Math.min(46, 150 / Math.max(1, n - 1));
+        while (m.pn < n && m.t >= t0 + m.pn * stp) { const e = m.path[m.pn], hy = Math.max(0, e.y); hazeArc(e.x - dir * 4, hy + 40, dir, m.pn); streak(e.x - dir * 34, e.x + dir * 34, hy + 40 + [4, -5, 0, 7, -2, -7][m.pn % 6], '#efe6d2', 1.6); SFX.swish(e.x); m.pn++; }
+        if (m.t > 300) setPose('perchCoil', 9);
       }
-      if (m.stage === 1 && m.marks.length) { cam.tz = 1.16; }
+      if (m.pm && m.stage === 3) karaCam(m, 1);
+      if (m.stage === 1 && m.marks.length && !m.pm) { cam.tz = 1.16; }
       if (m.t > 260 && m.stage === 1 && m.marks.length && !m.ducked) { m.ducked = 1; duck(0.08, 60); }
       if (m.t > 262 && m.stage === 1 && !m.pm) setPose('sheathe', 14);   // the blade is on its way home before the click
       if (m.t > 330 && m.stage === 1) { m.stage = 2; if (!m.pm) setPose('sheathe', Infinity); duck(0.55, 10); if (!m.pm) SFX.click(); if (m.marks.length) duck(0.06, 40); }
       if (m.t > 430 && m.stage === 2) {
         m.stage = 3; duck(0.55, 30); cam.tz = 1; G.letterT = 0;
-        if (m.pm) {   /* down: he is at the man's feet, and the stroke stands in the air where he came through */
-          m.lift = 0; P.x = m.px + dir * 32; m.camX = undefined; snapPose('land'); stretch(-0.3); dust(P.x, 12); ring(P.x, 4, 44);
+        if (m.pm) {   /* and he is back where he stood, the half that showed sliding home. The last stroke is the upright one under the hat he has left */
+          while (m.pn < m.path.length) { const e = m.path[m.pn]; hazeArc(e.x - dir * 4, Math.max(0, e.y) + 40, dir, m.pn); m.pn++; }
+          ghost(m.px, m.ph, dir, 260, 'perchCoil'); vanishFx(m.px, m.ph, -dir);
           fx.push({ k: 'vline', x: m.px + dir * 2, y: (m.ph + 8) / 2, h: m.ph + 30, born: T.real, life: 1, max: 1 });
+          m.lift = 0; P.x = m.x0; P.vx = 0; P.face = dir; m.q = 0.5; snapPose('sheathe'); P.trail.length = 0; vanishFx(m.x0, 0, dir); SFX.air(m.x0); dust0(m.x0, 5);
         }
         if (m.marks.length) {
           G.sun = 1; G.flash = 0.35; G.flashC = '#fff0e0';
         }
         // the line falls one body at a time, nearest first, while the camera dollies back along the cut
-        const order = m.marks.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
+        const order = m.marks.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)), xe = m.pm ? m.px : P.x;   /* (Karasu: the line's far end is the hat, not where he now stands) */
         const stp = m.s16 || clamp(700 / Math.max(1, order.length), 14, 75);   // Music Play: one man per sixteenth
         if (m.gh) for (const g of m.gh) { const d = Math.abs(g.x - P.x) / Math.max(1, Math.abs(m.x1 - m.x0)); g.life = g.max = 200 + d * (stp * order.length + 280); }   // the ghosts go out one by one, back down the line with the falling   // a long line falls as one wave, not a slow count
         order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { dir, heavy: true, armor: 3, style: e === m.pm ? 'cleave' : 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
-        if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && (!G.music || musCine('imp'))) { if (KMAX()) { G.impLine = { x0: m.x0, x1: P.x, y: 45, dir }; impact((m.x0 + P.x) / 2, 45, 100, 'neg'); } else impact(P.x, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
+        if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && (!G.music || musCine('imp'))) { if (KMAX()) { G.impLine = { x0: m.x0, x1: xe, y: 45, dir }; impact((m.x0 + xe) / 2, 45, 100, 'neg'); } else impact(xe, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
+        if (m.pm) m.fall = T.real + stp * order.length + 260; else
         if (m.marks.length >= 2 && SET.kcam !== 'off') G.dolly = { x0: P.x, x1: order[order.length - 1].x, t0: T.real, dur: 420 + stp * order.length };
         if (m.marks.length >= 3) caption('一息', m.marks.length + ' IN ONE BREATH', 2.5);
         m.inv = false;
       }
       if (m.pm && m.stage === 3) {   /* the half that showed slides home, and the click */
-        m.q = 0.5 * (1 - clamp((m.t - 480) / 80, 0, 1)); if (m.t > 500) setPose('sheathe', 10);
+        m.q = 0.5 * (1 - clamp((m.t - 480) / 80, 0, 1));
         if (m.t > 565 && !m.clk) { m.clk = 1; SFX.click(); }
       }
     }
@@ -3889,7 +3904,7 @@ function simWorld(dt, gms, rdt) {
   // camera
   const lead = P.dead ? 0 : P.face * 26 * R * (1 - PIPE.e);   /* the opening shot holds him where the title had him and lets the lead in as it draws back */
   if (P.dead && G.deathX !== undefined && G.mode !== 'title') { const hd = G.deathHead, tx2 = hd && hd.life > 0 && T.real - G.deathT < 1900 ? lerp(G.deathX, hd.x, 0.7) : G.deathX; cam.x += (tx2 - cam.x) * (1 - Math.exp(-rdt / 260)); }
-  const half = VIEW / Math.max(0.8, cam.z / cam.bz), mg = G.music && G.dolly ? 14 : 48, lean = P.dead || G.mode === 'title' ? cam.fx : clamp(cam.fx, -(half - mg * R), half - mg * R);   /* Music Play: following a falling line he may stand at the very edge */   // never lean the samurai out of frame
+  const half = VIEW / Math.max(0.8, cam.z / cam.bz), mg = G.music && G.dolly ? 14 : 48, lean = P.dead || G.mode === 'title' ? cam.fx : clamp(cam.fx, -Math.max(0, half - mg * R), Math.max(0, half - mg * R));   /* (the bound could turn negative in a very close shot and lean the frame off him by itself) */   /* Music Play: following a falling line he may stand at the very edge */   // never lean the samurai out of frame
   const camX = !P.dead && P.act && P.act.camX !== undefined ? P.act.camX : null;   // a move that scatters him across the field names the point the camera follows
   let tx = camX !== null ? camX + lean : P.x + lead + lean + (cam.mx || 0) + (cam.ox || 0);
   if (G.mode === 'title') tx = P.x + (cam.ox || 0);
@@ -3900,6 +3915,13 @@ function simWorld(dt, gms, rdt) {
   if (G.mode === 'title' || rdt > 45) cam.x += (tx - cam.x) * (1 - Math.exp(-rdt / 140));
   else { const sdt = rdt / 1000; cam.vx += ((tx - cam.x) * 62 - cam.vx * 11.5) * sdt; cam.x += cam.vx * sdt; }
   if (cam.cutX) { cam.x = tx; cam.vx = 0; cam.cutX = 0; }   /* a hard cut: no travel */
+  /* He is never left outside the picture. The spring above lags a dash, and on a phone held upright a cut to the other side took him past the edge of the frame
+     for a few frames on almost every change of side (measured: 25 of 24 alternating taps at 390x844, up to a seventh of the width beyond the edge; none on a wide screen).
+     Once he reaches the margin the frame travels with him. This holds for moves that name their own camera point too (a Senko's does, and still trailed him). Mugen scatters him on purpose and is left alone, as are the times he is not there to be seen. */
+  if (!P.dead && (!P.hide || (P.act && (P.act.bl || P.act.rv))) && G.mode === 'play' && PIPE.e < 0.5 && !(P.act && P.act.id === 'mugen')) {   /* an unseen Shukuchi step is followed too, so the frame is already there when he is */
+    const lim = Math.max(20, VIEW / Math.max(0.3, cam.z / cam.bz) - (G.dolly ? 12 : 26) * R), px = figOrg()[0], d = px - cam.x;
+    if (Math.abs(d) > lim) { const vm = 18 * VIEW / Math.max(0.3, cam.z / cam.bz), st = clamp(px - sgn(d) * lim - cam.x, -vm * rdt / 1000, vm * rdt / 1000); cam.x += st; if (sgn(d) * cam.vx < 0) cam.vx = 0; }   /* never faster than the picture can be read: about a seventh of its width in a sixtieth of a second, so a step across the whole field (Kazekiri, a teleport) is followed, not jumped to */
+  }
   cam.roll += ((T.real < cam.funtil ? (cam.froll || 0) : 0) - cam.roll) * (1 - Math.exp(-rdt / (T.real < cam.funtil ? 60 : 160)));
   { const sdt = Math.min(rdt, 33) / 1000; cam.spx = cam.spx || 0; cam.spy = cam.spy || 0; cam.svx = cam.svx || 0; cam.svy = cam.svy || 0;
     cam.svx += (-950 * cam.spx - 21 * cam.svx) * sdt; cam.svy += (-950 * cam.spy - 21 * cam.svy) * sdt; cam.spx += cam.svx * sdt; cam.spy += cam.svy * sdt;
@@ -3940,6 +3962,22 @@ function openStep(rdt) {   // every frame, before the camera settles
   const k = PIPE.k, e = PIPE.e = k * k * (3 - 2 * k), kz = S * Math.max(0.2, cam.z);
   cam.oz = Math.pow(PIPE.z, e); cam.oy = e > 0.001 ? -40 : 0;
   cam.ox = H > W ? 0 : -W * (G.mode === 'title' ? 0.15 + 0.04 * e : 0.19 * e) / kz;
+  /* THE FIRST CUT'S OWN SHOT - as the pipe leaves his hand the frame goes to it: it pans to the pipe and closes on it (PIPE.f), the cut is made in that close shot
+     and held there through its slow time, and then the frame draws back - first to him, then out to the field, as one move. PIPE.fo is set by pipeDrop. */
+  if (G.mode !== 'pause') {
+    const src = PIPE.pc2 && PIPE.cutAt ? PIPE.cutAt : PIPE.pc ? [PIPE.pc.x + PIPE.pc.face * 5, PIPE.pc.y + 1] : null;
+    const ft = PIPE.fo && G.mode === 'play' && PIPE.hold > 200 && src ? 1 : 0;
+    PIPE.f = (PIPE.f || 0) + (ft - (PIPE.f || 0)) * (1 - Math.exp(-rdt / (ft ? 105 : 230)));
+    if (!ft && PIPE.f < 0.003) { PIPE.f = 0; PIPE.fo = 0; }
+    if (src) { if (PIPE.fp) { const a = 1 - Math.exp(-rdt / 70); PIPE.fp[0] += (src[0] - PIPE.fp[0]) * a; PIPE.fp[1] += (src[1] - PIPE.fp[1]) * a; } else PIPE.fp = [src[0], src[1]]; }
+    const f = PIPE.f, fp = PIPE.fp;
+    if (f > 0 && fp) {
+      cam.oz *= 1 + (PIPE.fo === 2 ? 0.4 : 0.8) * f;
+      const wx = f * (fp[0] - P.x); cam.x += wx - (PIPE.fwx || 0); PIPE.fwx = wx; cam.ox += wx;   /* the pan is the shot's own, not the follow spring's */
+      const kk = S * cam.z, piv = kk > S * 1.08 ? (H * 0.44 - GY + fp[1] * kk) / (kk - S) : 40;   /* the pivot that puts the pipe a little above the middle of the picture at this zoom */
+      const wy = f * (piv - 40 - cam.oy); cam.y += wy - (PIPE.fwy || 0); PIPE.fwy = wy; cam.oy += wy;
+    } else { if (PIPE.fwx) { cam.x -= PIPE.fwx; PIPE.fwx = 0; } if (PIPE.fwy) { cam.y -= PIPE.fwy; PIPE.fwy = 0; } if (!PIPE.fo) PIPE.fp = null; }
+  }
   if (G.mode !== 'pause') smokeStep(rdt / 1000);
   const pc = PIPE.pc;
   if (pc && !pc.hit && pc.y <= pc.base + 0.01) {   // the pipe meets the water: a ring, a few drops, the ember dies with a hiss
@@ -3957,11 +3995,18 @@ function openStep(rdt) {   // every frame, before the camera settles
   }
   if (p2 && p2.life <= 0) PIPE.pc2 = null;
 }
+function pipePlain() {   /* Music Play is known only after startGame has let the pipe go: its opening is the plain one, on the song's clock (no close shot of the cut, the old toss and timing) */
+  if (!PIPE.fo) return; PIPE.fo = 0; PIPE.f = 0; PIPE.hold = 400;
+  const pc = PIPE.pc; if (pc) { pc.vx = pc.face * 13; pc.vy = 30; pc.vr = -4.6; pc.gk = 0.2; }
+  const a = P.act; if (a && a.id === 'pipecut') { a.cut = PIPE_CUT_MS; a.dur = 840; a.cancelAt = PIPE_CUT_MS + 30; }
+}
 function pipeDrop() {   // BEGIN: his fingers open
   const q = breathe(P.pose), g = pipeGeo(q), h = q.hF, o = [], w = toWorld(h[0], h[1], P.x, P.y, P.face, 1, 0);
   pipePrims(o, g); for (const l of o) { l.x1 -= h[0]; l.y1 -= h[1]; l.x2 -= h[0]; l.y2 -= h[1]; }
-  PIPE.pc = { prims: o, x: w[0], y: w[1], face: P.face, sc: 1, rot: 0, vx: P.face * 13, vy: 30, vr: -4.6, gk: 0.2, life: 6, kind: 'weapon', rest: false, fountain: 0, base: 1.1 };
-  pieces.push(PIPE.pc); PIPE.pc2 = null; PIPE.hold = 400;   /* the close-up holds until he has cut the pipe (PIPE_CUT_MS), then the frame opens */
+  const fo = SET.reduce || SET.kcam === 'off' ? 0 : SET.kcam === 'light' ? 2 : 1;   /* the cut's own close shot (openStep): the fight's opening only (pipePlain undoes it for Music Play) */
+  PIPE.pc = { prims: o, x: w[0], y: w[1], face: P.face, sc: 1, rot: 0, vx: P.face * (fo ? 9 : 13), vy: fo ? 50 : 30, vr: fo ? -5.6 : -4.6, gk: fo ? 0.3 : 0.2, life: 6, kind: 'weapon', rest: false, fountain: 0, base: 1.1 };   /* seen that close it is a toss: up off his fingers, turning */
+  PIPE.fo = fo; PIPE.f = 0; PIPE.fp = null; PIPE.fwx = 0; PIPE.fwy = 0; PIPE.cutAt = null;
+  pieces.push(PIPE.pc); PIPE.pc2 = null; PIPE.hold = fo ? 640 : 400;   /* the close-up holds until he has cut the pipe (PIPE_CUT_MS), then the frame opens */
   const em = toWorld(g.em[0], g.em[1], P.x, P.y, P.face, 1, 0); for (let i = 0; i < 4; i++) PIPE.puffs.push({ x: em[0] + rnd(-1, 1), y: em[1] + rnd(-1, 1), vx: rnd(-2, 5), vy: rnd(3, 9), r: rnd(0.9, 1.6), age: 0, life: rnd(1, 1.7) });   /* the ash shaken loose */
 }
 /* THE FIRST CUT — the pipe never reaches the water whole. His fingers open, the hand goes to the hilt as he sinks, and at PIPE_CUT_MS the blade is out and back
@@ -4001,13 +4046,13 @@ function pipeBeat() {
 function mvPipeCut() {
   const dir = P.face;
   return {
-    id: 'pipecut', name: '', sub: '', t: 0, dur: 840, cancelAt: PIPE_CUT_MS + 30, inv: false, dir, stage: 0,   /* (was + 70: in the cut's slow time that was most of half a second before a first tap was taken) */
+    id: 'pipecut', name: '', sub: '', t: 0, dur: 840 + (PIPE.fo ? 110 : 0), cut: PIPE_CUT_MS + (PIPE.fo ? 110 : 0), cancelAt: PIPE_CUT_MS + 30 + (PIPE.fo ? 110 : 0), inv: false, dir, stage: 0,   /* the close shot is given a moment to arrive before the cut (cut) */   /* (was + 70: in the cut's slow time that was most of half a second before a first tap was taken) */
     upd(m) {
       if (m.stage === 0) {
         setPose('stance', 15);   /* the hand comes down from his lips to the hilt as he sinks */
-        if (m.t >= PIPE_CUT_MS) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); if (!G.music) pipeBeat(); } else m.dur = m.t; }
-      } else if (m.t > PIPE_CUT_MS + 210) setPose('sheathe', 9);
-      if (m.stage === 1 && m.t > 740 && !m.clk) { m.clk = 1; SFX.click(P.x); }
+        if (m.t >= m.cut) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); if (!G.music) pipeBeat(); } else m.dur = m.t; }
+      } else if (m.t > m.cut + 210) setPose('sheathe', 9);
+      if (m.stage === 1 && m.t > m.cut + 470 && !m.clk) { m.clk = 1; SFX.click(P.x); }
     }
   };
 }
@@ -4280,8 +4325,8 @@ function draw() {
   const figC = inv ? COL.bone : null;
 
   worldTransform();
-  FRAME++; LOD = S * cam.z < 1.5 && G.mode === 'play';
-  const seen = VIEW / Math.max(0.3, cam.z / cam.bz) + 90 * R, cx0 = cam.x;   // nothing outside the frame is built or drawn
+  FRAME++; LOD = G.mode === 'play' && S * cam.z < (LOD ? 1.5 : 1.2);   /* (was one threshold at 1.5: on a phone the camera's ordinary zooms crossed it twenty to thirty times in three quarters of a minute, and every figure changed between the two drawings each time) */
+  const seen = VIEW / Math.max(0.3, cam.z / cam.bz) + 90 * R, cx0 = cam.x + (cam.wx || 0) + (cam.hx || 0);   /* (the whip pan and the impact frame's drag move the picture too: men in it were left undrawn) */   // nothing outside the frame is built or drawn
   const dep = clamp((R - 1) * 1.1, 0, 1), lnY = 9 * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
   for (const e of enemies) { e.vis = Math.abs(e.x - cx0) < seen; e.dy = (e.ln || 0) * lnY; }
   const ranks = dep > 0.05 ? enemies.slice().sort((a, b) => (b.ln || 0) - (a.ln || 0)) : enemies;
@@ -6390,7 +6435,7 @@ function musTrim(B) {   /* a quiet song gets quieter effects: the sword sits the
 function musStart(at) {   // the world of the normal game, without its waves: the director brings the men (at: start from this second of the song, see musSeek)
   at = at > 0 ? at : 0; musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
   startGame();
-  Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 });
+  Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
   Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [] });
@@ -6468,7 +6513,7 @@ function musLiveStart(src, kind, o) {   /* src: a capture MediaStream, or any Au
   const an = musLiveAn(); MUS.an = an; MUS.buf = null; MUS.liveKind = kind;
   MUS.name = o.name || (kind === 'mic' ? 'Listening · microphone' : 'Listening · tab audio'); MUS.tag = { title: 'Listen along', artist: kind === 'mic' ? 'microphone' : kind === 'tab' ? 'tab audio' : kind };
   startGame();
-  Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 });
+  Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });
   duck(0.55, 50);
   const pl = []; pl.ph = [];
