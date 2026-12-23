@@ -1,5 +1,5 @@
 {
- "current_best": 324,
+ "current_best": 325,
  "versions": [
   {
    "version": 0,
@@ -3899,6 +3899,18 @@
    "featured": false,
    "note": "No game change; v324 is v322's code. Six songs at 390x844 against v289: cuts, misses, mean and largest distance from the planned time and late cuts identical on every song (168, 74, 131, 160, 177, 53 cuts; 0 script errors). Look It Up at 375x553, 768x1024, 844x390, 1280x800 and under reduced motion: identical to v289 at each. Battle state frame by frame against v289 directly on 33 situations at two sizes: 52 equal, 14 differ only in the last column (which sheathing flourish the idle clock picked); v289 compared with itself gives the same kind of difference on 8 of 16, so it is the test's clock and not the game. Blade rule: longest steel 23.0 of 46 units. Brightness per frame on seven moves plain and with their variation: the same change counts and largest steps as v289 to the second decimal. Every chance variation full screen at 390x844: 23 cells, none with him outside the picture, no errors. He is outside the picture under alternating taps on the same 2 of 720 frames as v289 at six sizes. Frame cost in a 34-man battle, three runs each: mean 34 to 39 ms against 33 to 40 ms for v289 (software rendering; run to run noise is larger than the difference). Music Play pop-in check: 61 hidden frames and 92 culled against 62 and 96. Ending edge cases (reduced motion, kill camera off, Again, quit, pause, tap) and the real keyboard pass: all fine.",
    "path": "versions/v324/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 325,
+   "cycle": 53,
+   "title": "Release candidate",
+   "direction": "verification",
+   "hypothesis": "The code of v322, checked in v323 and v324, is the version to hand over.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "No game change; v325 is v322's code and is the default. All seven findings of the play-through have a build: men run in from outside the frame (v290), he stays low between cuts (v292), standing life that reads on a phone (v296 to v300), men who react (v302 to v305), Tsuiraku's leap (v308, v312, v320), a pivot in place of the flat flip (v310, v311), and an ending for the song (v314 to v317, v322). On six songs: men first seen inside the picture 0 (was 111 to 511 a song), upright bobs 3 to 45 (was 20 to 183), living men doing something 42 to 57% of frames (was 3 to 6%), and every cut on the same time as v289. Report: history/reports/run-11-report.md.",
+   "path": "versions/v325/index.html",
    "date": "2026-12-23"
   }
  ]
