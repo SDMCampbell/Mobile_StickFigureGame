@@ -1,5 +1,5 @@
 {
- "current_best": 323,
+ "current_best": 324,
  "versions": [
   {
    "version": 0,
@@ -3887,6 +3887,18 @@
    "featured": false,
    "note": "No game change; v323 is v322's code. The whole song filmed at 390x844 (5611 frames) and read as contact sheets every half second: no frame with him missing outside a move that hides him, no man standing inside the frame edge at his first frame, no stuck pose after the ending. Count of frames in which a living man's drawing moves more than 9 px sideways while the camera is still, on songs 3 and 4 against v289: 87 and 80 before, 137 and 155 now; the increase is the run-in (men in walk state, 68 and 67 before, 102 and 129 now, which is the entrance doing what it was built to do) and men still finishing a run-in as they reach their mark (wait state, 1 before, 14 and 12 now); jumps while hit are unchanged (17 and 12). The four reaction offsets (recoil, brace, shock, feint) are eased by construction and are not in this count; their largest step is 1.5 units a frame.",
    "path": "versions/v323/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 324,
+   "cycle": 53,
+   "title": "The matrix: everything checked on the final code",
+   "direction": "verification",
+   "hypothesis": "On the final code every protected thing still holds: cuts on their times in all six songs and at every screen size, battle state equal to v289, the blade rule, no new flashing, frame cost, the chance variations, a real keyboard.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No game change; v324 is v322's code. Six songs at 390x844 against v289: cuts, misses, mean and largest distance from the planned time and late cuts identical on every song (168, 74, 131, 160, 177, 53 cuts; 0 script errors). Look It Up at 375x553, 768x1024, 844x390, 1280x800 and under reduced motion: identical to v289 at each. Battle state frame by frame against v289 directly on 33 situations at two sizes: 52 equal, 14 differ only in the last column (which sheathing flourish the idle clock picked); v289 compared with itself gives the same kind of difference on 8 of 16, so it is the test's clock and not the game. Blade rule: longest steel 23.0 of 46 units. Brightness per frame on seven moves plain and with their variation: the same change counts and largest steps as v289 to the second decimal. Every chance variation full screen at 390x844: 23 cells, none with him outside the picture, no errors. He is outside the picture under alternating taps on the same 2 of 720 frames as v289 at six sizes. Frame cost in a 34-man battle, three runs each: mean 34 to 39 ms against 33 to 40 ms for v289 (software rendering; run to run noise is larger than the difference). Music Play pop-in check: 61 hidden frames and 92 culled against 62 and 96. Ending edge cases (reduced motion, kill camera off, Again, quit, pause, tap) and the real keyboard pass: all fine.",
+   "path": "versions/v324/index.html",
    "date": "2026-12-23"
   }
  ]
