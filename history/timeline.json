@@ -1,5 +1,5 @@
 {
- "current_best": 312,
+ "current_best": 313,
  "versions": [
   {
    "version": 0,
@@ -3755,6 +3755,18 @@
    "featured": false,
    "note": "At phone size in Music Play the v308 launch rose straight up for seven frames and then he appeared to one side: two separate things. The rising figure now moves on the line from his feet to the place and height he is next seen (it gained a sideways speed; both speeds are set so it gets there in the 110 ms the move leaves empty), leaning into the leap by up to 0.6 rad, and fades as he appears. The upright ink stroke is kept only when the leap is nearly vertical. Films read: Look It Up at 12.8 s (a short leap right) and 37.2 s (a long one), ten frames each: crouch, then six frames of the black figure climbing the diagonal, then the falling figure exactly where it was heading; and the battle scenario, where the leap leaves the picture toward the target. Cuts identical to v289 on four songs; battle state identical including Tsuiraku (same.js 6 of 6).",
    "path": "versions/v312/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 313,
+   "cycle": 51,
+   "title": "Cycle 4 check: the launch, the pivots and the low recovery at every size",
+   "direction": "verification",
+   "hypothesis": "Tsuiraku's leap, his pivot, the men's turn and the battle's low recovery hold at every screen size and under reduced motion without moving a cut, a hit or the blade rule.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No game change; v313 is v312's code. Look It Up at 375x553, 768x1024, 390x844: 74 cuts, -1.57 mean, 24.0 max, identical to v289; at 844x390 and 1280x800: 73 cuts, -1.69, 24.0, identical to v289 there. Reduced motion: cuts identical; no launch figure, no pivot (he and the men simply face the other way), men's drawing never moved. Blade rule: 23.0 of 46 over every move and variation (blade.js). Battle state identical to v307 on Senko, Kazekiri, Tsuiraku, Midare and Kamaitachi at phone and desktop size. Frame cost in the battle crowd test: mean 31.6 ms against 33.3 ms for v289 in the software renderer (no change). The environment restarted during this cycle; nothing was lost (every round is committed and pushed, and the test scripts are now also in the project files).",
+   "path": "versions/v313/index.html",
    "date": "2026-12-23"
   }
  ]
