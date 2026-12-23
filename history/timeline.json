@@ -1,5 +1,5 @@
 {
- "current_best": 316,
+ "current_best": 317,
  "versions": [
   {
    "version": 0,
@@ -3803,6 +3803,18 @@
    "featured": false,
    "note": "The card was on a timer 1.5 s after the audio ended, which on most songs was in the middle of the closing sheathing. With an ending under way it now appears 1.25 s after the gust begins (0.7 s under reduced motion); the old timer stays as a backstop at 4.3 s. During the sheathing the camera eases in to 1.15 (1.05 under reduced motion, none with the kill camera off) over 2.6 s and lets go when the card comes. Measured on three songs: the card comes 2.2 s (Doog), 3.8 s (Look It Up) and 1.5 s (Country Yeet) after the audio ends, against 1.5 s before. Look It Up is the long one because its last move ends only 0.3 s before the audio does: next round. Cuts identical on four songs; battle identical.",
    "path": "versions/v316/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 317,
+   "cycle": 52,
+   "title": "The ending fits the tail of the song",
+   "direction": "core-interaction",
+   "hypothesis": "Whatever the song leaves after its last cut, the ending fits it: with almost nothing left he sheathes briskly and the card comes sooner; with a long outro he waits low and begins so that he finishes with the music.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Three cases. Under 1.5 s of audio left when the ending starts (Look It Up, and the song whose last cut is on its last beat): the sheathing is taken at 1.1 pace instead of 1.45, it starts 220 ms in instead of 450, and the card follows the gust by 0.9 s; the card on Look It Up now comes 2.0 s after the audio ends (3.8 s in v316, 1.5 s in v289), and 3.0 s on the song that ends on its last cut. More than 4.2 s left (a long outro, tested by cutting Look It Up's plan short at 80.9 and 85.6 s): the men run, he waits low with his gestures and the wind and with no sheathing flourish, and begins the last sheathing 4.2 s before the end. Between: as v315. Also fixed, seen in the film of the long outro: the beat kata started again after his last sheathing; it now stops once he has begun it. Timings on the five demo songs checked by trace (ending start, sheathing, gust, card). Cuts identical to v289 on four songs; battle identical.",
+   "path": "versions/v317/index.html",
    "date": "2026-12-23"
   }
  ]

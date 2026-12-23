@@ -6661,8 +6661,12 @@ function musFinTick(t) {
     const now = T.real, busy = P.act || P.air || P.dead || G.ts || (active && held[active]);
     if (F.st && !F.res) {   /* (v316) the frame comes in on him while he sheathes, under the bars; and the card waits until the wind has reached him */
       G.letterT = 1; if (SET.kcam !== 'off') { const k = clamp((now - F.t1) / 2600, 0, 1); cam.fx = 0; cam.fz = lerp(1, SET.reduce ? 1.05 : 1.15, k * k * (3 - 2 * k)); cam.froll = 0; cam.fy = 0; cam.funtil = now + 80; }
-      if (MUS.ended && (F.st === 3 && now - F.t3 > (SET.reduce ? 700 : 1250))) { F.res = 1; G.letterT = 0; musResults(); } }
-    if (!F.st && !busy && now - F.t0 > 450 && (now - F.t0 > 1500 || !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 150 * R))) { F.st = 1; F.t1 = now; const nf = G.notoForce; G.notoForce = 'front'; G.chiburi = true; P.gs = null; P.act = mvChiburi(SET.reduce ? 1 : 1.45); G.notoForce = nf; }
+      if (MUS.ended && (F.st === 3 && now - F.t3 > (SET.reduce ? 700 : F.left < 1.5 ? 900 : 1250))) { F.res = 1; G.letterT = 0; musResults(); } }
+    /* (v317) fitted to what is left of the song: with under a second and a half of it he does not linger (a brisker sheathing, the card sooner); with a long outro he waits,
+       low and watchful, and begins 4.2 s before the music ends, so that he finishes with it and not long before */
+    const left = MUS.an.dur - t, short = F.left < 1.5;
+    if (!F.st && !busy && now - F.t0 > (short ? 220 : 450) && left < 4.2 && (now - F.t0 > 1500 || !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 150 * R))) { F.st = 1; F.t1 = now; const nf = G.notoForce; G.notoForce = 'front'; G.chiburi = true; P.gs = null; P.act = mvChiburi(SET.reduce ? 1 : short ? 1.1 : 1.45); G.notoForce = nf; }
+    if (!F.st && left >= 4.2) { G.chiburi = true; MUS.lowT = now + 450; }   /* waiting for the music: no sheathing flourish yet, and he stays low */
     else if (F.st === 1 && !P.act) { F.st = 2; F.t2 = now; }
     else if (F.st === 2 && now - F.t2 > 260 && !busy) { F.st = 3; F.t3 = now;
       if (!SET.reduce) { windGust(); }
@@ -6670,7 +6674,7 @@ function musFinTick(t) {
     return; }
   if (!MUS.plan || MUS.an.live || MUS.an.free) return; const pl = MUS.plan, last = pl[pl.length - 1];
   if (MUS.hi < pl.length || P.act || P.air || P.dead || G.ts || (last && last.rel !== undefined && t < last.rel + musDone(last) + 0.15)) return;
-  MUS.fin = { t0: T.real, t }; MUS.entQ = [];
+  MUS.fin = { t0: T.real, t, left: MUS.an.dur - t }; MUS.entQ = [];
   const ms = enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
   ms.forEach((e, i) => { if (e.ent && !e.ent.go) { e.dead = true; return; } e.out = { t0: T.real + 240 + i * 105 + musGt(e).rd * 1.3, k: (e.id * 5 + 2) % 3 }; e.mw = null; e.mwK = 0; e.mkH = 0; });
 }
@@ -7279,6 +7283,7 @@ function musRest() {
 }
 function lowNow() { return T.real < (P.lowT || 0) || (!!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'); }   /* P.lowT: the battle's own low rest after a move (see setPose) */
 function musKata(t) {
+  if (MUS.fin && MUS.fin.st) return;   /* he has sheathed for the last time: no more shadow cuts on the beat */
   const K = MUS.kata || (MUS.kata = { bi: -1, n: 0, dsh: -9, x0: P.x, dT: -1e9, dir: 1 }), an = MUS.an;
   if (T.real - K.dT < 170 && !SET.reduce) { if (T.real - (K.gT || 0) > 28) { K.gT = T.real; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: P.face, sc: 1, life: 300, max: 300, c: '#3a3431' }); if (afters.length > 70) afters.splice(0, afters.length - 70); } }
   if (an.free || P.act || P.air || P.dead || P.hide || G.ts || (active && held[active]) || MUS.stand) return;
