@@ -3917,6 +3917,13 @@ function simWorld(dt, gms, rdt) {
       if (e.st === 'strike' && (e.d.wpn === 'sword' || e.d.wpn === 'club')) { let d = tgt.sw - sw0; while (d > 0.3) d -= TAU; while (d < -TAU) d += TAU; e.cur.sw = sw0 + d * lk; }   // a chop comes down over the top and through the front, never round behind him
     }
     e.pose = e.cur;
+    /* THE MEN'S TURN (run 11): a man whose facing changed (he has gone through them, or behind) used to mirror in one frame, sword and all. He now turns as the samurai does
+       (see THE PIVOT): for the first 50 ms he is still drawn facing the old way while his joints make the quarter turn, head first and feet last, the sword swinging upright
+       as it comes round; then the rest of the turn facing the new way. Drawing only. */
+    if (e.fcL !== undefined && e.fcL !== e.face && !e.dead && !e.frozen && !e.ent && e.vis !== false && !SET.reduce && (e.st === 'walk' || e.st === 'wait' || e.st === 'back')) e.tn = T.real; e.fcL = e.face;
+    if (e.tn) { const tk = T.real - e.tn; if (tk >= PIV_D || tk < 0 || e.dead) e.tn = 0; else { const q = clonePose(e.cur), sg = tk < 50 ? 1 : -1, dip = Math.sin(Math.PI * tk / PIV_D);
+        for (const j of J) { const a = pivA(tk - PIV_LAG[j] * 1.3); q[j][0] = sg * (q[j][0] * Math.cos(a) - PIV_Z[j] * 1.15 * Math.sin(a)); }
+        q.sw = Math.atan2(Math.sin(q.sw), sg * Math.cos(pivA(tk + 4)) * Math.cos(q.sw)); q.hip[1] -= 1.5 * dip; q.ch[1] -= 1.8 * dip; q.hd[1] -= 2 * dip; q.fB[1] += 3 * Math.sin(Math.PI * clamp((tk - 60) / 110, 0, 1)); e.pose = q; } }
     if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && (!e.frozen || e.uraK) && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false && Q.lvl < 2) {   /* when frames are tight the smears step aside first */   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
       const p = e.pose, L2 = e.d.wpn === 'spear' ? 64 : e.d.wpn === 'club' ? 42 : 30, L1 = e.d.wpn === 'spear' ? 40 : 6, q = e.trP && e.tr ? e.trP : { x: p.hF[0], y: p.hF[1], sw: p.sw };
       const n = Math.min(8, Math.max(1, Math.ceil(Math.abs(p.sw - q.sw) / 0.28))); e.tr = e.tr || [];
@@ -4417,8 +4424,9 @@ function drawImpact() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
-  let n = 0; for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : clamp((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0), -13, 13)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
-  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } }
+  let n = 0, nt = 0; for (const e of enemies) if (e.tn && !e.dead && T.real - e.tn < 50) { e.face = -e.face; e.tnD = 1; nt++; }   /* the first quarter of a man's turn is drawn in the facing he is leaving */
+  for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : clamp((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0), -13, 13)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
+  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } if (nt) for (const e of enemies) if (e.tnD) { e.face = -e.face; e.tnD = 0; } }
 }
 function drawScene() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }

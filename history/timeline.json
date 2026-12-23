@@ -1,5 +1,5 @@
 {
- "current_best": 310,
+ "current_best": 311,
  "versions": [
   {
    "version": 0,
@@ -3731,6 +3731,18 @@
    "featured": true,
    "note": "The turn was the whole drawing squeezed to 30% width and opened again mirrored (a line at its middle frame; 38 turns in Look It Up, and more since the gathering turns him early). Now every joint turns about his upright axis by its own angle: the head leads by 26 ms, chest and arms follow, the hips are edge-on on the frame his facing changes (50 ms in, unchanged), knees and feet trail by up to 48 ms, the back foot lifts to step round, and he dips 2 units as his weight changes. Each joint has a depth (arms and feet either side of his middle), so at the quarter turn he is a narrow front view with an arm either side and the feet crossing. The drawing narrows to half at most (it was 30%), which is what lets the scabbard swing round. Duration 190 ms (was 130). Drawing only: the frame his facing changes is the same in Music Play and battle, so cuts are identical to v289 on four songs and battle state is identical (same.js 6 of 6); blade rule 23.0 of 46. Film, 14 frames close up, old above new: the old strip has a line at frame 2; the new one has a body in every frame, legs crossing at frames 3 and 4, the foot stepping at 5 to 7. Not under reduced motion (he simply faces the other way, as before).",
    "path": "versions/v310/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 311,
+   "cycle": 51,
+   "title": "The men's turn: they come round as he does",
+   "direction": "visual-style",
+   "hypothesis": "A man whose facing changes, because the samurai has gone through or behind him, turns round: head first, feet last, his weapon swinging upright as it passes, instead of mirroring in a single frame.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The pivot of v310 given to every man, in battle and Music Play. When a walking or waiting man's facing flips he is drawn facing the old way for the first 50 ms while his joints make the quarter turn (draw() swaps the facing for the drawing and puts it back), then the rest of the turn facing the new way over 140 ms; the weapon's angle follows the turn, so a sword or spear swings up through the vertical and down on the other side instead of jumping across him. No narrowing of the drawing. Not for men who are striking, hit, frozen, running in or off screen, and not under reduced motion. Film, twelve frames, old above new, a swordsman and a spearman: the old pair are mirrored at frame 0; the new pair hold their facing for three frames, show upright weapons at frame 3 and open out facing him by frame 6. About 14 such turns in 30 s of Look It Up. Cuts identical to v289 on four songs; battle state identical (same.js 6 of 6).",
+   "path": "versions/v311/index.html",
    "date": "2026-12-23"
   }
  ]
