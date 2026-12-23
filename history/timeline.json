@@ -1,5 +1,5 @@
 {
- "current_best": 294,
+ "current_best": 295,
  "versions": [
   {
    "version": 0,
@@ -3539,6 +3539,18 @@
    "featured": false,
    "note": "At battle scale the game already draws far files higher, smaller and paler. On an upright phone Music Play never reaches that scale (the field factor stays near 1.15), so men whose marks are 7 to 15 px apart stood on one line and merged. In Music Play the ranks now always have the full depth, with the files half as far apart again on a narrow field. The first setting tried (0.7 of the depth, the old spacing) made no difference that could be seen in a side-by-side strip and was dropped for this one. A modest gain: the hats sit at different heights and a rank reads as a crowd. Drawing only; cuts identical to v289. The real cure for the clump is varied stances, which belongs to the cycle on the men.",
    "path": "versions/v294/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 295,
+   "cycle": 48,
+   "title": "Cycle 1 checked at every size; reduced motion fades the men in",
+   "direction": "navigation",
+   "hypothesis": "The entrances, the low rest and the depth hold at landscape, short phone, tablet and desktop, and a viewer with reduced motion no longer sees men pop in either.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Look It Up played through at 844x390, 375x553, 768x1024, 1280x800 and upright phone with reduced motion, against v289 at the same sizes: the cuts, misses and offsets are identical everywhere; no man is first seen inside the frame at any size (298 of 298 were on landscape before, 308 of 308 on desktop); the stand-up bob is 6 to 13 against 66 or 67. A desktop entrance filmed frame by frame: five men called on one beat come in one after another, each carrying his sword his own way, and gather. One thing found and fixed: reduced motion kept the old entrance, a man appearing whole in one frame. There he now fades in where he stands over a fifth of a second, with no run.",
+   "path": "versions/v295/index.html",
    "date": "2026-12-23"
   }
  ]

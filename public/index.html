@@ -4402,7 +4402,9 @@ function drawScene() {
   for (const pc of pieces) drawPiece(pc, figC);
   // enemies
   for (const e of ranks) if (e.vis) {
-    if (dep > 0.05 && e.ln) { const k = 1 - 0.1 * e.ln * dep; ctx.save(); ctx.translate(e.x, e.dy); ctx.scale(k, k); ctx.translate(-e.x, 0); if (e.ln > 0) ctx.globalAlpha = 1 - 0.3 * dep * e.ln; drawEnemy(e, figC); ctx.restore(); }
+    const fa = e.fin ? clamp((T.real - e.fin) / 200, 0, 1) : 1; if (fa >= 1) e.fin = 0;
+    if (dep > 0.05 && e.ln) { const k = 1 - 0.1 * e.ln * dep; ctx.save(); ctx.translate(e.x, e.dy); ctx.scale(k, k); ctx.translate(-e.x, 0); ctx.globalAlpha = (e.ln > 0 ? 1 - 0.3 * dep * e.ln : 1) * fa; drawEnemy(e, figC); ctx.restore(); }
+    else if (fa < 1) { ctx.save(); ctx.globalAlpha = fa; drawEnemy(e, figC); ctx.restore(); }
     else drawEnemy(e, figC);
   }
   // arrows
@@ -6155,7 +6157,8 @@ function musEnter(s, j, why) {   /* an entrance is seen on its beat: he steps in
    apart; a man the director sends straight back out to wait beyond the edge is not shown until he comes in to stay. e.eo is the distance his drawing is still short of him (draw() shifts him by it and puts him back). Real time, so slow motion cannot keep him outside. */
 function entOut(e, s) { const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), sx = screenOf(e.x, 0)[0]; return (s > 0 ? W - sx : sx) / k; }   /* how far inside the picture's edge he stands, in the world's units */
 function entBegin(e, s, j) {
-  if (SET.reduce || G.mode !== 'play') return;
+  if (SET.reduce) { e.fin = T.real; return; }   /* reduced motion: no run, and no popping in either: he fades in where he stands over a fifth of a second */
+  if (G.mode !== 'play') return;
   const out = entOut(e, s); if (!(out > -9) || out > 170) return;
   const h = k2 => { const x = Math.sin(e.id * (7.13 + k2 * 2.31) + k2 * 41.7) * 43758.5453; return x - Math.floor(x); }, r = h(1);   /* each man comes in his own way, fixed by who he is (no dice) */
   const kind = r < 0.42 ? 'run' : r < 0.67 ? 'high' : r < 0.87 ? 'low' : 'leap';
