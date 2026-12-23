@@ -1,5 +1,5 @@
 {
- "current_best": 298,
+ "current_best": 299,
  "versions": [
   {
    "version": 0,
@@ -3587,6 +3587,18 @@
    "featured": false,
    "note": "The three old idles (a shift of weight, a look, a grip) moved a waiting man one to four units, which is under a pixel or two at phone size. Four larger ones join them: RAISE (the sword goes over his head and comes down again), POINT (the tip levelled at the samurai, weight forward), CROUCH (he sinks five units and coils), FEINT (a half step toward him and back, in the drawing only: where he stands does not change). Which one a man does comes from his id and how many he has done, so neighbours differ and no dice are used. Measured as the share of waiting man-frames where his head or hand is 3 units from where it was half a second before: 10% to 27% on Benjamin Button Disease, 18% to 20% on Look It Up (few men wait long there), 21% and 23% on Doog and Country Yeet. Film strip of a waiting group at 34 s read: the raised sword stands clear of the group. Cuts identical to v289 on four songs; battle state identical (same.js, the men's waiting is Music Play only).",
    "path": "versions/v298/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 299,
+   "cycle": 49,
+   "title": "Ready stances: each swordsman holds his sword his own way",
+   "direction": "visual-style",
+   "hypothesis": "A group of waiting men shows several outlines even when nobody is moving: one holds the sword upright by his shoulder, one low with the point down, one rests it on his shoulder, one draws it back behind him, and two keep the middle guard.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Every swordsman used to stand in one guard, so five men were one outline five times. A table of ready stances (MUS_READY: hasso, gedan, over the shoulder, waki, and the old middle guard twice) is chosen by a man's id. It eases in over a third of a second when he stops, he carries 45% of it while he walks, and it eases out when he acts, so the threat, the flinch and the waiting gestures of v298 start from it. Music Play only, drawing only, no dice. The same measure as v298 (head or hand 3 units from half a second before, waiting men): 20% to 29% on Look It Up, 27% to 31% on Benjamin Button Disease, because a man now changes shape when he arrives and leaves his stance. Film strip of the group at 34 to 36 s read: swords stand at four different angles above the hats. Cuts identical to v289 on four songs, battle state identical (same.js 4 of 4).",
+   "path": "versions/v299/index.html",
    "date": "2026-12-23"
   }
  ]
