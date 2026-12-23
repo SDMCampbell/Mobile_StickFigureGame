@@ -1,5 +1,5 @@
 {
- "current_best": 297,
+ "current_best": 298,
  "versions": [
   {
    "version": 0,
@@ -3575,6 +3575,18 @@
    "featured": false,
    "note": "A gust is one event that moves everything at once, which reads at phone size where a breath does not. It crosses the field at about 670 units a second: the reeds lean with it as it passes, eight leaves blow through, his scarf streams, lifts and snaps, his sleeves and hems flutter and are pushed back, and if he is standing free he puts his hand to his hat (the brim gesture of v296). In Music Play it comes on a bar line of a quiet passage, at least 3 to 6 seconds after the last (12 gusts in the 101 s of Benjamin Button Disease, 2 in Look It Up, which has little quiet). In the battle it comes in a lull with nobody within 230 units and no button held. Never under reduced motion, never begun during a move, no dice (its timing comes from the clock). Drawing only: cuts identical on four songs, battle state identical (same.js).",
    "path": "versions/v297/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 298,
+   "cycle": 49,
+   "title": "The waiting men: four gestures that change a man's outline",
+   "direction": "core-interaction",
+   "hypothesis": "A man who stands waiting for his turn does something you can see on a phone: he raises his sword over his head and brings it down, levels the point at the samurai, sinks into a crouch or takes a half step in and back, and no two neighbours do the same thing at once.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The three old idles (a shift of weight, a look, a grip) moved a waiting man one to four units, which is under a pixel or two at phone size. Four larger ones join them: RAISE (the sword goes over his head and comes down again), POINT (the tip levelled at the samurai, weight forward), CROUCH (he sinks five units and coils), FEINT (a half step toward him and back, in the drawing only: where he stands does not change). Which one a man does comes from his id and how many he has done, so neighbours differ and no dice are used. Measured as the share of waiting man-frames where his head or hand is 3 units from where it was half a second before: 10% to 27% on Benjamin Button Disease, 18% to 20% on Look It Up (few men wait long there), 21% and 23% on Doog and Country Yeet. Film strip of a waiting group at 34 s read: the raised sword stands clear of the group. Cuts identical to v289 on four songs; battle state identical (same.js, the men's waiting is Music Play only).",
+   "path": "versions/v298/index.html",
    "date": "2026-12-23"
   }
  ]

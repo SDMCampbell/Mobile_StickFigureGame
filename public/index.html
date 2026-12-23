@@ -6470,8 +6470,10 @@ function musGt(e) {
     e.gt = { str: 0.8 + 0.42 * r(1), bob: 0.55 + 0.9 * r(2), lean: -1 + 3 * r(3), br: 520 + 420 * r(4), bp: TAU * r(5), arm: 0.6 + 0.8 * r(6), nx: 0.6 + 2.4 * r(7), rd: 40 + 230 * r(8), hd: -1 + 2 * r(9) }; }
   return e.gt;
 }
+const MUS_IDLE = ['shift', 'raise', 'look', 'point', 'grip', 'crouch', 'feint'];
 function musLife(e, p, st) {
   const g = musGt(e), A = SET.reduce ? 0.5 : 1, now = T.real;
+  if (e.fnt) { e.fnt = 0; if (!e.ent) e.eo = 0; }
   if (st === 'walk' || st === 'back') {
     for (const j of ['kF', 'fF', 'kB', 'fB']) p[j][0] = p[j][0] * lerp(1, g.str, A);
     const cw = Math.abs(Math.cos(e.walk)); p.hip[1] += (g.bob - 1) * cw * 1.6 * A; p.ch[1] += (g.bob - 1) * cw * 1.6 * A; p.hd[1] += (g.bob - 1) * cw * 1.6 * A;
@@ -6479,9 +6481,17 @@ function musLife(e, p, st) {
   }
   if (st === 'wait') {
     const br = Math.sin(now / g.br + g.bp); p.ch[1] += br * 0.7 * A; p.hd[1] += br * 0.8 * A; p.hF[1] += br * 0.5 * A; p.hd[0] += g.hd * 0.8 * A;
-    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { a = e.idA = { k: ['shift', 'look', 'grip', 'shift', 'look'][Math.floor(((e.id * 7 + (e.idN = (e.idN || 0) + 1) * 3) % 5))], t0: now + (a ? 0 : g.nx * 900), dur: 650 + 400 * g.str, gap: 900 + 2600 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
+    /* THE WAITING MEN (run 11): the three small idles (a shift, a look, a grip) moved a man one to four units, which is nothing on a phone. Four larger ones join them, each
+       changing his outline: the sword raised over his head and brought down again, the point levelled at the samurai, a sink into a crouch, a half step in and back. Which one
+       a man does comes from who he is and how many he has done (neighbours differ; no dice). */
+    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { const k = MUS_IDLE[(e.id * 3 + (e.idN = (e.idN || 0) + 1) * 5) % 7], big = k === 'raise' || k === 'point' || k === 'crouch' || k === 'feint'; a = e.idA = { k, big, t0: now + (a ? 0 : g.nx * 700), dur: (650 + 400 * g.str) * (big ? 1.55 : 1), gap: 700 + 2300 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
     const u = (now - a.t0) / a.dur;
-    if (u > 0 && u < 1) { const w = Math.sin(Math.PI * u) * A;
+    if (u > 0 && u < 1 && a.big) { const w = Math.min(smooth(u / 0.3), smooth((1 - u) / 0.32)) * A, L = (j, x, y) => { p[j][0] += (x - p[j][0]) * w; p[j][1] += (y - p[j][1]) * w; };
+      if (a.k === 'raise') { L('hF', 3, 65); L('eF', 8.5, 57); L('hB', 0, 63); L('eB', -4, 56); p.sw += (2.0 - p.sw) * w; p.ch[1] += 1 * w; p.hd[1] += 0.6 * w; p.hd[0] -= 1 * w; }
+      else if (a.k === 'point') { L('hF', 17.5, 41); L('eF', 10, 42.5); L('hB', 9.5, 38.5); L('eB', 2, 40); p.sw += (0.1 - p.sw) * w; p.ch[0] += 2.2 * w; p.hd[0] += 2.6 * w; p.kF[0] += 2 * w; p.fF[0] += 3 * w; p.hip[1] -= 1 * w; }
+      else if (a.k === 'crouch') { p.hip[1] -= 4.6 * w; p.ch[1] -= 5.6 * w; p.ch[0] += 2 * w; p.hd[1] -= 6.2 * w; p.hd[0] += 3 * w; p.kF[0] += 3 * w; p.kB[0] -= 2.2 * w; p.fF[0] += 2 * w; p.fB[0] -= 2 * w; p.hF[1] -= 4 * w; p.hB[1] -= 4 * w; p.eF[1] -= 4.6 * w; p.eB[1] -= 4.6 * w; p.sw -= 0.25 * w; }
+      else { const s2 = Math.sin(Math.PI * u) * A; if (!e.ent && !SET.reduce) { e.eo = e.face * 6.5 * s2; e.fnt = 1; } p.ch[0] += 3 * s2; p.hd[0] += 4 * s2; p.hF[0] += 4 * s2; p.hB[0] += 3 * s2; p.sw -= 0.22 * s2; p.hip[1] -= 1.2 * s2; }   /* the half step: his drawing goes in and comes back; where he stands does not change */
+    } else if (u > 0 && u < 1) { const w = Math.sin(Math.PI * u) * A;
       if (a.k === 'shift') { p.hip[0] += -2.2 * w; p.ch[0] += -1.6 * w; p.hd[0] += -1.2 * w; p.kB[0] -= 1.5 * w; p.hip[1] -= 0.6 * w; }
       else if (a.k === 'look') { p.hd[0] -= 3.2 * w; p.hd[1] -= 0.7 * w; p.ch[0] -= 0.6 * w; }
       else { const v = Math.sin(TAU * u) * A; p.hF[1] += 4 * w; p.eF[1] += 2 * w; p.hF[0] -= 1.5 * w; p.sw += 0.3 * v; } }
