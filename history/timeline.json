@@ -1,5 +1,5 @@
 {
- "current_best": 311,
+ "current_best": 312,
  "versions": [
   {
    "version": 0,
@@ -3743,6 +3743,18 @@
    "featured": false,
    "note": "The pivot of v310 given to every man, in battle and Music Play. When a walking or waiting man's facing flips he is drawn facing the old way for the first 50 ms while his joints make the quarter turn (draw() swaps the facing for the drawing and puts it back), then the rest of the turn facing the new way over 140 ms; the weapon's angle follows the turn, so a sword or spear swings up through the vertical and down on the other side instead of jumping across him. No narrowing of the drawing. Not for men who are striking, hit, frozen, running in or off screen, and not under reduced motion. Film, twelve frames, old above new, a swordsman and a spearman: the old pair are mirrored at frame 0; the new pair hold their facing for three frames, show upright weapons at frame 3 and open out facing him by frame 6. About 14 such turns in 30 s of Look It Up. Cuts identical to v289 on four songs; battle state identical (same.js 6 of 6).",
    "path": "versions/v311/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 312,
+   "cycle": 51,
+   "title": "The launch is a leap: he travels to where he is seen falling",
+   "direction": "core-interaction",
+   "hypothesis": "Tsuiraku reads as one jump: the springing figure travels from where he stood to the point in the sky where he reappears, arriving as he appears, instead of rising straight up and then being somewhere else.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "At phone size in Music Play the v308 launch rose straight up for seven frames and then he appeared to one side: two separate things. The rising figure now moves on the line from his feet to the place and height he is next seen (it gained a sideways speed; both speeds are set so it gets there in the 110 ms the move leaves empty), leaning into the leap by up to 0.6 rad, and fades as he appears. The upright ink stroke is kept only when the leap is nearly vertical. Films read: Look It Up at 12.8 s (a short leap right) and 37.2 s (a long one), ten frames each: crouch, then six frames of the black figure climbing the diagonal, then the falling figure exactly where it was heading; and the battle scenario, where the leap leaves the picture toward the target. Cuts identical to v289 on four songs; battle state identical including Tsuiraku (same.js 6 of 6).",
+   "path": "versions/v312/index.html",
    "date": "2026-12-23"
   }
  ]

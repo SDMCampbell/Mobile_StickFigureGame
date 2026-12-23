@@ -2466,8 +2466,9 @@ function mvMeteor(dir) {
           /* THE LAUNCH (run 11): he used to be crouched in one frame and already falling eight frames later, with nothing drawn between. Now he is seen to spring: his figure, stretched
              out of the crouch, leaves the ground and goes up out of the picture with a stroke of ink behind it and the dust kicked away from his feet. Drawing only (an afterimage that
              rises); when and where he reappears and lands is as before. */
-          if (!SET.reduce) { afters.push({ prims: buildFigure(POSES.spring, PSTYLE), x: P.x + dir * 2, y: 6, face: dir, sc: 1, life: 150, max: 150, c: '#141210', solid: 1, vy: 1500 });
-            fx.push({ k: 'vline', x: P.x + dir * 2, y: 104, h: 196, born: T.real, life: 1, max: 1 });
+          if (!SET.reduce) { const lx = cx - P.x, ly = H0 + gy - 6;   /* (v312) it is a leap, not a lift: the figure travels from where he stood to where he will be seen against the sky, in the time the move leaves empty */
+            afters.push({ prims: buildFigure(POSES.spring, PSTYLE), x: P.x, y: 6, face: dir, sc: 1, rot: -dir * clamp(Math.atan2(Math.abs(lx), ly) * 0.55, 0, 0.6), life: 128, max: 128, c: '#141210', solid: 1, vy: ly / 0.11, vx: lx / 0.11 });
+            if (Math.abs(lx) < 34 * R) fx.push({ k: 'vline', x: P.x + dir * 2, y: 104, h: 196, born: T.real, life: 1, max: 1 });
             if (Q.lvl < 2) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; parts.unshift({ x: P.x + s * (3 + 8 * crnd()), y: 1 + 4 * crnd(), vx: s * (90 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.6 + 1.8 * crnd(), life: 0.3 + 0.22 * crnd(), c: 'rgba(60,52,46,.5)', dust: 1 }); } }
           for (let i = 0; i < 6; i++) parts.push({ x: P.x + rnd(-8, 8), y: rnd(10, 50), vx: rnd(-60, 60), vy: rnd(120, 420), r: 1, life: 0.25, c: '#fffaf0', spark: 1 });
         }
@@ -4018,7 +4019,7 @@ function simWorld(dt, gms, rdt) {
   updateErupts(gms);
   for (const f of fx) f.life -= f.k === 'ink' || f.k === 'sline' || f.k === 'rstroke' || f.k === 'vslash' ? rdt / 1000 : dt;
   fx = fx.filter(f => f.life > 0);
-  if (!G.ts) for (const a of afters) { a.life -= rdt; if (a.vy) a.y += a.vy * rdt / 1000; }   // in stopped time his afterimages stand
+  if (!G.ts) for (const a of afters) { a.life -= rdt; if (a.vy) { a.y += a.vy * rdt / 1000; if (a.vx) a.x += a.vx * rdt / 1000; } }   // in stopped time his afterimages stand
   afters = afters.filter(a => a.life > 0);
   for (const t of texts) { t.life -= rdt / 1000; t.y += rdt / 1000 * 22; }
   texts = texts.filter(t => t.life > 0);
