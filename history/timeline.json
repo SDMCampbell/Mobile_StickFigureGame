@@ -1,5 +1,5 @@
 {
- "current_best": 319,
+ "current_best": 320,
  "versions": [
   {
    "version": 0,
@@ -3839,6 +3839,18 @@
    "featured": false,
    "note": "No game change; v319 is v317's code. Look It Up at 375x553, 768x1024, 390x844: 74 cuts, -1.57 mean, 24.0 max; at 844x390 and 1280x800: 73 cuts, -1.69, 24.0; all identical to v289 at the same size; reduced motion identical. The two demo songs not run before in this run, against v289 on the same seed: song 3, 160 cuts, +0.45 mean, 20.0 max, 2 late, both builds; song 4, 177 cuts, +0.84, 18.3, both builds. On those two songs the run's measures read: men first seen inside the frame 432 of 507 and 511 of 579 before, 0 now; rises to upright between cuts 133 and 170 before, 20 and 21 now; stretches with nothing moving 40.2 s and 4.9 s before, 0 now; waiting men visibly moving 4% and 6% of the time before, 48% and 59% now. Battle state identical to v313 (same.js 6 of 6).",
    "path": "versions/v319/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 320,
+   "cycle": 53,
+   "title": "The leaping figure wears his scarf",
+   "direction": "visual-style",
+   "hypothesis": "In Tsuiraku's leap the black figure is recognisably him: the red scarf streams back from his neck down the line he came up.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The leap of v308 and v312 was an all-black figure; his red scarf, the one colour on him, was missing for those six frames. A second moving afterimage in the scarf's red, five tapering strokes from the neck back and down, now travels with the figure. First placing hid it behind the body; moved so it streams clear behind him. Film, four frames close up, read. Drawing only: cuts on Look It Up identical to v289; battle state identical on Senko and Tsuiraku.",
+   "path": "versions/v320/index.html",
    "date": "2026-12-23"
   }
  ]

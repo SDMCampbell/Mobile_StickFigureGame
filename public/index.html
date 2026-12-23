@@ -2468,7 +2468,10 @@ function mvMeteor(dir) {
              out of the crouch, leaves the ground and goes up out of the picture with a stroke of ink behind it and the dust kicked away from his feet. Drawing only (an afterimage that
              rises); when and where he reappears and lands is as before. */
           if (!SET.reduce) { const lx = cx - P.x, ly = H0 + gy - 6;   /* (v312) it is a leap, not a lift: the figure travels from where he stood to where he will be seen against the sky, in the time the move leaves empty */
-            afters.push({ prims: buildFigure(POSES.spring, PSTYLE), x: P.x, y: 6, face: dir, sc: 1, rot: -dir * clamp(Math.atan2(Math.abs(lx), ly) * 0.55, 0, 0.6), life: 128, max: 128, c: '#141210', solid: 1, vy: ly / 0.11, vx: lx / 0.11 });
+            { const rt = -dir * clamp(Math.atan2(Math.abs(lx), ly) * 0.55, 0, 0.6), sc = [[0, 54], [-6, 49.5], [-9.5, 42], [-15, 37], [-17.5, 29], [-23, 24.5]], sp = [];   /* (v320) his scarf goes with him, streaming back down the way he came */
+              for (let i = 1; i < sc.length; i++) sp.push({ t: 0, x1: sc[i - 1][0], y1: sc[i - 1][1], x2: sc[i][0], y2: sc[i][1], w: 3.8 - 0.5 * i, c: COL.red });
+              afters.push({ prims: sp, x: P.x, y: 6, face: dir, sc: 1, rot: rt, life: 128, max: 128, c: COL.red, solid: 1, vy: ly / 0.11, vx: lx / 0.11 });
+              afters.push({ prims: buildFigure(POSES.spring, PSTYLE), x: P.x, y: 6, face: dir, sc: 1, rot: rt, life: 128, max: 128, c: '#141210', solid: 1, vy: ly / 0.11, vx: lx / 0.11 }); }
             if (Math.abs(lx) < 34 * R) fx.push({ k: 'vline', x: P.x + dir * 2, y: 104, h: 196, born: T.real, life: 1, max: 1 });
             if (Q.lvl < 2) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; parts.unshift({ x: P.x + s * (3 + 8 * crnd()), y: 1 + 4 * crnd(), vx: s * (90 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.6 + 1.8 * crnd(), life: 0.3 + 0.22 * crnd(), c: 'rgba(60,52,46,.5)', dust: 1 }); } }
           for (let i = 0; i < 6; i++) parts.push({ x: P.x + rnd(-8, 8), y: rnd(10, 50), vx: rnd(-60, 60), vy: rnd(120, 420), r: 1, life: 0.25, c: '#fffaf0', spark: 1 });
