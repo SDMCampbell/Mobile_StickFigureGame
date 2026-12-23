@@ -1,5 +1,5 @@
 {
- "current_best": 309,
+ "current_best": 310,
  "versions": [
   {
    "version": 0,
@@ -3719,6 +3719,18 @@
    "featured": false,
    "note": "The low rest of v292 was Music Play only; in the battle every move still ended by standing him straight up in about 80 ms. Now a move that ends by sheathing holds the zan pose (low, hand on the hilt) for 360 ms, 520 ms out of Tsuiraku's landing, with the half blade sliding home into it, and then he straightens at the slow rate (about half a second). It is the drawing only: when he can act again, what a held button does and the sheathing flourishes after a lull are unchanged. Film of Tsuiraku in the battle, 60 frames: land, the ring, the blade slid home low at 440 to 600 ms, low until about 900 ms, then rising. Battle state identical to v308 on Senko, Kazekiri, Tsuiraku, Midare and Kamaitachi at phone and desktop size (same.js 10 of 10). Blade rule: worst 23.0 of 46 (blade.js). Music Play untouched (74 cuts, identical).",
    "path": "versions/v309/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 310,
+   "cycle": 51,
+   "title": "The pivot: a turn of a body in place of the flat flip",
+   "direction": "core-interaction",
+   "hypothesis": "When he turns on the spot you see a man turn: the hat and head come round first, then shoulders, hips and last the feet, the back foot stepping round, and half way he is a figure seen from the front, not a line one pixel wide.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The turn was the whole drawing squeezed to 30% width and opened again mirrored (a line at its middle frame; 38 turns in Look It Up, and more since the gathering turns him early). Now every joint turns about his upright axis by its own angle: the head leads by 26 ms, chest and arms follow, the hips are edge-on on the frame his facing changes (50 ms in, unchanged), knees and feet trail by up to 48 ms, the back foot lifts to step round, and he dips 2 units as his weight changes. Each joint has a depth (arms and feet either side of his middle), so at the quarter turn he is a narrow front view with an arm either side and the feet crossing. The drawing narrows to half at most (it was 30%), which is what lets the scabbard swing round. Duration 190 ms (was 130). Drawing only: the frame his facing changes is the same in Music Play and battle, so cuts are identical to v289 on four songs and battle state is identical (same.js 6 of 6); blade rule 23.0 of 46. Film, 14 frames close up, old above new: the old strip has a line at frame 2; the new one has a body in every frame, legs crossing at frames 3 and 4, the foot stepping at 5 to 7. Not under reduced motion (he simply faces the other way, as before).",
+   "path": "versions/v310/index.html",
    "date": "2026-12-23"
   }
  ]
