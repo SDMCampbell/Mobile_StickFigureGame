@@ -1,5 +1,5 @@
 {
- "current_best": 306,
+ "current_best": 307,
  "versions": [
   {
    "version": 0,
@@ -3683,6 +3683,18 @@
    "featured": false,
    "note": "When a man who has walked for a quarter of a second or more stops to wait, he dips (hips 2.6 units, head 3.6, over 360 ms) and three dust motes leave his feet. Never twice within a second for one man, so the one-frame corrections on the mark (the stutter of v293) do not trigger it. About five arrivals a second in the busy part of Look It Up. Small on its own; it joins the run-in brake of v291 so that both ways of arriving end in a planted step. Drawing only, own dice. Cuts identical to v289 on four songs; battle identical (same.js 4 of 4).",
    "path": "versions/v306/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 307,
+   "cycle": 50,
+   "title": "Cycle 3 check: the reacting men at every size and under reduced motion",
+   "direction": "verification",
+   "hypothesis": "The recoil, the brace, the survivors, the marked men and the arrival hold at every screen size and under reduced motion, without moving a cut or costing frames.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No game change; v307 is v306's code. Look It Up at 375x553, 768x1024 and 390x844: 74 cuts, offsets -1.57 mean and 24.0 max, identical to v289; at 844x390 and 1280x800: 73 cuts, -1.69 and 24.0, identical to v289 at those sizes. No man first seen inside the frame at any size. Reduced motion: cuts identical; no man's drawing is ever moved off his place (largest drawing offset 0, against 13 with motion on), poses at half strength, no tremble, no dust. Frame cost: a whole song simulated and drawn takes 17.2 and 17.5 s against 16.2 and 17.3 s for v289 on a shared machine, within its noise. Waiting men visibly moving: 42 to 54% of the time across sizes (10 to 18% before this run). Battle state identical to v305.",
+   "path": "versions/v307/index.html",
    "date": "2026-12-23"
   }
  ]
