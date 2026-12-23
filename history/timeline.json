@@ -1,5 +1,5 @@
 {
- "current_best": 308,
+ "current_best": 309,
  "versions": [
   {
    "version": 0,
@@ -3707,6 +3707,18 @@
    "featured": true,
    "note": "Tsuiraku went from a crouch (45 ms) to nothing for 110 ms to already falling somewhere else. The empty frames now hold the launch: a new pose (spring: stretched out of the crouch, toes pointed) drawn solid black, rising at 1500 units a second for 150 ms from where he stood, an upright ink stroke from the ground to the top of the jump, and ten dust motes kicked out along the ground. It is an afterimage that moves (afters gained a rise speed and a solid flag), so his place, the time he reappears, the fall and the landing hits are untouched, in battle and in Music Play, plain and Kuruma. Not under reduced motion (the pale ghost alone, as before). Film, six frames close up: crouch, crouch, then four frames of the black figure climbing the stroke. Cuts identical to v289 on four songs; battle state identical on Senko, Kazekiri and Tsuiraku (meteorL shows the known sheathing-flourish difference of the test's clock at frame 139, long after the move). The blade is not drawn in the new pose.",
    "path": "versions/v308/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 309,
+   "cycle": 51,
+   "title": "The low recovery in the battle: Tsuiraku's landing and every cut end low",
+   "direction": "core-interaction",
+   "hypothesis": "In the battle, as in Music Play since v292, a move that ends leaves him low with his hand on the hilt for a moment before he straightens slowly, so Tsuiraku's landing and every cut flow into standing instead of popping upright.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The low rest of v292 was Music Play only; in the battle every move still ended by standing him straight up in about 80 ms. Now a move that ends by sheathing holds the zan pose (low, hand on the hilt) for 360 ms, 520 ms out of Tsuiraku's landing, with the half blade sliding home into it, and then he straightens at the slow rate (about half a second). It is the drawing only: when he can act again, what a held button does and the sheathing flourishes after a lull are unchanged. Film of Tsuiraku in the battle, 60 frames: land, the ring, the blade slid home low at 440 to 600 ms, low until about 900 ms, then rising. Battle state identical to v308 on Senko, Kazekiri, Tsuiraku, Midare and Kamaitachi at phone and desktop size (same.js 10 of 10). Blade rule: worst 23.0 of 46 (blade.js). Music Play untouched (74 cuts, identical).",
+   "path": "versions/v309/index.html",
    "date": "2026-12-23"
   }
  ]

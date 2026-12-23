@@ -1040,6 +1040,9 @@ function swDelta(a, b) {   // the way round for the blade from angle a to angle 
 }
 function setPose(name, rate, ms) {
   const snap = rate === Infinity;
+  /* THE LOW RECOVERY, in the battle too (run 11): a move that ends by sheathing used to stand him straight up. He now ends it low, a breath above his guard, holds that for a
+     third of a second (longer out of Tsuiraku's landing) and then straightens slowly. A drawing only: what he can do next, and when, is unchanged. */
+  if (name === 'sheathe' && P.act && !G.music && G.mode === 'play' && !P.dead && P.act.id !== 'chiburi') P.lowT = Math.max(P.lowT || 0, T.real + (P.act.id === 'meteor' ? 520 : 360));
   if (name === 'sheathe' && (P.noto || P.pose.dr)) {   /* NŌTŌ — the blade no longer vanishes when a move ends: it is brought round to the mouth of the scabbard (drawn back to meet it) and slid home, in the time the move already allowed before its click */
     if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), q0: P.dq || 0, to: lowNow() ? 'zan' : 'sheathe' }; P.tw = null; P.at = null; }
     P.poseT = name; P.poseRate = snap ? 14 : rate; return;
@@ -7206,7 +7209,7 @@ function musRest() {
   if (!MUS.ended && !P.dead && (gap < Math.max(1.0, 2.2 * (MUS.an.period || 0.5), tameB(nx) + 0.4) || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 80 * R))) MUS.lowT = T.real + 450;
   return T.real < (MUS.lowT || 0) ? 'zan' : 'idle';
 }
-function lowNow() { return !!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'; }
+function lowNow() { return T.real < (P.lowT || 0) || (!!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'); }   /* P.lowT: the battle's own low rest after a move (see setPose) */
 function musKata(t) {
   const K = MUS.kata || (MUS.kata = { bi: -1, n: 0, dsh: -9, x0: P.x, dT: -1e9, dir: 1 }), an = MUS.an;
   if (T.real - K.dT < 170 && !SET.reduce) { if (T.real - (K.gT || 0) > 28) { K.gT = T.real; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: P.face, sc: 1, life: 300, max: 300, c: '#3a3431' }); if (afters.length > 70) afters.splice(0, afters.length - 70); } }
