@@ -1,5 +1,5 @@
 {
- "current_best": 295,
+ "current_best": 296,
  "versions": [
   {
    "version": 0,
@@ -3551,6 +3551,18 @@
    "featured": false,
    "note": "Look It Up played through at 844x390, 375x553, 768x1024, 1280x800 and upright phone with reduced motion, against v289 at the same sizes: the cuts, misses and offsets are identical everywhere; no man is first seen inside the frame at any size (298 of 298 were on landscape before, 308 of 308 on desktop); the stand-up bob is 6 to 13 against 66 or 67. A desktop entrance filmed frame by frame: five men called on one beat come in one after another, each carrying his sword his own way, and gather. One thing found and fixed: reduced motion kept the old entrance, a man appearing whole in one frame. There he now fades in where he stands over a fifth of a second, with no run.",
    "path": "versions/v295/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 296,
+   "cycle": 49,
+   "title": "Gestures: a hand to the brim, a breath, the guard eased out, a foot slid back",
+   "direction": "visual-style",
+   "hypothesis": "In a song's quiet passages a viewer on a phone sees him do something every couple of seconds (tip his hat, breathe out mist, loosen the blade with a glint, shift his stance) instead of standing as a still figure.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The third finding: he is between cuts for more than half of a song, and breathing moves him one or two pixels where he stands sixty tall. Four gestures now fill the passages the beat-kata leaves empty (the kata still owns the beats where the music drives): a hand to the brim with the hat tipped forward and a small tug, a long breath in and out with a puff of mist, the thumb easing the guard a finger's width out of the scabbard with a glint, and the back foot slid out with his weight sunk onto it. One at a time, in turn and never the same twice running (no dice), 0.95 to 1.35 s each, begun only when the next release leaves room for the whole gesture and a third of a second more, and let go at once if a draw comes. The first version let them start anywhere and the kata cut twelve of thirteen short on Look It Up; gating them to the quiet fixed that (every one now runs its length). Measured as time in stretches over a second where no joint of the drawn figure moves 4 px in half a second: Benjamin Button Disease 17.6 s to 5.8 s, Doog Goes Round 7.5 to 2.1, Country Yeet 4.1 to 1.4; Look It Up has little quiet and keeps its 2.4 s. The hat can now be tipped by a gesture (it could only lag before). Samurai drawing only: the whole game state is identical to v295 on four songs.",
+   "path": "versions/v296/index.html",
    "date": "2026-12-23"
   }
  ]
