@@ -1,5 +1,5 @@
 {
- "current_best": 301,
+ "current_best": 302,
  "versions": [
   {
    "version": 0,
@@ -3623,6 +3623,18 @@
    "featured": false,
    "note": "No game change; v301 is v300's code. Look It Up at 375x553, 768x1024, 390x844 (74 cuts, offsets -1.57 mean, 24.0 max: identical to v289) and at 844x390 and 1280x800 (73 cuts, -1.69, 24.0: identical to v289 at those sizes); no man first seen inside the frame at any size; reduced motion 74 cuts, identical, with the gestures present and the men's motion halved (waiting men visibly moving 15% of the time against 28%). Blade rule: blade.js over every move and variation, worst 23.0 of 46 units (the limit), and the most blade shown in four whole songs is exactly half. Frame cost: a whole 150 s song simulated and drawn takes 14.5 to 14.9 s against 14.7 to 15.2 s for v289 (no measurable change); battle crowd test mean 32 ms against 36 ms in the software renderer. Battle state identical to v299.",
    "path": "versions/v301/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 302,
+   "cycle": 50,
+   "title": "The recoil: men beside a man who falls are driven a step back",
+   "direction": "core-interaction",
+   "hypothesis": "When a man is cut down, the men nearest him visibly recoil: a step back from him, the front foot jolted up, the sword thrown up between them and it, then they come back in; the men further off turn their heads to the fallen.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The flinch was a lean of 3 to 5 units over 380 ms. The nearest men (strength 0.6 and up, the fallen man in front of them) now take a step of 8.5 units back in the drawing, over 620 to 860 ms by temperament, and come back; a man with the fallen behind him glances over his shoulder; the rest turn their heads toward him. The step is a second drawing offset (e.ro) beside the run-in's, added in draw() and never to where he stands; the feint of v298 moved to its own (e.fo) so the three cannot fight. A man already recoiling is not restarted. 35 recoil steps are seen in Look It Up. Read on film at 13 s (after the plunge): the men left of him lean away with swords raised; in a crowd of ten it is one motion among many, so this is a modest gain. Seen in the film and noted for v304: after a big cut on one side, the men on the other side stand as if nothing happened (the flinch only reaches men on the fallen man's side). Cuts identical to v289 on four songs, battle identical (same.js 4 of 4).",
+   "path": "versions/v302/index.html",
    "date": "2026-12-23"
   }
  ]

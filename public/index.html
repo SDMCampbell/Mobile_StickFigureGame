@@ -1237,7 +1237,7 @@ function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <=
 function enemyPose(e) {
   const p = clonePose(POSES.idle), d = e.d;
   p.dr = 1;
-  const wk = e.walk + (e.eo ? Math.abs(e.eo) * 0.09 : 0), sw = Math.sin(wk), cw = Math.cos(wk);   /* the run-in: his legs turn over with the ground he covers */
+  const wk = e.walk + (e.eo ? Math.abs(e.eo) * 0.09 : 0) + ((e.fo || 0) + (e.ro || 0)) * 0.11, sw = Math.sin(wk), cw = Math.cos(wk);   /* the run-in: his legs turn over with the ground he covers */
   const set = (k, x, y) => { p[k][0] = x; p[k][1] = y; };
   const st = e.st;
   // default guard: weapon forward
@@ -4391,8 +4391,8 @@ function drawImpact() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
-  let n = 0; for (const e of enemies) if (e.eo) { e.eoA = e.eo; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; n++; }
-  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoA) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; } }
+  let n = 0; for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : (e.fo || 0) + (e.ro || 0)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
+  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } }
 }
 function drawScene() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }
@@ -6506,7 +6506,7 @@ const MUS_READY = [null,   /* the middle guard, as before */
 const MUS_IDLE = ['shift', 'raise', 'look', 'point', 'grip', 'crouch', 'feint'];
 function musLife(e, p, st) {
   const g = musGt(e), A = SET.reduce ? 0.5 : 1, now = T.real;
-  if (e.fnt) { e.fnt = 0; if (!e.ent) e.eo = 0; }
+  e.fo = 0;
   /* READY STANCES (run 11): every swordsman stood in the one guard, so a group was one outline five times over. Each man now has his own way of holding the sword while he
      waits - upright by the shoulder, low with the point down, resting on the shoulder, drawn back behind him, or the old middle guard - and carries a part of it as he walks.
      It eases in over a third of a second when he stops and out again when he acts; the choice is his id's. */
@@ -6529,17 +6529,23 @@ function musLife(e, p, st) {
       if (a.k === 'raise') { L('hF', 3, 65); L('eF', 8.5, 57); L('hB', 0, 63); L('eB', -4, 56); p.sw += (2.0 - p.sw) * w; p.ch[1] += 1 * w; p.hd[1] += 0.6 * w; p.hd[0] -= 1 * w; }
       else if (a.k === 'point') { L('hF', 17.5, 41); L('eF', 10, 42.5); L('hB', 9.5, 38.5); L('eB', 2, 40); p.sw += (0.1 - p.sw) * w; p.ch[0] += 2.2 * w; p.hd[0] += 2.6 * w; p.kF[0] += 2 * w; p.fF[0] += 3 * w; p.hip[1] -= 1 * w; }
       else if (a.k === 'crouch') { p.hip[1] -= 4.6 * w; p.ch[1] -= 5.6 * w; p.ch[0] += 2 * w; p.hd[1] -= 6.2 * w; p.hd[0] += 3 * w; p.kF[0] += 3 * w; p.kB[0] -= 2.2 * w; p.fF[0] += 2 * w; p.fB[0] -= 2 * w; p.hF[1] -= 4 * w; p.hB[1] -= 4 * w; p.eF[1] -= 4.6 * w; p.eB[1] -= 4.6 * w; p.sw -= 0.25 * w; }
-      else { const s2 = Math.sin(Math.PI * u) * A; if (!e.ent && !SET.reduce) { e.eo = e.face * 6.5 * s2; e.fnt = 1; } p.ch[0] += 3 * s2; p.hd[0] += 4 * s2; p.hF[0] += 4 * s2; p.hB[0] += 3 * s2; p.sw -= 0.22 * s2; p.hip[1] -= 1.2 * s2; }   /* the half step: his drawing goes in and comes back; where he stands does not change */
+      else { const s2 = Math.sin(Math.PI * u) * A; if (!e.ent && !SET.reduce) e.fo = e.face * 6.5 * s2; p.ch[0] += 3 * s2; p.hd[0] += 4 * s2; p.hF[0] += 4 * s2; p.hB[0] += 3 * s2; p.sw -= 0.22 * s2; p.hip[1] -= 1.2 * s2; }   /* the half step: his drawing goes in and comes back; where he stands does not change */
     } else if (u > 0 && u < 1) { const w = Math.sin(Math.PI * u) * A;
       if (a.k === 'shift') { p.hip[0] += -2.2 * w; p.ch[0] += -1.6 * w; p.hd[0] += -1.2 * w; p.kB[0] -= 1.5 * w; p.hip[1] -= 0.6 * w; }
       else if (a.k === 'look') { p.hd[0] -= 3.2 * w; p.hd[1] -= 0.7 * w; p.ch[0] -= 0.6 * w; }
       else { const v = Math.sin(TAU * u) * A; p.hF[1] += 4 * w; p.eF[1] += 2 * w; p.hF[0] -= 1.5 * w; p.sw += 0.3 * v; } }
   }
-  const f = e.flin; if (f) { const u = (now - f.t0) / 380; if (u >= 1) e.flin = null; else if (u > 0) { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A; p.ch[0] -= 3 * w; p.hd[0] -= 4.5 * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } }
+  /* THE RECOIL (run 11): a man beside one who falls used to twitch three to five units. Now the men nearest him are driven a step back from him (in the drawing; where they
+     stand does not change), the front foot jolted off the ground, the sword thrown up between them and it, and they come back in over half a second; the men further off
+     turn their heads to the fallen. A man with the fallen behind him glances back over his shoulder instead. */
+  const f = e.flin; if (f) { const u = (now - f.t0) / (f.dur || 380); if (u >= 1) { e.flin = null; e.ro = 0; } else if (u > 0) { const lk = (f.d || 0) * e.face;
+    if (f.a >= 0.6 && lk < 0) { const w = Math.min(smooth(u / 0.15), smooth((1 - u) / 0.62)) * f.a * A, jl = Math.sin(Math.PI * Math.min(1, u * 3.4)) * f.a * A;
+      e.ro = e.ent || SET.reduce ? 0 : f.d * 8.5 * w; p.hip[0] -= 1.6 * w; p.ch[0] -= 4.6 * w; p.hd[0] -= 6.2 * w; p.hd[1] -= 1 * w; p.hF[0] -= 3 * w; p.hF[1] += 7 * w; p.eF[1] += 4 * w; p.hB[1] += 4 * w; p.sw += 0.5 * w; p.kB[0] -= 2.4 * w; p.fB[0] -= 3 * w; p.kF[1] += 2 * jl; p.fF[1] += 2.6 * jl; p.fF[0] -= 2 * jl; }
+    else { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A, tw = lk > 0 ? -1.5 : 1; p.ch[0] -= 2 * w; p.hd[0] += 3.2 * tw * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } } }
 }
 function musFlinch(d) {   /* the men near a man who falls flinch, the nearest first */
   for (const o of enemies) { if (o === d || o.dead || o.frozen) continue; const dx = Math.abs(o.x - d.x); if (dx > 95 * R || (sgn(o.x - P.x) || 1) !== (sgn(d.x - P.x) || 1)) continue;
-    if (o.flin && T.real - o.flin.t0 < 200) continue; o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a: clamp(1.2 - dx / (95 * R), 0.35, 1) }; o.nbT = musNow(); }
+    if (o.flin && T.real < o.flin.t0 + (o.flin.dur || 380)) continue; { const a = clamp(1.2 - dx / (95 * R), 0.35, 1); o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a, d: sgn(o.x - d.x) || 1, dur: a >= 0.6 ? 620 + 240 * musGt(o).str : 420 }; o.ro = 0; } o.nbT = musNow(); }
 }
 function musTick(rdt) {
   severUpdate(); finaleUpdate();
