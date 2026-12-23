@@ -1,5 +1,5 @@
 {
- "current_best": 321,
+ "current_best": 322,
  "versions": [
   {
    "version": 0,
@@ -3863,6 +3863,18 @@
    "featured": false,
    "note": "Two changes were tried. (1) A limit of two large waiting gestures at once: discarded. A count over 55 s of Look It Up showed that before the limit three or more men gestured at once in only 2.7% of frames, and the limit cut all large gestures by 60% (frames with one man gesturing fell from 716 to 289 of 3300), which takes away the life cycle 2 added. The review's worry about a busy crowd was about the reactions, not the idles. (2) Kept: the shock after a big cut (v304) now weakens with distance from him (to 45% at the edge of its reach) and is 70% in the rear rank, like the brace of v303 already was, so the men nearest him give most ground and the reaction thins outward. Waiting men visibly moving: 42 to 50% of the time (43 to 55% before). Cuts identical to v289 on four songs; battle identical.",
    "path": "versions/v321/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 322,
+   "cycle": 53,
+   "title": "The card and the player: never over a pause, and a tap brings it",
+   "direction": "navigation",
+   "hypothesis": "The ending never gets in the player's way: the results card does not come up over a pause or the settings, and once the music has ended a tap or a key brings the card at once.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Two robustness points from the cycle 5 review. The backstop timer that shows the card now waits while the game is paused or the settings are open (it was able to bring the card up over a pause, as the old 0.9 s timer also could). And after the audio has ended, the first tap or key press shows the card immediately instead of waiting for the sheathing and the wind (before the audio ends a tap still does nothing, as before). edge.js gained both cases: paused 0.2 s after the end, no card after 5.6 s of real time, card after resuming; a tap 0.2 s after the end brings the card in the same frame and play continues behind it without error. Real keyboard pass (kb.js): moves, pause, resume, quit and begin again all work, no errors. Cuts on Look It Up identical; battle identical.",
+   "path": "versions/v322/index.html",
    "date": "2026-12-23"
   }
  ]

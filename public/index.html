@@ -1115,7 +1115,7 @@ function sidePress(side) {
   if (G.mode === 'title') { startGame(); return 'menu'; }
   if (G.mode === 'over') { overToTitle(); return 'menu'; }
   if (G.mode === 'pause') { resumePlay(); return 'menu'; }
-  if (G.music) { if (MUS.live) musLiveTap(); return null; }   // Music Play: he fights on his own (listening along, a tap is a tap along to the beat)
+  if (G.music) { if (MUS.live) musLiveTap(); else if (MUS.ended && MUS.fin && !MUS.fin.res && !MUS.open) { MUS.fin.res = 1; G.letterT = 0; musResults(); return 'menu'; } return null; }   // Music Play: he fights on his own (listening along, a tap is a tap along to the beat); once the music has ended a tap brings the card without waiting for his ending
   if (held[side]) return side;
   const other = side === 'L' ? 'R' : 'L';
   const ho = held[other] && !held[other].dead ? held[other] : null;
@@ -6750,7 +6750,9 @@ function musEnd() {
   const mix = {}; for (const h of pl) if (h.ct !== undefined) mix[h.kind] = (mix[h.kind] || 0) + 1;
   MUS.stats = { kills: G.kills, beats: hit, planned: pl.filter(h => !h.skip).length, swath: G.bestSwath || 0, combo: Math.min(G.maxCombo || 0, G.kills || 0), mix };
   const F = MUS.fin;   /* (v316) with an ending under way the card waits for it (musFinTick shows it); this timer is then only the backstop */
-  setTimeout(() => { if (MUS.ended && G.music && !(MUS.fin && MUS.fin.res)) { if (MUS.fin) MUS.fin.res = 1; musResults(); } }, F ? 4300 : 900);
+  const card = () => { if (!MUS.ended || !G.music || (MUS.fin && MUS.fin.res)) return; if (G.mode === 'pause' || ST.open) { setTimeout(card, 400); return; }   /* (v322) never over a pause or the settings: it waits for them to close */
+    if (MUS.fin) MUS.fin.res = 1; musResults(); };
+  setTimeout(card, F ? 4300 : 900);
 }
 /*MUSLIVE{*/
 /* LISTEN ALONG (beta) — the song plays somewhere else (another tab: Spotify, YouTube…; or out loud, through the microphone). The game hears it through a capture
