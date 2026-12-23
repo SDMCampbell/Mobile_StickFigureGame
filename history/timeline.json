@@ -1,5 +1,5 @@
 {
- "current_best": 296,
+ "current_best": 297,
  "versions": [
   {
    "version": 0,
@@ -3563,6 +3563,18 @@
    "featured": true,
    "note": "The third finding: he is between cuts for more than half of a song, and breathing moves him one or two pixels where he stands sixty tall. Four gestures now fill the passages the beat-kata leaves empty (the kata still owns the beats where the music drives): a hand to the brim with the hat tipped forward and a small tug, a long breath in and out with a puff of mist, the thumb easing the guard a finger's width out of the scabbard with a glint, and the back foot slid out with his weight sunk onto it. One at a time, in turn and never the same twice running (no dice), 0.95 to 1.35 s each, begun only when the next release leaves room for the whole gesture and a third of a second more, and let go at once if a draw comes. The first version let them start anywhere and the kata cut twelve of thirteen short on Look It Up; gating them to the quiet fixed that (every one now runs its length). Measured as time in stretches over a second where no joint of the drawn figure moves 4 px in half a second: Benjamin Button Disease 17.6 s to 5.8 s, Doog Goes Round 7.5 to 2.1, Country Yeet 4.1 to 1.4; Look It Up has little quiet and keeps its 2.4 s. The hat can now be tipped by a gesture (it could only lag before). Samurai drawing only: the whole game state is identical to v295 on four songs.",
    "path": "versions/v296/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 297,
+   "cycle": 49,
+   "title": "The wind: a gust crosses the field in the quiet",
+   "direction": "visual-style",
+   "hypothesis": "In a quiet passage the whole picture moves now and then: a gust lays the reeds over as it passes, leaves go by, his scarf streams out and he holds his hat, so the stillness reads as weather and waiting rather than a paused game.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "A gust is one event that moves everything at once, which reads at phone size where a breath does not. It crosses the field at about 670 units a second: the reeds lean with it as it passes, eight leaves blow through, his scarf streams, lifts and snaps, his sleeves and hems flutter and are pushed back, and if he is standing free he puts his hand to his hat (the brim gesture of v296). In Music Play it comes on a bar line of a quiet passage, at least 3 to 6 seconds after the last (12 gusts in the 101 s of Benjamin Button Disease, 2 in Look It Up, which has little quiet). In the battle it comes in a lull with nobody within 230 units and no button held. Never under reduced motion, never begun during a move, no dice (its timing comes from the clock). Drawing only: cuts identical on four songs, battle state identical (same.js).",
+   "path": "versions/v297/index.html",
    "date": "2026-12-23"
   }
  ]
