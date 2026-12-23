@@ -2331,9 +2331,10 @@ function perchMan(m) {
   if (G.mode !== 'play' || G.music || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
   const ok = !G.karaLast && vrnd() < VAR.kara; G.karaLast = ok; return ok ? b : null;
 }
+function rankDep() { return Math.max(clamp((R - 1) * 1.1, 0, 1), G.music && G.mode === 'play' ? 1 : 0); }   /* DEPTH IN THE RANKS: at battle scale far files stand higher, smaller and paler. On an upright phone Music Play never reaches that scale, so men standing 7 to 15 px apart read as one dark mass; there the ranks now always have most of that depth (run 11). Drawing only. */
 function perchTop(e) {   /* the top of a man's hat as he is drawn (his rank's depth and size included) */
   let top = 0; for (const p of buildFigure(e.pose || enemyPose(e), enemyStyle(e))) if (p.g === 'head') { const y = p.t === 0 ? Math.max(p.y1, p.y2) : p.t === 2 ? Math.max.apply(null, p.p.filter((v, i) => i % 2)) : p.y + p.r; if (y > top) top = y; }
-  const dep = clamp((R - 1) * 1.1, 0, 1); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
+  const dep = rankDep(); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
 }
 /* KARASU's frame: one shot that holds his spot and the hat he stands on, so the whole of his way is in the picture - it opens as he goes, and stays until the line has fallen */
 function karaCam(m, k) {
@@ -4343,7 +4344,7 @@ function drawScene() {
   worldTransform();
   FRAME++; LOD = G.mode === 'play' && S * cam.z < (LOD ? 1.5 : 1.2);   /* (was one threshold at 1.5: on a phone the camera's ordinary zooms crossed it twenty to thirty times in three quarters of a minute, and every figure changed between the two drawings each time) */
   const seen = VIEW / Math.max(0.3, cam.z / cam.bz) + 90 * R, cx0 = cam.x + (cam.wx || 0) + (cam.hx || 0);   /* (the whip pan and the impact frame's drag move the picture too: men in it were left undrawn) */   // nothing outside the frame is built or drawn
-  const dep = clamp((R - 1) * 1.1, 0, 1), lnY = 9 * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
+  const dep = rankDep(), lnY = (G.music && R < 1.5 ? 13 : 9) * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
   for (const e of enemies) { e.vis = Math.abs(e.x - cx0) < seen; e.dy = (e.ln || 0) * lnY; }
   const ranks = dep > 0.05 ? enemies.slice().sort((a, b) => (b.ln || 0) - (a.ln || 0)) : enemies;
   formDrawGround(inv);

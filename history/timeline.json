@@ -1,5 +1,5 @@
 {
- "current_best": 293,
+ "current_best": 294,
  "versions": [
   {
    "version": 0,
@@ -3527,6 +3527,18 @@
    "featured": false,
    "note": "The assessment counted 36 to 41 men of about 270 flipping between walking, standing and backing off from one frame to the next as they reached their marks (the mark moves a little every frame). Measured properly this round, it was less visible than that count suggested: in those frames a man's joints moved 0.66 units a frame on average, and only 65 man-frames in the whole song moved more than 1.5. The width of his stride is now drawn from what he has been doing over the last sixth of a second, so a one-frame flip changes nothing he shows: 0.57 units, 43 frames. A small gain, kept because it costs nothing and removes the worst twitches. What he does and where he stands are untouched; cuts identical to v289.",
    "path": "versions/v293/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 294,
+   "cycle": 48,
+   "title": "The ranks have depth on a phone",
+   "direction": "layout",
+   "hypothesis": "On an upright phone a group of men standing together reads as several men at different depths, not one dark mass of copies on a line.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "At battle scale the game already draws far files higher, smaller and paler. On an upright phone Music Play never reaches that scale (the field factor stays near 1.15), so men whose marks are 7 to 15 px apart stood on one line and merged. In Music Play the ranks now always have the full depth, with the files half as far apart again on a narrow field. The first setting tried (0.7 of the depth, the old spacing) made no difference that could be seen in a side-by-side strip and was dropped for this one. A modest gain: the hats sit at different heights and a rank reads as a crowd. Drawing only; cuts identical to v289. The real cure for the clump is varied stances, which belongs to the cycle on the men.",
+   "path": "versions/v294/index.html",
    "date": "2026-12-23"
   }
  ]
