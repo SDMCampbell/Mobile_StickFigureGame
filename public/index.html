@@ -2613,11 +2613,11 @@ function mvSenba() {
 /* CHIBURI — not an attack: after a lull he flicks the blood off and sheathes. Any press cancels it. */
 /* NOTO when the fighting lulls. This used to be chiburi, a flick of the drawn blade; there is no blade out to flick (see IAI). He bares a third of it, and lets it
    slide home to the click: at the hip, held upright in front of him under the brim of his hat, or down on one knee. Never the same one twice running. */
-function mvChiburi() {
+function mvChiburi(slow) {   /* slow: the closing sheathing of a song, the same drawing taken at a ceremony's pace */
   const dir = P.face, ks = ['front', 'low', 'hip'].filter(k => k !== G.notoLast), kind = G.notoForce || ks[Math.floor(vrnd() * ks.length)]; G.notoLast = kind;
-  const C = { front: { pose: 'notoFront', up: 240, hold: 130, slide: 440, rest: 170, q: 0.3, sg: [16.5, 44, Math.PI / 2 - 0.05], back: 270 },
+  const C0 = { front: { pose: 'notoFront', up: 240, hold: 130, slide: 440, rest: 170, q: 0.3, sg: [16.5, 44, Math.PI / 2 - 0.05], back: 270 },
               low: { pose: 'notoLow', up: 210, hold: 130, slide: 470, rest: 190, q: 0.36, sp: 0.34, back: 260 },
-              hip: { pose: 'notoHip', up: 170, hold: 100, slide: 360, rest: 120, q: 0.33, sp: 0.1, back: 170 } }[kind];
+              hip: { pose: 'notoHip', up: 170, hold: 100, slide: 360, rest: 120, q: 0.33, sp: 0.1, back: 170 } }[kind], sk = slow || 1, C = Object.assign({}, C0, { up: C0.up * sk, hold: C0.hold * sk, slide: C0.slide * sk, rest: C0.rest * (slow ? 2.6 : 1), back: C0.back * sk });
   const t1 = C.up, t2 = t1 + C.hold, t3 = t2 + C.slide, t4 = t3 + C.rest, q0 = P.dq || 0, ss = u => u * u * (3 - 2 * u);
   return {
     id: 'chiburi', nk: kind, name: '', sub: '', t: 0, dur: t4 + C.back, cancelAt: 0, inv: false, dir, q: q0, sg: C.sg || null, sgW: 0, sp: 0,
@@ -3843,9 +3843,12 @@ function windTick() {
   const now = T.real; if (now < WIND.next || G.mode !== 'play' || SET.reduce || P.dead || P.act || P.air || G.ts) return;
   if (G.music) { if (!MUS.plan || MUS.ended) return; const t = musNow(), b = musBeat(t + 0.03); if (!(MUS.an.free || MUS.stand || musGate(t) < 0.35) || (!MUS.an.free && (b.pos !== 0 || b.age > 0.08))) return; }
   else if (G.phase !== 'fight' && G.phase !== 'music' || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 230) || (active && held[active])) return;
-  const hs = hash(Math.floor(now / 97) * 0.37); WIND.dir = -P.face; WIND.x0 = P.x - WIND.dir * 140; WIND.t0 = now; WIND.dur = 1350 + 500 * hs; WIND.next = now + WIND.dur + 3200 + 2600 * hash(hs * 31.7);
-  if (Q.lvl < 2) for (let i = 0; i < 8; i++) parts.unshift({ x: WIND.x0 - WIND.dir * (40 + 160 * crnd()), y: 6 + 70 * crnd(), vx: WIND.dir * (300 + 260 * crnd()), vy: 20 + 60 * crnd(), r: 1.4 + 1.3 * crnd(), life: 1.4 + 0.9 * crnd(), c: crnd() < 0.5 ? 'rgba(52,44,38,.8)' : 'rgba(96,82,64,.75)', petal: 1, rot: 6.28 * crnd(), vr: -8 + 16 * crnd() });
+  windGust();
   if (G.music && !P.gs && (P.poseT === 'zan' || P.poseT === 'idle') && now - (P.gsEnd || 0) > 300) { const nx = MUS.plan[MUS.hi], t = musNow(), gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9; if (gap > GEST.brim / 1000 + 0.32) { P.gs = { k: 'brim', t0: now + 160, dur: GEST.brim, a: 0, u: 0 }; P.gsLast = 'brim'; } }   /* he holds his hat against it */
+}
+function windGust() {
+  const now = T.real, hs = hash(Math.floor(now / 97) * 0.37); WIND.dir = -P.face; WIND.x0 = P.x - WIND.dir * 140; WIND.t0 = now; WIND.dur = 1350 + 500 * hs; WIND.next = now + WIND.dur + 3200 + 2600 * hash(hs * 31.7);
+  if (Q.lvl < 2) for (let i = 0; i < 8; i++) parts.unshift({ x: WIND.x0 - WIND.dir * (40 + 160 * crnd()), y: 6 + 70 * crnd(), vx: WIND.dir * (300 + 260 * crnd()), vy: 20 + 60 * crnd(), r: 1.4 + 1.3 * crnd(), life: 1.4 + 0.9 * crnd(), c: crnd() < 0.5 ? 'rgba(52,44,38,.8)' : 'rgba(96,82,64,.75)', petal: 1, rot: 6.28 * crnd(), vr: -8 + 16 * crnd() });
 }
 let KASA_T = 0;
 const GEST = { brim: 1150, breath: 1350, koi: 950, foot: 1050 }, GEST_ORD = ['brim', 'breath', 'koi', 'foot'];
@@ -6653,7 +6656,16 @@ function musTick(rdt) {
    in three turn and run, bent low with the sword trailing, one in three backs away from him for half a second before he turns; they leave the picture and are gone.
    (What he does, and the card, follow in the next rounds.) Nothing here can move a cut: there are none left. Not when listening along, where the plan never ends. */
 function musFinTick(t) {
-  if (MUS.fin || !MUS.plan || MUS.an.live || MUS.an.free) return; const pl = MUS.plan, last = pl[pl.length - 1];
+  const F = MUS.fin; if (F) {   /* HIS PART (v315): when the men have gone, or half a second on, he sheathes for the last time: the sword stood upright before him, his head bowed over it, the
+       half blade slid home slowly and the click; he holds it, straightens, and the wind comes across the field as he puts a hand to his hat. */
+    const now = T.real, busy = P.act || P.air || P.dead || G.ts || (active && held[active]);
+    if (!F.st && !busy && now - F.t0 > 450 && (now - F.t0 > 1500 || !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 150 * R))) { F.st = 1; F.t1 = now; const nf = G.notoForce; G.notoForce = 'front'; G.chiburi = true; P.gs = null; P.act = mvChiburi(SET.reduce ? 1 : 1.45); G.notoForce = nf; }
+    else if (F.st === 1 && !P.act) { F.st = 2; F.t2 = now; }
+    else if (F.st === 2 && now - F.t2 > 260 && !busy) { F.st = 3; F.t3 = now;
+      if (!SET.reduce) { windGust(); }
+      if (!P.gs && (P.poseT === 'zan' || P.poseT === 'idle')) { P.gs = { k: 'brim', t0: now + 200, dur: GEST.brim * 1.25, a: 0, u: 0 }; P.gsLast = 'brim'; } }
+    return; }
+  if (!MUS.plan || MUS.an.live || MUS.an.free) return; const pl = MUS.plan, last = pl[pl.length - 1];
   if (MUS.hi < pl.length || P.act || P.air || P.dead || G.ts || (last && last.rel !== undefined && t < last.rel + musDone(last) + 0.15)) return;
   MUS.fin = { t0: T.real, t }; MUS.entQ = [];
   const ms = enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));

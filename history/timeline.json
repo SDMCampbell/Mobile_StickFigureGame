@@ -1,5 +1,5 @@
 {
- "current_best": 314,
+ "current_best": 315,
  "versions": [
   {
    "version": 0,
@@ -3779,6 +3779,18 @@
    "featured": false,
    "note": "musFinTick() notices the moment the plan is spent and his last move is done (MUS.fin), stops the entrances, and gives every living man a time to break: nearest first, 105 ms apart, plus his own temperament. Two in three turn and run (the flight pose of the threat, without its red: bent forward, head thrown back toward him, sword trailing), one in three backs away facing him for half a second first; they are removed once outside the picture. Men still waiting outside the frame are simply dropped. Not in Listen Along (its plan never ends). Measured: with the test's dice the four songs end with 0, 0, 1 and 2 men left (the director only sends in the men its cuts need), so on most endings this changes nothing; it is there for the endings that leave a crowd. Proved on film by ending Look It Up early at 80.9 s with seven men gathered: they hold for 0.4 s, turn and are gone in 1.1 s. Cuts identical to v289 on four songs (the ending starts after the last one); battle identical (same.js 4 of 4).",
    "path": "versions/v314/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 315,
+   "cycle": 52,
+   "title": "His ending: the last sheathing, held, then the wind",
+   "direction": "core-interaction",
+   "hypothesis": "A song ends with him doing something final: the sword stood upright before him and slid home slowly with his head bowed, a held beat, then he straightens and a gust crosses the field as he puts a hand to his hat, instead of standing as he happened to be when the music stopped.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "When the plan is spent and the men are gone (or 1.5 s on), he performs the front sheathing, the one from Samuel's reference picture (sword vertical before him, right hand on the hilt, head bowed), at 1.45 times its usual length with a long hold after the click (about 2.0 s in all; mvChiburi gained a pace argument). 260 ms after it he is upright; a gust is sent across the field (windGust, split out of windTick) and he holds his hat against it for 1.4 s. On Benjamin Button Disease: last cut 98.9 s, sheathing 99.6 to 101.5, gust and hat 102.0 to 103.4; the audio ends at 100.7. Blade rule holds (0.3 of the blade at most in the sheathing; blade.js 23.0 of 46 overall, and the most seen in four whole songs is exactly half). Under reduced motion the sheathing plays at its normal pace and there is no gust. Cuts identical to v289 on four songs; battle identical (same.js 4 of 4). Known and next: the results card still arrives 1.5 s after the audio ends, which on a song with a short tail is in the middle of this.",
+   "path": "versions/v315/index.html",
    "date": "2026-12-23"
   }
  ]
