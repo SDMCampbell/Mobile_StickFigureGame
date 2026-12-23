@@ -6659,6 +6659,9 @@ function musFinTick(t) {
   const F = MUS.fin; if (F) {   /* HIS PART (v315): when the men have gone, or half a second on, he sheathes for the last time: the sword stood upright before him, his head bowed over it, the
        half blade slid home slowly and the click; he holds it, straightens, and the wind comes across the field as he puts a hand to his hat. */
     const now = T.real, busy = P.act || P.air || P.dead || G.ts || (active && held[active]);
+    if (F.st && !F.res) {   /* (v316) the frame comes in on him while he sheathes, under the bars; and the card waits until the wind has reached him */
+      G.letterT = 1; if (SET.kcam !== 'off') { const k = clamp((now - F.t1) / 2600, 0, 1); cam.fx = 0; cam.fz = lerp(1, SET.reduce ? 1.05 : 1.15, k * k * (3 - 2 * k)); cam.froll = 0; cam.fy = 0; cam.funtil = now + 80; }
+      if (MUS.ended && (F.st === 3 && now - F.t3 > (SET.reduce ? 700 : 1250))) { F.res = 1; G.letterT = 0; musResults(); } }
     if (!F.st && !busy && now - F.t0 > 450 && (now - F.t0 > 1500 || !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 150 * R))) { F.st = 1; F.t1 = now; const nf = G.notoForce; G.notoForce = 'front'; G.chiburi = true; P.gs = null; P.act = mvChiburi(SET.reduce ? 1 : 1.45); G.notoForce = nf; }
     else if (F.st === 1 && !P.act) { F.st = 2; F.t2 = now; }
     else if (F.st === 2 && now - F.t2 > 260 && !busy) { F.st = 3; F.t3 = now;
@@ -6738,7 +6741,8 @@ function musEnd() {
   MUS.ended = true; const pl = MUS.plan, hit = pl.filter(h => h.ct !== undefined && Math.abs(h.ct - h.t) <= 0.05).length;
   const mix = {}; for (const h of pl) if (h.ct !== undefined) mix[h.kind] = (mix[h.kind] || 0) + 1;
   MUS.stats = { kills: G.kills, beats: hit, planned: pl.filter(h => !h.skip).length, swath: G.bestSwath || 0, combo: Math.min(G.maxCombo || 0, G.kills || 0), mix };
-  setTimeout(() => { if (MUS.ended && G.music) musResults(); }, 900);
+  const F = MUS.fin;   /* (v316) with an ending under way the card waits for it (musFinTick shows it); this timer is then only the backstop */
+  setTimeout(() => { if (MUS.ended && G.music && !(MUS.fin && MUS.fin.res)) { if (MUS.fin) MUS.fin.res = 1; musResults(); } }, F ? 4300 : 900);
 }
 /*MUSLIVE{*/
 /* LISTEN ALONG (beta) — the song plays somewhere else (another tab: Spotify, YouTube…; or out loud, through the microphone). The game hears it through a capture

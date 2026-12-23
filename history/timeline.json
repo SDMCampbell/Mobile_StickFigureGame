@@ -1,5 +1,5 @@
 {
- "current_best": 315,
+ "current_best": 316,
  "versions": [
   {
    "version": 0,
@@ -3791,6 +3791,18 @@
    "featured": true,
    "note": "When the plan is spent and the men are gone (or 1.5 s on), he performs the front sheathing, the one from Samuel's reference picture (sword vertical before him, right hand on the hilt, head bowed), at 1.45 times its usual length with a long hold after the click (about 2.0 s in all; mvChiburi gained a pace argument). 260 ms after it he is upright; a gust is sent across the field (windGust, split out of windTick) and he holds his hat against it for 1.4 s. On Benjamin Button Disease: last cut 98.9 s, sheathing 99.6 to 101.5, gust and hat 102.0 to 103.4; the audio ends at 100.7. Blade rule holds (0.3 of the blade at most in the sheathing; blade.js 23.0 of 46 overall, and the most seen in four whole songs is exactly half). Under reduced motion the sheathing plays at its normal pace and there is no gust. Cuts identical to v289 on four songs; battle identical (same.js 4 of 4). Known and next: the results card still arrives 1.5 s after the audio ends, which on a song with a short tail is in the middle of this.",
    "path": "versions/v315/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 316,
+   "cycle": 52,
+   "title": "The card waits for him, and the frame comes in",
+   "direction": "layout",
+   "hypothesis": "The results card arrives after his ending instead of across it: the frame eases in on him while he sheathes, the wind reaches him, and then the card comes up.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The card was on a timer 1.5 s after the audio ended, which on most songs was in the middle of the closing sheathing. With an ending under way it now appears 1.25 s after the gust begins (0.7 s under reduced motion); the old timer stays as a backstop at 4.3 s. During the sheathing the camera eases in to 1.15 (1.05 under reduced motion, none with the kill camera off) over 2.6 s and lets go when the card comes. Measured on three songs: the card comes 2.2 s (Doog), 3.8 s (Look It Up) and 1.5 s (Country Yeet) after the audio ends, against 1.5 s before. Look It Up is the long one because its last move ends only 0.3 s before the audio does: next round. Cuts identical on four songs; battle identical.",
+   "path": "versions/v316/index.html",
    "date": "2026-12-23"
   }
  ]
