@@ -1,5 +1,5 @@
 {
- "current_best": 302,
+ "current_best": 303,
  "versions": [
   {
    "version": 0,
@@ -3635,6 +3635,18 @@
    "featured": false,
    "note": "The flinch was a lean of 3 to 5 units over 380 ms. The nearest men (strength 0.6 and up, the fallen man in front of them) now take a step of 8.5 units back in the drawing, over 620 to 860 ms by temperament, and come back; a man with the fallen behind him glances over his shoulder; the rest turn their heads toward him. The step is a second drawing offset (e.ro) beside the run-in's, added in draw() and never to where he stands; the feint of v298 moved to its own (e.fo) so the three cannot fight. A man already recoiling is not restarted. 35 recoil steps are seen in Look It Up. Read on film at 13 s (after the plunge): the men left of him lean away with swords raised; in a crowd of ten it is one motion among many, so this is a modest gain. Seen in the film and noted for v304: after a big cut on one side, the men on the other side stand as if nothing happened (the flinch only reaches men on the fallen man's side). Cuts identical to v289 on four songs, battle identical (same.js 4 of 4).",
    "path": "versions/v302/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 303,
+   "cycle": 50,
+   "title": "They feel it: the men brace as he gathers",
+   "direction": "core-interaction",
+   "hypothesis": "During the build before a big cut the men he faces answer it: their guards come up between them and him, their weight goes back, they give half a step and the nearest swords shake, so the build is a moment between him and them and not only his.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "While the gathering of v300 runs, every man in front of him within 240 units braces, each starting in his own time and more strongly the nearer he is: hands up into a high middle guard, hips and head back, back foot reaching behind, a half step of 5.5 units given in the drawing (e.bo, a third drawing offset), and a tremble in the sword that grows with it. It eases off over a third of a second when the cut has gone through. The big waiting gestures give way to it. Under reduced motion: half the pose, no step, no tremble. Film of Look It Up 80.3 to 82.3 s read: the row of seven lean back with every sword up toward him for the last 0.8 s before the time-stop cut. Cuts identical to v289 on four songs; battle identical (same.js 4 of 4).",
+   "path": "versions/v303/index.html",
    "date": "2026-12-23"
   }
  ]
