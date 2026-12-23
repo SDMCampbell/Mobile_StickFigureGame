@@ -1,5 +1,5 @@
 {
- "current_best": 313,
+ "current_best": 314,
  "versions": [
   {
    "version": 0,
@@ -3767,6 +3767,18 @@
    "featured": false,
    "note": "No game change; v313 is v312's code. Look It Up at 375x553, 768x1024, 390x844: 74 cuts, -1.57 mean, 24.0 max, identical to v289; at 844x390 and 1280x800: 73 cuts, -1.69, 24.0, identical to v289 there. Reduced motion: cuts identical; no launch figure, no pivot (he and the men simply face the other way), men's drawing never moved. Blade rule: 23.0 of 46 over every move and variation (blade.js). Battle state identical to v307 on Senko, Kazekiri, Tsuiraku, Midare and Kamaitachi at phone and desktop size. Frame cost in the battle crowd test: mean 31.6 ms against 33.3 ms for v289 in the software renderer (no change). The environment restarted during this cycle; nothing was lost (every round is committed and pushed, and the test scripts are now also in the project files).",
    "path": "versions/v313/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 314,
+   "cycle": 52,
+   "title": "The ending begins: the men who are left break and run",
+   "direction": "core-interaction",
+   "hypothesis": "When the last cut of a song has gone through, any men still on the field do not go on standing there: the nearest breaks first, then the rest in a wave, turning (with the new pivot) and running bent low out of the picture, so the field is his when the music ends.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "musFinTick() notices the moment the plan is spent and his last move is done (MUS.fin), stops the entrances, and gives every living man a time to break: nearest first, 105 ms apart, plus his own temperament. Two in three turn and run (the flight pose of the threat, without its red: bent forward, head thrown back toward him, sword trailing), one in three backs away facing him for half a second first; they are removed once outside the picture. Men still waiting outside the frame are simply dropped. Not in Listen Along (its plan never ends). Measured: with the test's dice the four songs end with 0, 0, 1 and 2 men left (the director only sends in the men its cuts need), so on most endings this changes nothing; it is there for the endings that leave a crowd. Proved on film by ending Look It Up early at 80.9 s with seven men gathered: they hold for 0.4 s, turn and are gone in 1.1 s. Cuts identical to v289 on four songs (the ending starts after the last one); battle identical (same.js 4 of 4).",
+   "path": "versions/v314/index.html",
    "date": "2026-12-23"
   }
  ]

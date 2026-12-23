@@ -1355,6 +1355,7 @@ function updateEnemy(e, dt) {
   if (e.fm && formAI(e, dt, ms)) return;
   const wantFace = sgn(dx);
   if (e.type === 'ronin') roninTick(e, ms);
+  if (G.music && e.out && musOutTick(e, dt)) return;
   if (G.music && e.mw && e.mw.k === 'flee' && musFleeTick(e, dt)) return;
   switch (e.st) {
     case 'enter': {   // the Ronin walks out of the fog, then presents his blade
@@ -6297,7 +6298,7 @@ function musEntQ(t, s, n, why, mf, lim) {   /* a group comes in one man to a bea
   let late = 0; for (let j = 0; j < n; j++) { const tb = B[i + j]; if (j === 0 || late || tb === undefined || tb > lim) { const e = musEnter(s, late++, why); if (mf) e.musFor = mf; } else MUS.entQ.push({ t: tb, s, why, mf }); }
 }
 function musDirTick(t) {   /* the entrances that are due: each brings only the men still owed */
-  const sc = MUS.score, pl = MUS.plan; if (!sc) return;
+  const sc = MUS.score, pl = MUS.plan; if (!sc || MUS.fin) return;
   const Q = MUS.entQ || (MUS.entQ = []); for (let i = Q.length - 1; i >= 0; i--) if (Q[i].t <= t) { const q = Q.splice(i, 1)[0]; if (enemies.length < 26) { const e = musEnter(q.s, 0, q.why); if (q.mf) e.musFor = q.mf; } }   /* the men of a group still to come, each on his beat */
   while (MUS.si < sc.length && sc[MUS.si].t <= t) {
     const en = sc[MUS.si++], s = en.side; if (en.h.drop || en.h.miss || en.h.ct !== undefined) continue;
@@ -6596,6 +6597,11 @@ function musLife(e, p, st) {
       if (kd === 0) { L('hF', -4, 61); L('eF', 3, 54); L('hB', -6.5, 58); L('eB', -7.5, 50); p.sw += (2.35 - p.sw) * w; p.ch[0] -= 2 * w; p.hd[0] -= 2.5 * w; p.ch[1] += 1 * w; p.kF[0] += 2 * w; p.fF[0] += 2.5 * w; }
       else if (kd === 1) { L('hF', 12.5, 46); L('eF', 6.5, 44.5); L('hB', 5.5, 42); L('eB', -2.5, 41); p.sw += (0.7 - p.sw) * w; p.hip[0] -= 2 * w; p.hip[1] -= 1.8 * w; p.ch[0] -= 3 * w; p.ch[1] -= 1.6 * w; p.hd[0] -= 3.2 * w; p.hd[1] -= 1.4 * w; p.kB[0] -= 2 * w; p.fB[0] -= 3 * w; }
       else { L('hF', 19, 43); L('eF', 11, 44); L('hB', 11, 40); L('eB', 3, 41); p.sw += (0.02 - p.sw) * w; p.hip[0] += 1.5 * w; p.hip[1] -= 2.2 * w; p.ch[0] += 4 * w; p.ch[1] -= 2.4 * w; p.hd[0] += 5 * w; p.hd[1] -= 2.6 * w; p.kF[0] += 3 * w; p.fF[0] += 4 * w; p.fB[0] -= 2 * w; } } }
+  if (e.out) { const u = (now - e.out.t0) / 1000, bk = e.out.k === 0 ? 0.5 : 0;
+    if (u > 0 && u < bk) { const w = smooth(clamp(u / 0.16, 0, 1)) * A; p.hip[0] -= 2 * w; p.ch[0] -= 4.5 * w; p.hd[0] -= 5.5 * w; p.hF[1] += 6 * w; p.eF[1] += 3.5 * w; p.hB[1] += 4 * w; p.sw += 0.4 * w; }   /* hands up between them, going backward */
+    else if (u >= bk) { const w = smooth(clamp((u - bk) / 0.2, 0, 1)), sw = Math.sin(e.walk), bo = Math.abs(Math.cos(e.walk)) * 1.5, set = (j, x, y) => { p[j][0] = lerp(p[j][0], x, w); p[j][1] = lerp(p[j][1], y, w); };   /* bent forward and away, the head thrown back toward him, the sword trailing (the flight of the threat, without its red) */
+      set('hip', 4, 27 + bo); set('ch', 14, 43.5 + bo); set('hd', 14, 52 + bo); set('eF', 20 + 3 * sw, 43 + bo); set('hF', 27 + 4 * sw, 41 + bo); set('eB', 4, 49 + bo); set('hB', -6 - 3 * sw, 55 + bo);
+      set('kF', 13 + 8 * sw, 17 + 3 * Math.max(0, sw)); set('fF', 12 + 19 * sw, Math.max(0, 8 * sw)); set('kB', -3 - 8 * sw, 17 + 3 * Math.max(0, -sw)); set('fB', -13 - 19 * sw, Math.max(0, -8 * sw)); p.hd[0] -= 3 * w; p.sw = lerp(p.sw, -2.3 + 0.25 * sw, w); return; } }
   const f = e.flin; if (f) { const u = (now - f.t0) / (f.dur || 380); if (u >= 1) { e.flin = null; e.ro = 0; } else if (u > 0) { const lk = (f.d || 0) * e.face;
     if (f.a >= 0.6 && lk < 0) { const w = Math.min(smooth(u / 0.15), smooth((1 - u) / 0.62)) * f.a * A, jl = Math.sin(Math.PI * Math.min(1, u * 3.4)) * f.a * A;
       e.ro = e.ent || SET.reduce ? 0 : f.d * 8.5 * w; p.hip[0] -= 1.6 * w; p.ch[0] -= 4.6 * w; p.hd[0] -= 6.2 * w; p.hd[1] -= 1 * w; p.hF[0] -= 3 * w; p.hF[1] += 7 * w; p.eF[1] += 4 * w; p.hB[1] += 4 * w; p.sw += 0.5 * w; p.kB[0] -= 2.4 * w; p.fB[0] -= 3 * w; p.kF[1] += 2 * jl; p.fF[1] += 2.6 * jl; p.fF[0] -= 2 * jl; }
@@ -6639,7 +6645,28 @@ function musTick(rdt) {
     if (lat === null || pc - h.t > 0.1) { h.miss = lat === null ? 'none' : 'late'; continue; }
     h.lat = lat; musCut(h, t, musTarget(h));
   }
+  musFinTick(t);
   if (t > MUS.an.dur + 0.6 && !MUS.ended) musEnd();
+}
+/* THE ENDING (run 11) — a song used to stop with him standing as he stood and the men who were left standing as they stood, and a card a second and a half later. Now, when
+   the last planned cut has gone through, the fight is seen to be over. First the men: the nearest break first, then the rest in a wave outward, each in his own time; two
+   in three turn and run, bent low with the sword trailing, one in three backs away from him for half a second before he turns; they leave the picture and are gone.
+   (What he does, and the card, follow in the next rounds.) Nothing here can move a cut: there are none left. Not when listening along, where the plan never ends. */
+function musFinTick(t) {
+  if (MUS.fin || !MUS.plan || MUS.an.live || MUS.an.free) return; const pl = MUS.plan, last = pl[pl.length - 1];
+  if (MUS.hi < pl.length || P.act || P.air || P.dead || G.ts || (last && last.rel !== undefined && t < last.rel + musDone(last) + 0.15)) return;
+  MUS.fin = { t0: T.real, t }; MUS.entQ = [];
+  const ms = enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
+  ms.forEach((e, i) => { if (e.ent && !e.ent.go) { e.dead = true; return; } e.out = { t0: T.real + 240 + i * 105 + musGt(e).rd * 1.3, k: (e.id * 5 + 2) % 3 }; e.mw = null; e.mwK = 0; e.mkH = 0; });
+}
+function musOutTick(e, dt) {
+  const o = e.out, now = T.real; if (e.frozen || (e.st !== 'walk' && e.st !== 'wait' && e.st !== 'back')) return false;
+  const away = sgn(e.x - P.x) || 1, u = (now - o.t0) / 1000;
+  if (u < 0) { e.st = 'wait'; e.face = -away; e.walk += dt * 2; return true; }   /* he has seen it; he has not moved yet */
+  if (o.k === 0 && u < 0.5) { e.face = -away; e.st = 'back'; e.x += away * 36 * R * dt; e.walk += dt * 5.5; return true; }   /* backing away, eyes on him */
+  const v = (150 + 70 * musGt(e).str) * R * Math.min(1, 0.3 + (u - (o.k === 0 ? 0.5 : 0)) * 2.4); e.face = away; e.st = 'walk'; e.x += away * v * dt; e.walk += dt * v * 0.075; e.runK = 2.1;
+  if (Math.abs(e.x - cam.x) > VIEW + 50 * R) e.dead = true;
+  return true;
 }
 function musAudio() {   // pause the song with the game
   if (!AC || MUS.manual !== null || MUS.busy) return;
@@ -6660,7 +6687,7 @@ function musStart(at) {   // the world of the normal game, without its waves: th
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [] });
+  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
@@ -6739,7 +6766,7 @@ function musLiveStart(src, kind, o) {   /* src: a capture MediaStream, or any Au
   G.hintsSeen = new Proxy({}, { get: () => 1 });
   duck(0.55, 50);
   const pl = []; pl.ph = [];
-  Object.assign(MUS, { stand: null, dots: null, plan: pl, hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: 0, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], score: [], mov: { an, out: [{ g: '序', t0: 0 }], lv: [] } });
+  Object.assign(MUS, { stand: null, dots: null, plan: pl, hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: 0, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, score: [], mov: { an, out: [{ g: '序', t0: 0 }], lv: [] } });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }
   if (MUS.gain) MUS.gain.gain.value = 0;   /* the song plays elsewhere: the game plays none of it */
   MUS.t0 = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);
