@@ -1,5 +1,5 @@
 {
- "current_best": 317,
+ "current_best": 318,
  "versions": [
   {
    "version": 0,
@@ -3815,6 +3815,18 @@
    "featured": false,
    "note": "Three cases. Under 1.5 s of audio left when the ending starts (Look It Up, and the song whose last cut is on its last beat): the sheathing is taken at 1.1 pace instead of 1.45, it starts 220 ms in instead of 450, and the card follows the gust by 0.9 s; the card on Look It Up now comes 2.0 s after the audio ends (3.8 s in v316, 1.5 s in v289), and 3.0 s on the song that ends on its last cut. More than 4.2 s left (a long outro, tested by cutting Look It Up's plan short at 80.9 and 85.6 s): the men run, he waits low with his gestures and the wind and with no sheathing flourish, and begins the last sheathing 4.2 s before the end. Between: as v315. Also fixed, seen in the film of the long outro: the beat kata started again after his last sheathing; it now stops once he has begun it. Timings on the five demo songs checked by trace (ending start, sheathing, gust, card). Cuts identical to v289 on four songs; battle identical.",
    "path": "versions/v317/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 318,
+   "cycle": 52,
+   "title": "The edges of the ending: reduced motion, camera off, Again, quitting",
+   "direction": "verification",
+   "hypothesis": "The ending behaves at its edges: under reduced motion, with the kill camera off, when the song is played again from the card, and when the player quits to the title in the middle of it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No game change; v318 is v317's code. A new test (edge.js) plays Benjamin Button Disease to its end four ways and traces the ending's stages. Reduced motion: the sheathing at its normal pace (99.6 to 101.1 s), no gust, camera to 1.05 only, card at 102.1 s. Kill camera off: no camera move at all, everything else as normal, card at 103.1 s. Again from the card: the ending's state is cleared (no ending object, no shock, no men, no move, bars off) and the second play ends with the same stages at the same times. Quit to the title 1.5 s into the ending: title, no card then or 5 s later (the backstop timer checks the song is still on), no move left running, camera released. No script errors in any of the four. Listen Along has no ending by design (its plan never ends) and keeps the old 0.9 s timer; not tested here because it needs a microphone or a shared tab.",
+   "path": "versions/v318/index.html",
    "date": "2026-12-23"
   }
  ]
