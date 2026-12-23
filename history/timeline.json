@@ -1,5 +1,5 @@
 {
- "current_best": 304,
+ "current_best": 305,
  "versions": [
   {
    "version": 0,
@@ -3659,6 +3659,18 @@
    "featured": false,
    "note": "The flinch only reached men on the fallen man's side and within 95 units; in the film of v302 two men on the other side of a six-man cut stood unmoved. Now four or more kills inside 0.45 s set a shock (MUS.shock) that every living man within 330 units answers 170 to 470 ms later for 1.25 to 1.75 s: weight and head back, hands up, two men in three glance at their neighbour in the middle of it, the sword trembles, and he gives 6.5 units in the drawing (e.so, clamped with the other drawing offsets to 13 in all). The first try at three kills had someone giving ground in nearly every second of Look It Up, which is noise; it is now four kills and at most once every 3.2 s for a man. Seen: at 83.9 s of Benjamin Button Disease the two men on the far side throw their swords up and lean away. Share of waiting man-frames with visible movement is now 33 to 44%, from 10 to 18% at v297. Cuts identical to v289 on four songs, battle identical (same.js 4 of 4).",
    "path": "versions/v304/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 305,
+   "cycle": 50,
+   "title": "The marked men: the men a cut is about to take do something first",
+   "direction": "core-interaction",
+   "hypothesis": "In the last third of a second before a cut, the men it will take react to him, each after his kind (one rears to strike, one throws up his guard, one lunges), so the cut answers them instead of mowing down men who stand or walk as if he were not there.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The plan for this round was to spread clumps in the drawing; measurement disproved it: waiting men already stand 15 units or more apart (median 20 to 24), and the overlap seen on film is men walking through. So the round went to the bigger gap in finding 4: only one man in seventeen did anything before he was cut. markTick() picks, 0.34 s before each release, the men nearest him on the side it goes, as many as the cut will take, and they hold a reaction until it lands: a third rear back with the sword overhead, a third throw up a high guard and give at the hips, a third commit with a level lunge. No red flare (that stays the rare threat's), nobody's place or state changes, not for the time-stop or Mugen (those men are frozen). Men who die on screen in a reacting pose: 64% on Look It Up (158 of 248, was 0 beyond the 20 threats and flights), 80% on Benjamin Button Disease (91 of 113). Cuts identical to v289 on four songs; battle identical (same.js 4 of 4).",
+   "path": "versions/v305/index.html",
    "date": "2026-12-23"
   }
  ]

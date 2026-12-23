@@ -3875,7 +3875,7 @@ function simWorld(dt, gms, rdt) {
     }
     for (const arr of [L0, R0]) { arr.sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)); for (let k = 1; k < arr.length; k++) arr[k].ahead = arr[k - 1]; }
   }
-  const gkR = resumeK(); if (G.music) entTick();
+  const gkR = resumeK(); if (G.music) { entTick(); markTick(); }
   for (const e of enemies) {
     updateEnemy(e, dt * gkR); if (e.ent) entStep(e);
     if (G.music) { const wt = e.st === 'wait' ? 0.25 : 1, w0 = e.wA === undefined ? wt : e.wA; e.wA = w0 + (wt - w0) * (1 - Math.exp(-(wt > w0 ? 9 : 6) * rdt / 1000)); }   /* THE SETTLE (run 11): a man coming onto his mark used to flip between walking and standing from one frame to the next (the mark moves a little every frame), and his legs twitched with it. How wide his stride is drawn now follows what he is doing over a sixth of a second: he walks onto the mark and his feet come to rest once. */
@@ -6551,10 +6551,25 @@ function musLife(e, p, st) {
     const w = Math.min(smooth(u / 0.13), smooth((1 - u) / 0.55)) * clamp(S.n / 5, 0.6, 1) * A, tr = SET.reduce ? 0 : w * 0.75, j = Math.sin(now / 23 + e.id) * tr, j2 = Math.sin(now / 31 + e.id * 2) * tr, gl = Math.sin(Math.PI * clamp((u - 0.3) / 0.4, 0, 1)) * w * (e.id % 3 ? 1 : 0);
     p.hip[0] -= 1.6 * w; p.hip[1] -= 1.2 * w; p.ch[0] -= 3.4 * w; p.hd[0] -= 4 * w + 3 * gl; p.hd[1] -= 0.8 * w + 0.5 * gl; p.hF[1] += 4.5 * w + j2; p.hF[0] += j - 1.5 * w; p.eF[1] += 2.5 * w; p.hB[1] += 3 * w; p.sw += 0.3 * w + j * 0.04; p.kB[0] -= 2 * w; p.fB[0] -= 2.6 * w;
     if (!e.ent && !SET.reduce) e.so = -e.face * 6.5 * w; } } }
+  { const dtm = Math.min(0.05, Math.max(0, (now - (e.mkT || now)) / 1000)); e.mkT = now; e.mk = (e.mk || 0) + clamp((e.mkG || 0) - (e.mk || 0), -dtm * 4, dtm * 9); const w = e.mk * A * (1 - (e.bw || 0) * 0.7);   /* THE MARKED MEN: see markTick */
+    if (w > 0.01) { const kd = (e.id * 5 + 1) % 3, L = (jn, x, y) => { p[jn][0] += (x - p[jn][0]) * w; p[jn][1] += (y - p[jn][1]) * w; };
+      if (kd === 0) { L('hF', -4, 61); L('eF', 3, 54); L('hB', -6.5, 58); L('eB', -7.5, 50); p.sw += (2.35 - p.sw) * w; p.ch[0] -= 2 * w; p.hd[0] -= 2.5 * w; p.ch[1] += 1 * w; p.kF[0] += 2 * w; p.fF[0] += 2.5 * w; }
+      else if (kd === 1) { L('hF', 12.5, 46); L('eF', 6.5, 44.5); L('hB', 5.5, 42); L('eB', -2.5, 41); p.sw += (0.7 - p.sw) * w; p.hip[0] -= 2 * w; p.hip[1] -= 1.8 * w; p.ch[0] -= 3 * w; p.ch[1] -= 1.6 * w; p.hd[0] -= 3.2 * w; p.hd[1] -= 1.4 * w; p.kB[0] -= 2 * w; p.fB[0] -= 3 * w; }
+      else { L('hF', 19, 43); L('eF', 11, 44); L('hB', 11, 40); L('eB', 3, 41); p.sw += (0.02 - p.sw) * w; p.hip[0] += 1.5 * w; p.hip[1] -= 2.2 * w; p.ch[0] += 4 * w; p.ch[1] -= 2.4 * w; p.hd[0] += 5 * w; p.hd[1] -= 2.6 * w; p.kF[0] += 3 * w; p.fF[0] += 4 * w; p.fB[0] -= 2 * w; } } }
   const f = e.flin; if (f) { const u = (now - f.t0) / (f.dur || 380); if (u >= 1) { e.flin = null; e.ro = 0; } else if (u > 0) { const lk = (f.d || 0) * e.face;
     if (f.a >= 0.6 && lk < 0) { const w = Math.min(smooth(u / 0.15), smooth((1 - u) / 0.62)) * f.a * A, jl = Math.sin(Math.PI * Math.min(1, u * 3.4)) * f.a * A;
       e.ro = e.ent || SET.reduce ? 0 : f.d * 8.5 * w; p.hip[0] -= 1.6 * w; p.ch[0] -= 4.6 * w; p.hd[0] -= 6.2 * w; p.hd[1] -= 1 * w; p.hF[0] -= 3 * w; p.hF[1] += 7 * w; p.eF[1] += 4 * w; p.hB[1] += 4 * w; p.sw += 0.5 * w; p.kB[0] -= 2.4 * w; p.fB[0] -= 3 * w; p.kF[1] += 2 * jl; p.fF[1] += 2.6 * jl; p.fF[0] -= 2 * jl; }
     else { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A, tw = lk > 0 ? -1.5 : 1; p.ch[0] -= 2 * w; p.hd[0] += 3.2 * tw * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } } }
+}
+/* THE MARKED MEN (run 11): the men a cut is about to take used to be cut in whatever pose they happened to stand or walk in (one man in seventeen was given the red
+   threat; the rest did nothing). In the last third of a second before a release, the men nearest him on the side it goes - as many as it will take - now do something about
+   it, each after his kind: one rears to strike, one throws his guard up, one commits and lunges. So the cut answers them. Drawing only: nobody's place or state changes. */
+function markTick() {
+  const pl = MUS.plan, h = pl && !MUS.ended ? pl[MUS.hi] : null; let pick = null;
+  if (h && h.rel === undefined && h.kind !== 'stop' && h.kind !== 'mugen' && !P.dead) { const t = musNow(), d = h.t - (h.lead0 || 0) - t;
+    if (d < 0.34 && d > -0.12) { const both = MUS_BOTH[h.kind]; let sd = h.side || P.face; if (h.kind === 'senko') { const e = musTarget(h); if (e) sd = sgn(e.x - P.x) || sd; }
+      pick = enemies.filter(o => !o.dead && !o.frozen && !o.mw && !o.ent && o.y <= 60 && Math.abs(o.x - P.x) < 250 * R && (both || (sgn(o.x - P.x) || 1) === sd)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)).slice(0, Math.max(1, h.n || 1)); } }
+  for (const o of enemies) o.mkG = T.real < (o.mkH || 0) ? 1 : 0; if (pick) for (const o of pick) { o.mkG = 1; o.mkH = T.real + 520; }   /* he holds it until the cut has gone through */
 }
 function musFlinch(d) {   /* the men near a man who falls flinch, the nearest first */
   { const tk = musNow(), K = MUS.kills; let nb = 0; for (let i = K.length - 1; i >= 0 && tk - K[i] < 0.45; i--) nb++; if (nb >= 4) { if (!MUS.shock || T.real - MUS.shock.t0 > 600) MUS.shock = { t0: T.real, n: nb }; else MUS.shock.n = Math.max(MUS.shock.n, nb); } }   /* four or more down in under half a second: everyone left standing saw it (see THE SURVIVORS) */
