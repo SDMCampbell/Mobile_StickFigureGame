@@ -1053,6 +1053,7 @@ function setPose(name, rate, ms) {
   tweenPose(k[1]);
 }
 const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4, shuku: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+let CRS = 0x2545f491; function crnd() { CRS ^= CRS << 13; CRS >>>= 0; CRS ^= CRS >>> 17; CRS ^= CRS << 5; CRS >>>= 0; return CRS / 4294967296; }   /* dice for things that are only drawn (dust, small gestures): they never touch the game's dice or the variations' */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -1233,7 +1234,7 @@ function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <=
 function enemyPose(e) {
   const p = clonePose(POSES.idle), d = e.d;
   p.dr = 1;
-  const sw = Math.sin(e.walk), cw = Math.cos(e.walk);
+  const wk = e.walk + (e.eo ? Math.abs(e.eo) * 0.09 : 0), sw = Math.sin(wk), cw = Math.cos(wk);   /* the run-in: his legs turn over with the ground he covers */
   const set = (k, x, y) => { p[k][0] = x; p[k][1] = y; };
   const st = e.st;
   // default guard: weapon forward
@@ -1249,7 +1250,7 @@ function enemyPose(e) {
   }
   if (st === 'walk' || st === 'wait' || st === 'back' || st === 'enter') {
     /* THE WALK: the lifted foot now brings its knee up and through, the stride and the lean grow when they run across a wide field, the arms and the weapon swing against the legs, and the head bobs a little after the hips */
-    const amp = st === 'wait' ? 0.25 : 1, rn = st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0, str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
+    const amp = st === 'wait' ? 0.25 : 1, rn = Math.max(e.entK || 0, st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0), str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
     set('kF', 5 + (6 + 2 * rn) * sw * amp + 2.6 * lf, 15 + 2 * cw + (1.6 + 2.4 * rn) * lf); set('fF', 6 + str * sw * amp, hl * lf);
     set('kB', -3 - (6 + 2 * rn) * sw * amp + 2.6 * lb, 15 - 2 * cw + (1.6 + 2.4 * rn) * lb); set('fB', -4 - str * sw * amp, hl * lb);
     const bob = Math.abs(cw) * 1.5 * amp, bob2 = Math.abs(Math.cos(e.walk - 0.45)) * 1.6 * amp;
@@ -1301,6 +1302,7 @@ function enemyPose(e) {
     p.ch[0] += b2 * 1.2; p.hd[0] += b2 * 1.6; p.ch[1] += b * 0.9; p.hd[1] += b * 1.1;
     p.hF[1] += b * 1.4; p.eF[1] += b; p.sw += b2 * 0.07;
   }
+  if (e.entB && !e.dead) { const b = 1 - (T.real - e.entB) / 190; if (b <= 0) e.entB = 0; else { const w = b * b; p.ch[0] -= 5 * w; p.hd[0] -= 7.5 * w; p.hip[0] -= 2 * w; p.hip[1] -= 2.5 * w; p.ch[1] -= 2.5 * w; p.hd[1] -= 2 * w; p.fF[0] += 5 * w; p.fF[1] = 0; p.kF[0] += 3 * w; p.hF[1] += 3 * w; } }   /* the brake: weight thrown back over the planted front foot */
   if (G.music && !e.dead) musLife(e, p, st);
   if (e.mwK > 0 && !e.dead) musThreatPose(e, p);
   if (e.mw && e.mw.k === 'flee' && !e.dead && musNow() >= e.mw.tt) musFleePose(e, p);
@@ -3790,7 +3792,7 @@ function simWorld(dt, gms, rdt) {
   }
   const gkR = resumeK();
   for (const e of enemies) {
-    updateEnemy(e, dt * gkR);
+    updateEnemy(e, dt * gkR); if (e.ent) entStep(e);
     const tgt = enemyPose(e);
     if (!e.cur) e.cur = clonePose(tgt);
     const rate = e.mwK > 0 ? (e.mwK > 0.72 ? 40 : 26) : e.mw && e.mw.k === 'flee' ? 30 : e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;
@@ -4302,7 +4304,11 @@ function drawImpact() {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-function draw() {
+function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
+  let n = 0; for (const e of enemies) if (e.eo) { e.eoA = e.eo; e.x += e.eoA; n++; }
+  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoA) { e.x -= e.eoA; e.eoA = 0; } }
+}
+function drawScene() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   pauseLiftStep(); menuMotionStep();
@@ -6130,7 +6136,24 @@ function musScore(an, pl) {
 function musEnter(s, j, why) {   /* an entrance is seen on its beat: he steps into the frame at its edge on the beat itself (j > 0: stacked in behind him, all on the same beat) */
   const e = musSpawn(s), k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), ins = 4 + (musBW() ? 0.012 * W : 0), sx = s > 0 ? W - ins - j * 15 * DPR : ins + j * 15 * DPR, edge = cam.x + (cam.wx || 0) + (cam.hx || 0) + (sx - W / 2 - (cam.sx || 0)) / k;
   if ((edge - P.x) * s > 70 * R) e.x = edge; else e.x = P.x + s * 70 * R + s * j * 16;
-  e.musIn = 1; e.musWhy = why || ''; return e;
+  e.musIn = 1; e.musWhy = why || ''; entBegin(e, s, j); return e;
+}
+/* THE RUN-IN (run 11) — a man used to be put inside the edge of the frame on his beat, whole and in mid-stride: up to five of them in one frame. Where he is, where he walks
+   and when he is cut are exactly as they were; only the drawing differs. On his beat he is at the brink of the picture and comes in at a run to the place the director has
+   him (which goes on walking meanwhile), brakes on his front foot and kicks up the wet ground. Men called on the same beat come in one behind the other, a fourteenth of a
+   second apart. e.eo is the distance his drawing is still short of him (draw() shifts him by it and puts him back). Real time, so slow motion cannot keep him outside. */
+function entBegin(e, s, j) {
+  if (SET.reduce || G.mode !== 'play') return;
+  const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), sx = screenOf(e.x, 0)[0], out = (s > 0 ? W - sx : sx) / k + 13;
+  if (!(out > 4) || out > 170) return;
+  e.ent = { t0: T.real + j * 70, d: out, s, dur: clamp(out / 0.3, 150, 300) }; e.eo = s * out; e.entK = 1; e.entB = 0;
+}
+function entStep(e) {
+  const n = e.ent, u = (T.real - n.t0) / (e.dead || e.frozen ? 60 : n.dur);
+  if (u >= 1) { e.ent = null; e.eo = 0; e.entK = 0; e.entB = T.real;
+    if (!e.dead && Q.lvl < 2 && e.vis !== false) for (let i = 0; i < 4; i++) parts.unshift({ x: e.x - n.s * (4 + 10 * crnd()), y: 1, vx: -n.s * (50 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.5 + 1.8 * crnd(), life: 0.25 + 0.2 * crnd(), c: 'rgba(60,52,46,.4)', dust: 1 });   /* at the front of the list: when the list is full they are the first to go, and no drop of blood (whose landing uses the game's dice) is pushed out */
+    return; }
+  const v = u <= 0 ? 1 : (1 - u) * (1 - u); e.eo = n.s * n.d * v; e.entK = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45;
 }
 function musEntQ(t, s, n, why, mf, lim) {   /* a group comes in one man to a beat: the first now, each of the rest on the beats after, as long as they still have time to walk it */
   const B = MUS.an.beats; let i = 0; while (i + 1 < B.length && B[i + 1] <= t + 0.03) i++;

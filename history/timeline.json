@@ -1,5 +1,5 @@
 {
- "current_best": 289,
+ "current_best": 290,
  "versions": [
   {
    "version": 0,
@@ -3480,6 +3480,18 @@
    "note": "Post-run addition, on Samuel's ask. KARASU is reworked. It is chosen before the run (from the men standing in its way), so there is no run to see: he is gone from his spot, he is crouched on the hat of the last man of the line, the cuts he made on the way then show one after another, a stroke across each man from his spot toward him, and as the line falls he is back where he stood with the half blade sliding home. The last stroke is the upright one under the hat he has left (the man still parts down the middle). One shot holds his spot and the hat for the whole of it (it opens as he goes, down to about half scale on a long line on an upright phone). Marks, hold and kills are the plain Kazekiri's; the difference in play is that he ends at his starting spot. Battle only, as before. The look-ahead that chooses it only looks (the hit test's own region() also cuts reeds and turns arrows, which showed up as different dice). THE FIRST CUT: as the pipe leaves his hand the frame pans to it and closes on it (a further 1.8 times; 1.4 on Light cinema), the toss is a real one (up off his fingers, turning), the cut comes 110 ms later so the shot has arrived, and the impact frames and slow time are seen in that close shot; then the frame draws back to him and out to the field as one move. Cinema off, reduced motion and Music Play keep the plain opening (Music Play is only known after the pipe is let go, so pipePlain() undoes it). A bound in the camera's lean could turn negative in a very close shot and push the frame off him; fixed. THE FLASHING, measured at phone size (390x844) and at 30 frames a second: it was not the phone's age. (1) On an upright phone the picture is about 250 units wide and a Senko step is 160, and the follow spring lagged: with taps alternating sides he was outside the picture on 62 of 720 frames (the same on v250 and v230, never on a wide screen). The camera now never leaves him outside it, and catches up no faster than about a seventh of the picture a frame (2 single frames of 720 now). (2) Since run 10 every chain link from the fourth hid the step (Shukuchi), so in an ordinary run of taps he vanished for a few frames on every cut. It is now a chance (VAR.shuku 0.3, never twice running) and the camera follows the unseen step. (3) The plain-stroke drawing for small figures switched on and off 18 to 32 times in 45 seconds at later waves because the camera's ordinary zooms crossed its one threshold; it now has two (on below 1.2, off above 1.5): no flips in the same test. (4) A turn on the spot began as a sliver 30% wide; it begins at about 60%. (5) Men inside the picture were left undrawn while the whip pan or an impact frame's drag had moved it; the culling now counts those offsets. Checked: fourteen line-ups at two sizes against v288 with the variations silenced, 27 of 28 identical frame for frame (the other is the fourth-link line-up, identical once the hidden step is forced as v288 always did); Karasu forced differs only in where he stands, kills equal; Karasu at five sizes: never outside the picture, both ends of his way in it, not taken under reduced motion; whole song in Music Play: 168 cuts, offsets identical to v288; blade never more than half (23 of 46 units; Karasu 11); first tap still ends the pipe's slow time.",
    "path": "history/versions/v289/index.html",
    "date": "2026-12-22"
+  },
+  {
+   "version": 290,
+   "cycle": 48,
+   "title": "The men run in from outside the frame",
+   "direction": "visual-style",
+   "hypothesis": "On a phone the viewer sees each man arrive: on his beat he breaks into the picture at its edge at a run and brakes, instead of standing there whole in a single frame, and a group called on one beat files in rather than appearing as a clump.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The first finding of the play-through assessment: in Music Play 246 of 276 men (Look It Up, upright phone) were first seen already inside the frame, up to five in one frame, in mid-stride. Now none are (0 of 277; 0 of 559 on Doog Goes Round, 0 of 416 on Country Yeet, 0 of 125 on Benjamin Button Disease, 0 of 308 on desktop). It is a drawing only. The director still puts the man where it always did on his beat, and he walks from there as before; his drawing starts at the brink of the picture and runs in to him over 150 to 300 ms (longer stride, forward lean, legs turning over with the ground covered), brakes with his weight thrown back over the front foot, and kicks up the wet ground. Men called on the same beat come one behind the other, 70 ms apart. Every cut lands when it did: on four songs the number of cuts, misses and each offset statistic are identical to v289 (74 cuts, mean -1.57 ms on Look It Up). The dust has dice of its own (crnd) and sits at the front of the particle list so it never displaces a drop of blood. Reduced motion keeps the plain entrance. The battle is untouched (same.js: state identical to v289).",
+   "path": "versions/v290/index.html",
+   "date": "2026-12-23"
   }
  ]
 }
