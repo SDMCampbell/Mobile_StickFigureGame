@@ -1,5 +1,5 @@
 {
- "current_best": 320,
+ "current_best": 321,
  "versions": [
   {
    "version": 0,
@@ -3851,6 +3851,18 @@
    "featured": false,
    "note": "The leap of v308 and v312 was an all-black figure; his red scarf, the one colour on him, was missing for those six frames. A second moving afterimage in the scarf's red, five tapering strokes from the neck back and down, now travels with the figure. First placing hid it behind the body; moved so it streams clear behind him. Film, four frames close up, read. Drawing only: cuts on Look It Up identical to v289; battle state identical on Senko and Tsuiraku.",
    "path": "versions/v320/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 321,
+   "cycle": 53,
+   "title": "Calming the crowd: measured, mostly unnecessary",
+   "direction": "core-interaction",
+   "hypothesis": "When many men react at once the far ones should do less, so that a crowd's reactions read as a wave from him outward rather than as noise.",
+   "outcome": "combined",
+   "featured": false,
+   "note": "Two changes were tried. (1) A limit of two large waiting gestures at once: discarded. A count over 55 s of Look It Up showed that before the limit three or more men gestured at once in only 2.7% of frames, and the limit cut all large gestures by 60% (frames with one man gesturing fell from 716 to 289 of 3300), which takes away the life cycle 2 added. The review's worry about a busy crowd was about the reactions, not the idles. (2) Kept: the shock after a big cut (v304) now weakens with distance from him (to 45% at the edge of its reach) and is 70% in the rear rank, like the brace of v303 already was, so the men nearest him give most ground and the reaction thins outward. Waiting men visibly moving: 42 to 50% of the time (43 to 55% before). Cuts identical to v289 on four songs; battle identical.",
+   "path": "versions/v321/index.html",
    "date": "2026-12-23"
   }
  ]

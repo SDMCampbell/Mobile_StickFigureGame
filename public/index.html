@@ -6570,7 +6570,8 @@ function musLife(e, p, st) {
     /* THE WAITING MEN (run 11): the three small idles (a shift, a look, a grip) moved a man one to four units, which is nothing on a phone. Four larger ones join them, each
        changing his outline: the sword raised over his head and brought down again, the point levelled at the samurai, a sink into a crouch, a half step in and back. Which one
        a man does comes from who he is and how many he has done (neighbours differ; no dice). */
-    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { const k = MUS_IDLE[(e.id * 3 + (e.idN = (e.idN || 0) + 1) * 5) % 7], big = k === 'raise' || k === 'point' || k === 'crouch' || k === 'feint'; a = e.idA = { k, big, t0: now + (a ? 0 : g.nx * 700), dur: (650 + 400 * g.str) * (big ? 1.55 : 1), gap: 700 + 2300 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
+    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { const k = MUS_IDLE[(e.id * 3 + (e.idN = (e.idN || 0) + 1) * 5) % 7], big = k === 'raise' || k === 'point' || k === 'crouch' || k === 'feint';
+      a = e.idA = { k, big, t0: now + (a ? 0 : g.nx * 700), dur: (650 + 400 * g.str) * (big ? 1.55 : 1), gap: 700 + 2300 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
     const u = (now - a.t0) / a.dur;
     if (u > 0 && u < 1 && a.big) { const w = Math.min(smooth(u / 0.3), smooth((1 - u) / 0.32)) * A * (1 - (e.bw || 0)), L = (j, x, y) => { p[j][0] += (x - p[j][0]) * w; p[j][1] += (y - p[j][1]) * w; };
       if (a.k === 'raise') { L('hF', 3, 65); L('eF', 8.5, 57); L('hB', 0, 63); L('eB', -4, 56); p.sw += (2.0 - p.sw) * w; p.ch[1] += 1 * w; p.hd[1] += 0.6 * w; p.hd[0] -= 1 * w; }
@@ -6595,7 +6596,7 @@ function musLife(e, p, st) {
   /* THE SURVIVORS (run 11): after a cut that takes four or more, the men still standing - on either side of him - used to stand as they stood. Now, a beat later and each in
      his own time, they give ground (a step back in the drawing), the guard comes up, they look to the man beside them, and their swords shake for a second or more. */
   e.so = 0; { const S = MUS.shock; if (S && !e.frozen && Math.abs(e.x - P.x) < 330 * R && (e.shK === S.t0 || now - (e.shT || -1e9) > 3200)) { const u = (now - S.t0 - 170 - g.rd * 1.3) / (1250 + 500 * g.str); if (u > 0 && u < 1) { e.shK = S.t0; e.shT = now;
-    const w = Math.min(smooth(u / 0.13), smooth((1 - u) / 0.55)) * clamp(S.n / 5, 0.6, 1) * A, tr = SET.reduce ? 0 : w * 0.75, j = Math.sin(now / 23 + e.id) * tr, j2 = Math.sin(now / 31 + e.id * 2) * tr, gl = Math.sin(Math.PI * clamp((u - 0.3) / 0.4, 0, 1)) * w * (e.id % 3 ? 1 : 0);
+    const w = Math.min(smooth(u / 0.13), smooth((1 - u) / 0.55)) * clamp(S.n / 5, 0.6, 1) * clamp(1.3 - Math.abs(e.x - P.x) / (330 * R), 0.45, 1) * (e.ln ? 0.7 : 1) * A, tr = SET.reduce ? 0 : w * 0.75,   /* (v321) less the further off he stands, and less in the rear rank */ j = Math.sin(now / 23 + e.id) * tr, j2 = Math.sin(now / 31 + e.id * 2) * tr, gl = Math.sin(Math.PI * clamp((u - 0.3) / 0.4, 0, 1)) * w * (e.id % 3 ? 1 : 0);
     p.hip[0] -= 1.6 * w; p.hip[1] -= 1.2 * w; p.ch[0] -= 3.4 * w; p.hd[0] -= 4 * w + 3 * gl; p.hd[1] -= 0.8 * w + 0.5 * gl; p.hF[1] += 4.5 * w + j2; p.hF[0] += j - 1.5 * w; p.eF[1] += 2.5 * w; p.hB[1] += 3 * w; p.sw += 0.3 * w + j * 0.04; p.kB[0] -= 2 * w; p.fB[0] -= 2.6 * w;
     if (!e.ent && !SET.reduce) e.so = -e.face * 6.5 * w; } } }
   { const dtm = Math.min(0.05, Math.max(0, (now - (e.mkT || now)) / 1000)); e.mkT = now; e.mk = (e.mk || 0) + clamp((e.mkG || 0) - (e.mk || 0), -dtm * 4, dtm * 9); const w = e.mk * A * (1 - (e.bw || 0) * 0.7);   /* THE MARKED MEN: see markTick */
