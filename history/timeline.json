@@ -1,5 +1,5 @@
 {
- "current_best": 291,
+ "current_best": 292,
  "versions": [
   {
    "version": 0,
@@ -3503,6 +3503,18 @@
    "featured": false,
    "note": "Filming v290 frame by frame showed what the 'four men in one frame' really were: the director puts a group at the edge on one beat, one man walks on and the others are sent straight back out to wait beyond the edge. So the run-in now belongs to the man who comes in to stay. A man sent back out is not drawn until he walks in for himself, and when several come in together the one furthest in goes first, the next a fifteenth of a second behind. Each man carries himself his own way, fixed by who he is rather than by dice: sword before him, raised over his head, trailing low behind, or a leap over the edge of the picture with his knees tucked and a heavier landing. Cuts, misses and offsets are identical to v289 on four songs and on desktop; no man is first seen inside the frame on any of them.",
    "path": "versions/v291/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 292,
+   "cycle": 48,
+   "title": "He stays low between cuts",
+   "direction": "core-interaction",
+   "hypothesis": "Watching a song on a phone, the samurai reads as coiled and continuous between draws: after a cut he settles a breath above his guard and sinks into the next one, instead of popping upright and down again.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The second finding of the assessment: after nearly every cut he sheathed, stood straight up for about a sixth of a second and dropped into his guard again. Measured as the hat going above standing height for at most half a second between two crouches, that happened 67 times on Look It Up, 186 on Doog Goes Round, 115 on Country Yeet. There is now a rest pose, zan (zanshin: the cut is made and he has not left it): knees bent, feet under him, hand on the hilt, a little above his guard. In Music Play every sheathing ends there while the next release is within about a second, or a man stands within reach, and the coil before a draw sinks from there. He only straightens, slowly, when nothing is coming. The bob is down to 6, 35 and 18 on those songs (1 on the slow Benjamin Button Disease), and the time he spends upright between cuts on Look It Up from 25 s to 5 s. It is a pose only: cuts, misses and offsets are identical to v289 on four songs and desktop, and the battle is untouched (same.js).",
+   "path": "versions/v292/index.html",
    "date": "2026-12-23"
   }
  ]

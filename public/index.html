@@ -761,6 +761,7 @@ const POSES = {
   notoHip: { hip:[-1,28], ch:[1,48.5], hd:[4,57], eF:[9,39], hF:[10,31], eB:[-4,38], hB:[2,30], kF:[7,14.5], fF:[11,0], kB:[-7,14], fB:[-11,0], sw:0, dr:0 },   // ...or standing, at the hip
   perch:  { hip:[-4,13], ch:[4,30], hd:[9,38], eF:[12,24], hF:[9,16], eB:[1,22], hB:[4,15], kF:[10,17], fF:[4,0], kB:[7,16], fB:[-5,0], sw:0, dr:0 },   /* KARASU: squatting on a man's hat, heels together, a hand at the hilt */
   perchCoil: { hip:[-5,11], ch:[5,27], hd:[11,34], eF:[13,21], hF:[9,14], eB:[2,19], hB:[5,13], kF:[10,16], fF:[4,0], kB:[7,15], fB:[-5,0], sw:0, dr:0 },
+  zan:    { hip:[-2.5,24.5], ch:[3.5,43], hd:[7.5,51.5], eF:[11.5,33], hF:[11,25.5], eB:[1.5,33], hB:[6.5,24.5], kF:[9,13.5], fF:[13,0], kB:[-9,12], fB:[-15,0], sw:0, dr:0 },   // zanshin: the cut is made and he has not left it - still low, hand on the hilt, a breath above his guard (Music Play rests here while the next draw is near)
   sheathe:{ hip:[0,30], ch:[0,51], hd:[1,60], eF:[8,40], hF:[10,32], eB:[-3,40], hB:[2,31], kF:[5,15], fF:[8,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },
   notoUp: { hip:[0,29], ch:[3,49], hd:[6,58], eF:[14,42], hF:[24,36.5], eB:[-6,41], hB:[-3,32], kF:[6,15], fF:[9,0], kB:[-6,14], fB:[-9,0], sw:Math.PI+0.185, dr:1, sy:1 },   // nōtō standing: the scabbard drawn back in the left hand, the point of the blade at its mouth
   notoIn:{ hip:[0,15], ch:[7,33], hd:[11,41], eF:[14,27], hF:[19,21], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // nōtō: on one knee, the last of the blade sliding home
@@ -1038,17 +1039,18 @@ function swDelta(a, b) {   // the way round for the blade from angle a to angle 
 function setPose(name, rate, ms) {
   const snap = rate === Infinity;
   if (name === 'sheathe' && (P.noto || P.pose.dr)) {   /* NŌTŌ — the blade no longer vanishes when a move ends: it is brought round to the mouth of the scabbard (drawn back to meet it) and slid home, in the time the move already allowed before its click */
-    if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), q0: P.dq || 0 }; P.tw = null; P.at = null; }
+    if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), q0: P.dq || 0, to: lowNow() ? 'zan' : 'sheathe' }; P.tw = null; P.at = null; }
     P.poseT = name; P.poseRate = snap ? 14 : rate; return;
   }
   P.noto = null; P.pose.nt = 0;
-  if (snap && (P.tw ? P.tw.to === name : P.at === name)) { P.poseT = name; P.poseRate = Infinity; return; }   // the same drawing, held
+  const nm = name === 'sheathe' && lowNow() ? 'zan' : name;   /* STAYING LOW (run 11): in Music Play, with the next draw near, every sheathing ends a breath above his guard instead of standing him up (see musRest) */
+  if (snap && (P.tw ? P.tw.to === nm : P.at === nm)) { P.poseT = name; P.poseRate = Infinity; return; }   // the same drawing, held
   P.poseT = name; P.poseRate = rate === undefined ? 18 : rate;
   if (!snap) { P.tw = null; P.at = null; return; }
-  const to = POSES[name], k = TWN[name] || [50, 0.4], fr = clonePose(P.pose);
+  const to = POSES[nm], k = TWN[name] || [50, 0.4], fr = clonePose(P.pose);
   const d = swDelta(fr.sw, to.sw);
   if (to.dr) P.dq = fr.dr ? Math.min(P.dq || 0, 0.3) : Math.max(P.dq || 0, 0.4);   /* each cut is a flick of the guard out of the scabbard's mouth and no more (see IAI) */
-  P.tw = { to: name, from: fr, t: 0, dur: k[0], k0: k[1], dsw: d, back: !!to.dr && Math.abs(d) < 2.2, fresh: 1 };   /* a sweep of more than a third of a turn simply arrives: going past it left a hook in the blade's trail */ P.at = null;
+  P.tw = { to: nm, from: fr, t: 0, dur: k[0], k0: k[1], dsw: d, back: !!to.dr && Math.abs(d) < 2.2, fresh: 1 };   /* a sweep of more than a third of a turn simply arrives: going past it left a hook in the blade's trail */ P.at = null;
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
@@ -1067,10 +1069,10 @@ function tweenPose(e) {
 function notoStep(ms) {
   const n = P.noto, o = P.pose; n.t += ms; const u = n.t / n.dur;
   if (u >= 1) {   // home
-    P.pose = clonePose(POSES.sheathe); P.noto = null; P.at = 'sheathe'; P.dq = 0;
+    P.pose = clonePose(POSES[n.to || 'sheathe']); P.noto = null; P.at = n.to || 'sheathe'; P.dq = 0;
     const g = toWorld(P.pose.hip[0] + 7, P.pose.hip[1] + 3, P.x, P.y, P.face, 1, 0); fx.push({ k: 'star', x: g[0], y: g[1], r: 4.5, life: 0.11, max: 0.11 }); return;
   }
-  const a = n.from, b = POSES.sheathe, e = easeOut(u);   // the body settles; the steel that was showing slides home, gathering speed to the click
+  const a = n.from, b = POSES[n.to || 'sheathe'], e = easeOut(u);   // the body settles; the steel that was showing slides home, gathering speed to the click
   for (const k of J) { o[k][0] = a[k][0] + (b[k][0] - a[k][0]) * e; o[k][1] = a[k][1] + (b[k][1] - a[k][1]) * e; }
   o.dr = 1; o.sw = n.from.sw; o.nt = 0; P.dq = n.q0 * (1 - Math.pow(u, 1.6));
 }
@@ -3672,10 +3674,12 @@ function updatePlayer(dt, gms) {
     } else if (G.music && MUS.kataT > T.real) { /* the shadow kata holds its pose for the beat */ }
     else if (G.mode === 'title') { /* the title's pipe: titleUpdate holds the pose */ }
     else if (P.poseT === 'smoke' || P.poseT === 'smokeLow') setPose('idle', 9);   /* the pipe has gone: the hand comes down to the hilt */
-    else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
-    else if (P.poseT === 'sheathe') setPose('idle', 6);
+    else if (P.poseT !== 'idle' && P.poseT !== 'sheathe' && P.poseT !== 'zan') setPose('sheathe', 10);
+    else if (P.poseT === 'sheathe') setPose(lowNow() ? 'zan' : 'idle', 6);
+    else if (P.poseT === 'zan' && !lowNow()) setPose('idle', 3.4);   /* nothing is coming: he straightens, slowly */
+    else if (P.poseT === 'idle' && lowNow()) setPose('zan', 7);
   }
-  if (P.noto) notoStep(gms); else if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
+  if (P.noto) notoStep(gms); else if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT === 'sheathe' && lowNow() ? 'zan' : P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
   const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
@@ -7045,6 +7049,15 @@ function musGate(t) {   /* how far the world keeps time now: drive opens it; a s
    a turn, the blade home on the downbeat; now and then, with the ground empty and the next draw well off, a sheathed dash through nothing, leaving afterimages.
    Only between draws: it never takes the beat a planned cut needs (the next release must be a third of a second off), and it is only a pose and a little ground. */
 const MUS_KATA = [['sheathe', 34], ['stance', 26], ['cutHi', 44], ['spinBack', 32], ['sheathe', 34], ['deep', 26], ['cutLo', 44], ['cutBack', 32]];
+/* THE REST BETWEEN DRAWS (run 11) — after a cut he used to sheathe, stand straight up for a sixth of a second and drop into his guard again for the next one: 47 times in a
+   ninety-second song. Now he stays low ('zan') while the next release is within about a bar's third, or a man stands near him, and only straightens (slowly) when nothing is
+   coming. A pose only: when and where he cuts are untouched. */
+function musRest() {
+  const t = musNow(), nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9;
+  if (!MUS.ended && !P.dead && (gap < Math.max(1.0, 2.2 * (MUS.an.period || 0.5)) || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 80 * R))) MUS.lowT = T.real + 450;
+  return T.real < (MUS.lowT || 0) ? 'zan' : 'idle';
+}
+function lowNow() { return !!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'; }
 function musKata(t) {
   const K = MUS.kata || (MUS.kata = { bi: -1, n: 0, dsh: -9, x0: P.x, dT: -1e9, dir: 1 }), an = MUS.an;
   if (T.real - K.dT < 170 && !SET.reduce) { if (T.real - (K.gT || 0) > 28) { K.gT = T.real; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: P.face, sc: 1, life: 300, max: 300, c: '#3a3431' }); if (afters.length > 70) afters.splice(0, afters.length - 70); } }
