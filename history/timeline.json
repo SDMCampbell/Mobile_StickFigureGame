@@ -1,5 +1,5 @@
 {
- "current_best": 318,
+ "current_best": 319,
  "versions": [
   {
    "version": 0,
@@ -3827,6 +3827,18 @@
    "featured": false,
    "note": "No game change; v318 is v317's code. A new test (edge.js) plays Benjamin Button Disease to its end four ways and traces the ending's stages. Reduced motion: the sheathing at its normal pace (99.6 to 101.1 s), no gust, camera to 1.05 only, card at 102.1 s. Kill camera off: no camera move at all, everything else as normal, card at 103.1 s. Again from the card: the ending's state is cleared (no ending object, no shock, no men, no move, bars off) and the second play ends with the same stages at the same times. Quit to the title 1.5 s into the ending: title, no card then or 5 s later (the backstop timer checks the song is still on), no move left running, camera released. No script errors in any of the four. Listen Along has no ending by design (its plan never ends) and keeps the old 0.9 s timer; not tested here because it needs a microphone or a shared tab.",
    "path": "versions/v318/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 319,
+   "cycle": 52,
+   "title": "Cycle 5 check: the ending at every size and on all six songs",
+   "direction": "verification",
+   "hypothesis": "With the ending in, every cut on all six demo songs and at five screen sizes is still on v289's millisecond, and nothing before the last cut has changed.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No game change; v319 is v317's code. Look It Up at 375x553, 768x1024, 390x844: 74 cuts, -1.57 mean, 24.0 max; at 844x390 and 1280x800: 73 cuts, -1.69, 24.0; all identical to v289 at the same size; reduced motion identical. The two demo songs not run before in this run, against v289 on the same seed: song 3, 160 cuts, +0.45 mean, 20.0 max, 2 late, both builds; song 4, 177 cuts, +0.84, 18.3, both builds. On those two songs the run's measures read: men first seen inside the frame 432 of 507 and 511 of 579 before, 0 now; rises to upright between cuts 133 and 170 before, 20 and 21 now; stretches with nothing moving 40.2 s and 4.9 s before, 0 now; waiting men visibly moving 4% and 6% of the time before, 48% and 59% now. Battle state identical to v313 (same.js 6 of 6).",
+   "path": "versions/v319/index.html",
    "date": "2026-12-23"
   }
  ]
