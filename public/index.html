@@ -1252,7 +1252,7 @@ function enemyPose(e) {
   }
   if (st === 'walk' || st === 'wait' || st === 'back' || st === 'enter') {
     /* THE WALK: the lifted foot now brings its knee up and through, the stride and the lean grow when they run across a wide field, the arms and the weapon swing against the legs, and the head bobs a little after the hips */
-    const amp = st === 'wait' ? 0.25 : 1, rn = Math.max(e.entK || 0, st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0), str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
+    const amp = G.music && e.wA !== undefined ? e.wA : st === 'wait' ? 0.25 : 1, rn = Math.max(e.entK || 0, st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0), str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
     set('kF', 5 + (6 + 2 * rn) * sw * amp + 2.6 * lf, 15 + 2 * cw + (1.6 + 2.4 * rn) * lf); set('fF', 6 + str * sw * amp, hl * lf);
     set('kB', -3 - (6 + 2 * rn) * sw * amp + 2.6 * lb, 15 - 2 * cw + (1.6 + 2.4 * rn) * lb); set('fB', -4 - str * sw * amp, hl * lb);
     const bob = Math.abs(cw) * 1.5 * amp, bob2 = Math.abs(Math.cos(e.walk - 0.45)) * 1.6 * amp;
@@ -3802,6 +3802,7 @@ function simWorld(dt, gms, rdt) {
   const gkR = resumeK(); if (G.music) entTick();
   for (const e of enemies) {
     updateEnemy(e, dt * gkR); if (e.ent) entStep(e);
+    if (G.music) { const wt = e.st === 'wait' ? 0.25 : 1, w0 = e.wA === undefined ? wt : e.wA; e.wA = w0 + (wt - w0) * (1 - Math.exp(-(wt > w0 ? 9 : 6) * rdt / 1000)); }   /* THE SETTLE (run 11): a man coming onto his mark used to flip between walking and standing from one frame to the next (the mark moves a little every frame), and his legs twitched with it. How wide his stride is drawn now follows what he is doing over a sixth of a second: he walks onto the mark and his feet come to rest once. */
     const tgt = enemyPose(e);
     if (!e.cur) e.cur = clonePose(tgt);
     const rate = e.mwK > 0 ? (e.mwK > 0.72 ? 40 : 26) : e.mw && e.mw.k === 'flee' ? 30 : e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;

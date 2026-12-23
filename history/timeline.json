@@ -1,5 +1,5 @@
 {
- "current_best": 292,
+ "current_best": 293,
  "versions": [
   {
    "version": 0,
@@ -3515,6 +3515,18 @@
    "featured": true,
    "note": "The second finding of the assessment: after nearly every cut he sheathed, stood straight up for about a sixth of a second and dropped into his guard again. Measured as the hat going above standing height for at most half a second between two crouches, that happened 67 times on Look It Up, 186 on Doog Goes Round, 115 on Country Yeet. There is now a rest pose, zan (zanshin: the cut is made and he has not left it): knees bent, feet under him, hand on the hilt, a little above his guard. In Music Play every sheathing ends there while the next release is within about a second, or a man stands within reach, and the coil before a draw sinks from there. He only straightens, slowly, when nothing is coming. The bob is down to 6, 35 and 18 on those songs (1 on the slow Benjamin Button Disease), and the time he spends upright between cuts on Look It Up from 25 s to 5 s. It is a pose only: cuts, misses and offsets are identical to v289 on four songs and desktop, and the battle is untouched (same.js).",
    "path": "versions/v292/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 293,
+   "cycle": 48,
+   "title": "The men's legs settle once when they reach their marks",
+   "direction": "polish",
+   "hypothesis": "A man arriving on his mark walks onto it and stops, without his legs twitching between a stride and a stand.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The assessment counted 36 to 41 men of about 270 flipping between walking, standing and backing off from one frame to the next as they reached their marks (the mark moves a little every frame). Measured properly this round, it was less visible than that count suggested: in those frames a man's joints moved 0.66 units a frame on average, and only 65 man-frames in the whole song moved more than 1.5. The width of his stride is now drawn from what he has been doing over the last sixth of a second, so a one-frame flip changes nothing he shows: 0.57 units, 43 frames. A small gain, kept because it costs nothing and removes the worst twitches. What he does and where he stands are untouched; cuts identical to v289.",
+   "path": "versions/v293/index.html",
    "date": "2026-12-23"
   }
  ]
