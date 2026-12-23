@@ -1,5 +1,5 @@
 {
- "current_best": 305,
+ "current_best": 306,
  "versions": [
   {
    "version": 0,
@@ -3671,6 +3671,18 @@
    "featured": true,
    "note": "The plan for this round was to spread clumps in the drawing; measurement disproved it: waiting men already stand 15 units or more apart (median 20 to 24), and the overlap seen on film is men walking through. So the round went to the bigger gap in finding 4: only one man in seventeen did anything before he was cut. markTick() picks, 0.34 s before each release, the men nearest him on the side it goes, as many as the cut will take, and they hold a reaction until it lands: a third rear back with the sword overhead, a third throw up a high guard and give at the hips, a third commit with a level lunge. No red flare (that stays the rare threat's), nobody's place or state changes, not for the time-stop or Mugen (those men are frozen). Men who die on screen in a reacting pose: 64% on Look It Up (158 of 248, was 0 beyond the 20 threats and flights), 80% on Benjamin Button Disease (91 of 113). Cuts identical to v289 on four songs; battle identical (same.js 4 of 4).",
    "path": "versions/v305/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 306,
+   "cycle": 50,
+   "title": "The arrival: a man plants himself on his mark",
+   "direction": "visual-style",
+   "hypothesis": "A man who walks up and stops visibly arrives: his weight drops onto the front foot and comes back up with a puff of dust, instead of his walk simply ending.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "When a man who has walked for a quarter of a second or more stops to wait, he dips (hips 2.6 units, head 3.6, over 360 ms) and three dust motes leave his feet. Never twice within a second for one man, so the one-frame corrections on the mark (the stutter of v293) do not trigger it. About five arrivals a second in the busy part of Look It Up. Small on its own; it joins the run-in brake of v291 so that both ways of arriving end in a planted step. Drawing only, own dice. Cuts identical to v289 on four songs; battle identical (same.js 4 of 4).",
+   "path": "versions/v306/index.html",
    "date": "2026-12-23"
   }
  ]

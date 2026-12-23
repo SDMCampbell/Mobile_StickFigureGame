@@ -6507,6 +6507,11 @@ const MUS_IDLE = ['shift', 'raise', 'look', 'point', 'grip', 'crouch', 'feint'];
 function musLife(e, p, st) {
   const g = musGt(e), A = SET.reduce ? 0.5 : 1, now = T.real;
   e.fo = 0;
+  /* THE ARRIVAL (run 11): a man who has walked to his mark plants himself - the weight drops onto the front foot and comes back up, dust at his feet - instead of the walk
+     simply stopping. Only after a real walk (a quarter of a second or more), never twice inside a second, so the small corrections on the mark stay quiet. */
+  { if (st === 'walk' || st === 'back') { if (!e.wkS) e.wkS = now; e.wkL = now; } else if (e.wkS && now - e.wkL > 70) { if (st === 'wait' && e.wkL - e.wkS > 250 && now - (e.arr || -1e9) > 1000) { e.arr = now;
+        if (e.vis && !SET.reduce && Q.lvl < 2 && !e.ent) for (let i = 0; i < 3; i++) parts.unshift({ x: e.x + e.face * (4 + 6 * crnd()), y: e.y + 1 + 2 * crnd(), vx: e.face * (14 + 22 * crnd()), vy: 10 + 16 * crnd(), r: 1.5 + 1.4 * crnd(), life: 0.3 + 0.18 * crnd(), c: 'rgba(60,52,46,.4)', dust: 1 }); } e.wkS = 0; }
+    if (e.arr) { const u = (now - e.arr) / 360; if (u >= 1) e.arr = 0; else { const w = Math.sin(Math.PI * Math.min(1, u * 1.5)) * (1 - u) * 1.5 * A; p.hip[1] -= 2.6 * w; p.ch[1] -= 3.2 * w; p.ch[0] += 1.6 * w; p.hd[1] -= 3.6 * w; p.hd[0] += 2 * w; p.kF[0] += 2.2 * w; p.hF[1] -= 2 * w; p.hB[1] -= 2 * w; p.sw -= 0.14 * w; } } }
   /* READY STANCES (run 11): every swordsman stood in the one guard, so a group was one outline five times over. Each man now has his own way of holding the sword while he
      waits - upright by the shoulder, low with the point down, resting on the shoulder, drawn back behind him, or the old middle guard - and carries a part of it as he walks.
      It eases in over a third of a second when he stops and out again when he acts; the choice is his id's. */
