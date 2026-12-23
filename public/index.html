@@ -1237,7 +1237,7 @@ function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <=
 function enemyPose(e) {
   const p = clonePose(POSES.idle), d = e.d;
   p.dr = 1;
-  const wk = e.walk + (e.eo ? Math.abs(e.eo) * 0.09 : 0) + ((e.fo || 0) + (e.ro || 0) + (e.bo || 0)) * 0.11, sw = Math.sin(wk), cw = Math.cos(wk);   /* the run-in: his legs turn over with the ground he covers */
+  const wk = e.walk + (e.eo ? Math.abs(e.eo) * 0.09 : 0) + ((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0)) * 0.11, sw = Math.sin(wk), cw = Math.cos(wk);   /* the run-in: his legs turn over with the ground he covers */
   const set = (k, x, y) => { p[k][0] = x; p[k][1] = y; };
   const st = e.st;
   // default guard: weapon forward
@@ -4391,7 +4391,7 @@ function drawImpact() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
-  let n = 0; for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : (e.fo || 0) + (e.ro || 0) + (e.bo || 0)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
+  let n = 0; for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : clamp((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0), -13, 13)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
   try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } }
 }
 function drawScene() {
@@ -6545,12 +6545,19 @@ function musLife(e, p, st) {
       L('hF', 12.5, 45, 0.8); L('eF', 6.5, 44, 0.8); L('hB', 5.5, 41.5, 0.8); L('eB', -2.5, 41, 0.8); p.sw += (0.62 - p.sw) * w * 0.8; p.hF[0] += j; p.hF[1] += j2; p.sw += j * 0.03;
       p.hip[0] -= 2.2 * w; p.hip[1] -= 1.8 * w; p.ch[0] -= 3 * w; p.ch[1] -= 1.6 * w; p.hd[0] -= 3.4 * w; p.hd[1] -= 1.4 * w; p.kB[0] -= 2.2 * w; p.fB[0] -= 3.2 * w; p.kF[0] += 1 * w;
       e.bo = e.ent || SET.reduce ? 0 : -e.face * 5.5 * e.bw; } else e.bo = 0; }
+  /* THE SURVIVORS (run 11): after a cut that takes four or more, the men still standing - on either side of him - used to stand as they stood. Now, a beat later and each in
+     his own time, they give ground (a step back in the drawing), the guard comes up, they look to the man beside them, and their swords shake for a second or more. */
+  e.so = 0; { const S = MUS.shock; if (S && !e.frozen && Math.abs(e.x - P.x) < 330 * R && (e.shK === S.t0 || now - (e.shT || -1e9) > 3200)) { const u = (now - S.t0 - 170 - g.rd * 1.3) / (1250 + 500 * g.str); if (u > 0 && u < 1) { e.shK = S.t0; e.shT = now;
+    const w = Math.min(smooth(u / 0.13), smooth((1 - u) / 0.55)) * clamp(S.n / 5, 0.6, 1) * A, tr = SET.reduce ? 0 : w * 0.75, j = Math.sin(now / 23 + e.id) * tr, j2 = Math.sin(now / 31 + e.id * 2) * tr, gl = Math.sin(Math.PI * clamp((u - 0.3) / 0.4, 0, 1)) * w * (e.id % 3 ? 1 : 0);
+    p.hip[0] -= 1.6 * w; p.hip[1] -= 1.2 * w; p.ch[0] -= 3.4 * w; p.hd[0] -= 4 * w + 3 * gl; p.hd[1] -= 0.8 * w + 0.5 * gl; p.hF[1] += 4.5 * w + j2; p.hF[0] += j - 1.5 * w; p.eF[1] += 2.5 * w; p.hB[1] += 3 * w; p.sw += 0.3 * w + j * 0.04; p.kB[0] -= 2 * w; p.fB[0] -= 2.6 * w;
+    if (!e.ent && !SET.reduce) e.so = -e.face * 6.5 * w; } } }
   const f = e.flin; if (f) { const u = (now - f.t0) / (f.dur || 380); if (u >= 1) { e.flin = null; e.ro = 0; } else if (u > 0) { const lk = (f.d || 0) * e.face;
     if (f.a >= 0.6 && lk < 0) { const w = Math.min(smooth(u / 0.15), smooth((1 - u) / 0.62)) * f.a * A, jl = Math.sin(Math.PI * Math.min(1, u * 3.4)) * f.a * A;
       e.ro = e.ent || SET.reduce ? 0 : f.d * 8.5 * w; p.hip[0] -= 1.6 * w; p.ch[0] -= 4.6 * w; p.hd[0] -= 6.2 * w; p.hd[1] -= 1 * w; p.hF[0] -= 3 * w; p.hF[1] += 7 * w; p.eF[1] += 4 * w; p.hB[1] += 4 * w; p.sw += 0.5 * w; p.kB[0] -= 2.4 * w; p.fB[0] -= 3 * w; p.kF[1] += 2 * jl; p.fF[1] += 2.6 * jl; p.fF[0] -= 2 * jl; }
     else { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A, tw = lk > 0 ? -1.5 : 1; p.ch[0] -= 2 * w; p.hd[0] += 3.2 * tw * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } } }
 }
 function musFlinch(d) {   /* the men near a man who falls flinch, the nearest first */
+  { const tk = musNow(), K = MUS.kills; let nb = 0; for (let i = K.length - 1; i >= 0 && tk - K[i] < 0.45; i--) nb++; if (nb >= 4) { if (!MUS.shock || T.real - MUS.shock.t0 > 600) MUS.shock = { t0: T.real, n: nb }; else MUS.shock.n = Math.max(MUS.shock.n, nb); } }   /* four or more down in under half a second: everyone left standing saw it (see THE SURVIVORS) */
   for (const o of enemies) { if (o === d || o.dead || o.frozen) continue; const dx = Math.abs(o.x - d.x); if (dx > 95 * R || (sgn(o.x - P.x) || 1) !== (sgn(d.x - P.x) || 1)) continue;
     if (o.flin && T.real < o.flin.t0 + (o.flin.dur || 380)) continue; { const a = clamp(1.2 - dx / (95 * R), 0.35, 1); o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a, d: sgn(o.x - d.x) || 1, dur: a >= 0.6 ? 620 + 240 * musGt(o).str : 420 }; o.ro = 0; } o.nbT = musNow(); }
 }

@@ -1,5 +1,5 @@
 {
- "current_best": 303,
+ "current_best": 304,
  "versions": [
   {
    "version": 0,
@@ -3647,6 +3647,18 @@
    "featured": false,
    "note": "While the gathering of v300 runs, every man in front of him within 240 units braces, each starting in his own time and more strongly the nearer he is: hands up into a high middle guard, hips and head back, back foot reaching behind, a half step of 5.5 units given in the drawing (e.bo, a third drawing offset), and a tremble in the sword that grows with it. It eases off over a third of a second when the cut has gone through. The big waiting gestures give way to it. Under reduced motion: half the pose, no step, no tremble. Film of Look It Up 80.3 to 82.3 s read: the row of seven lean back with every sword up toward him for the last 0.8 s before the time-stop cut. Cuts identical to v289 on four songs; battle identical (same.js 4 of 4).",
    "path": "versions/v303/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 304,
+   "cycle": 50,
+   "title": "The survivors: men left standing after a big cut give ground",
+   "direction": "core-interaction",
+   "hypothesis": "After a cut that takes four or more men, the men still standing on either side of him react a beat later, each in his own time: a step back, the guard up, a look at the man beside them and a shaking sword, instead of standing as if nothing had happened.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The flinch only reached men on the fallen man's side and within 95 units; in the film of v302 two men on the other side of a six-man cut stood unmoved. Now four or more kills inside 0.45 s set a shock (MUS.shock) that every living man within 330 units answers 170 to 470 ms later for 1.25 to 1.75 s: weight and head back, hands up, two men in three glance at their neighbour in the middle of it, the sword trembles, and he gives 6.5 units in the drawing (e.so, clamped with the other drawing offsets to 13 in all). The first try at three kills had someone giving ground in nearly every second of Look It Up, which is noise; it is now four kills and at most once every 3.2 s for a man. Seen: at 83.9 s of Benjamin Button Disease the two men on the far side throw their swords up and lean away. Share of waiting man-frames with visible movement is now 33 to 44%, from 10 to 18% at v297. Cuts identical to v289 on four songs, battle identical (same.js 4 of 4).",
+   "path": "versions/v304/index.html",
    "date": "2026-12-23"
   }
  ]
