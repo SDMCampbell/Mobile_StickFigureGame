@@ -1,8 +1,8 @@
 # Agile Loops run report: IAI, run 11 (smoothing Music Play)
 
-- **Versions completed:** v290 to v325 (6 × 6). 34 rounds kept, one combined (v321), one discarded in part inside a kept round (v305's first plan). The last three rounds are verification and change nothing in the game; the game code of v325 is v322's.
+- **Versions completed:** v290 to v325 (6 × 6). 35 rounds kept and one combined (v321). The last three rounds are verification and change nothing in the game; the game code of v325 is v322's.
 - **Winning version:** v325, the release candidate (now the default).
-- **Most successful change:** the men run in from outside the frame and land on the beat (v290, tightened in v291, v294, v306).
+- **Most successful change:** the men run in from outside the frame and land on the beat (v290, then v291, v293, v294, v306).
   - Before, between 111 of 124 and 511 of 579 men per song were first seen already standing inside the picture. Now none are, on all six songs.
   - It is a drawing offset only (`e.eo`): where a man is for the game, when he can be cut and when he dies are unchanged, so every cut in every song is on the same time as in v289.
 - **Experiment moved away from:**
@@ -18,9 +18,9 @@
 
 ## What changed, by finding
 
-1. **Entrances.** Men run in from outside the frame and arrive on the beat (v290), no sliding on arrival (v291), ranks have depth so five men do not land as one shape (v293, v294), a planted arrival with a dip and dust (v306).
-2. **Recovery into the next guard.** He stays low between cuts instead of standing up and crouching again (v292, v295); upright bobs on Look It Up fell from 67 to 3. In the battle the same low recovery follows a cut for 360 ms, 520 after Tsuiraku (v309).
-3. **Standing life you can see on a phone.** His gestures when there is room (hand to the brim, a breath, the guard shifting; v296), wind through scarf and reeds (v297), the waiting men's big gestures and different ready stances (v298, v299), and the gathering before a big cut: he sinks, the hat tips, the scarf lifts (v300).
+1. **Entrances.** Men run in from outside the frame and arrive on the beat (v290), each in his own way (v291), their legs settle once on their marks instead of flickering between walking and waiting (v293), the ranks have depth on a phone (v294), and a man plants himself on arrival with a dip and dust (v306). Under reduced motion they fade in instead (v295).
+2. **Recovery into the next guard.** He stays low between cuts instead of standing up and crouching again (v292); upright bobs on Look It Up fell from 67 to 3. In the battle the same low recovery follows a cut for 360 ms, 520 after Tsuiraku (v309).
+3. **Standing life you can see on a phone.** His gestures when there is room (a hand to the brim, a breath, the guard eased out, a foot slid back; v296), a gust that crosses the field in the quiet (v297), the waiting men's big gestures and different ready stances (v298, v299), and the gathering before a big cut: he sinks, the hat tips, the scarf lifts (v300).
 4. **Men who react.** A recoil step when the man beside them falls (v302), bracing as he gathers (v303), survivors give ground after a big cut (v304), the men a cut is about to take rear up, guard or lunge 0.34 s before it (v305). Share of frames in which a living man is doing something other than standing or walking: 42 to 57% (was 3 to 6%).
 5. **Tsuiraku.** A crouch, then a black figure leaps to where he reappears with the scarf trailing, dust at his feet (v308, v312, v320).
 6. **The pivot.** A turn is a body turning, with near and far limbs at different depths, in place of a flat flip through a line (v310); the men turn the same way (v311).
