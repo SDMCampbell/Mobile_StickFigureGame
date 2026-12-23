@@ -514,6 +514,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const sgn = v => v < 0 ? -1 : 1;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
+const smooth = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 const pick = a => a[(Math.random() * a.length) | 0];
 
 const TITLE = 'IAI';
@@ -754,6 +755,7 @@ const POSES = {
   air:    { hip:[0,32], ch:[2,49], hd:[4,58], eF:[12,44], hF:[18,46], eB:[-6,42], hB:[-10,36], kF:[10,26], fF:[4,16], kB:[-4,22], fB:[-12,14], sw:0.5, dr:1 },
   airCut: { hip:[0,32], ch:[5,49], hd:[8,57], eF:[16,42], hF:[27,38], eB:[-4,42], hB:[-9,38], kF:[10,24], fF:[4,14], kB:[-5,22], fB:[-14,16], sw:-0.35, dr:1 },
   wheel:  { hip:[0,30], ch:[5,42], hd:[9,50], eF:[12,47], hF:[16,54], eB:[9,49], hB:[14,52], kF:[13,31], fF:[9,20], kB:[7,26], fB:[-2,19], sw:0.9, dr:1 },
+  spring: { hip:[0,31], ch:[1.5,50], hd:[2.5,59.5], eF:[9,42], hF:[10,34], eB:[1,41], hB:[6,33], kF:[2.5,16.5], fF:[1.5,2], kB:[-3,18], fB:[-5.5,5], sw:0, dr:0 },   // Tsuiraku's launch: stretched out of the crouch, toes leaving the ground
   plunge: { hip:[0,36], ch:[3,52], hd:[6,60], eF:[10,42], hF:[12,27], eB:[4,40], hB:[10,29], kF:[8,28], fF:[2,18], kB:[-6,26], fB:[-10,16], sw:-1.52, dr:1 },
   land:   { hip:[0,16], ch:[8,33], hd:[13,41], eF:[18,24], hF:[26,12], eB:[4,26], hB:[16,14], kF:[16,12], fF:[22,0], kB:[-14,6], fB:[-22,0], sw:-1.3, dr:1 },
   notoFront:{ hip:[0,29.5], ch:[0.5,50], hd:[4.5,57.6], eF:[9,43], hF:[12,52], eB:[6,40], hB:[10,41], kF:[5,15], fF:[7,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },   // sheathing in front of him: the scabbard upright in the left hand, the hilt under the brim of his hat, his head bowed to it
@@ -761,6 +763,7 @@ const POSES = {
   notoHip: { hip:[-1,28], ch:[1,48.5], hd:[4,57], eF:[9,39], hF:[10,31], eB:[-4,38], hB:[2,30], kF:[7,14.5], fF:[11,0], kB:[-7,14], fB:[-11,0], sw:0, dr:0 },   // ...or standing, at the hip
   perch:  { hip:[-4,13], ch:[4,30], hd:[9,38], eF:[12,24], hF:[9,16], eB:[1,22], hB:[4,15], kF:[10,17], fF:[4,0], kB:[7,16], fB:[-5,0], sw:0, dr:0 },   /* KARASU: squatting on a man's hat, heels together, a hand at the hilt */
   perchCoil: { hip:[-5,11], ch:[5,27], hd:[11,34], eF:[13,21], hF:[9,14], eB:[2,19], hB:[5,13], kF:[10,16], fF:[4,0], kB:[7,15], fB:[-5,0], sw:0, dr:0 },
+  zan:    { hip:[-2.5,24.5], ch:[3.5,43], hd:[7.5,51.5], eF:[11.5,33], hF:[11,25.5], eB:[1.5,33], hB:[6.5,24.5], kF:[9,13.5], fF:[13,0], kB:[-9,12], fB:[-15,0], sw:0, dr:0 },   // zanshin: the cut is made and he has not left it - still low, hand on the hilt, a breath above his guard (Music Play rests here while the next draw is near)
   sheathe:{ hip:[0,30], ch:[0,51], hd:[1,60], eF:[8,40], hF:[10,32], eB:[-3,40], hB:[2,31], kF:[5,15], fF:[8,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },
   notoUp: { hip:[0,29], ch:[3,49], hd:[6,58], eF:[14,42], hF:[24,36.5], eB:[-6,41], hB:[-3,32], kF:[6,15], fF:[9,0], kB:[-6,14], fB:[-9,0], sw:Math.PI+0.185, dr:1, sy:1 },   // nōtō standing: the scabbard drawn back in the left hand, the point of the blade at its mouth
   notoIn:{ hip:[0,15], ch:[7,33], hd:[11,41], eF:[14,27], hF:[19,21], eB:[2,25], hB:[6,18], kF:[15,13], fF:[21,0], kB:[-8,2], fB:[-24,0], sw:0, dr:0 },   // nōtō: on one knee, the last of the blade sliding home
@@ -883,7 +886,7 @@ function pipePrims(o, g) {
 function hat(o, kind, h, st) {
   const x = h[0], y = h[1];
   if (kind === 'kasa') {
-    const b = st.lag ? st.lag.b[0] : 0, tx = b * 0.28, tl = b * 0.2;   // the kasa rides a little behind a quick move, its front brim lifting
+    const b = st.lag ? st.lag.b[0] : 0, tx = b * 0.28, tl = b * 0.2 + (IAI_LIVE ? KASA_T : 0);   // the kasa rides a little behind a quick move, its front brim lifting (KASA_T: a gesture tips it, front brim down)
     o.push({ t: 2, g: 'head', p: [x - 15 + tx, y + 2 + tl, x + 15 + tx, y + 2 - tl, x + 1 + tx * 0.6, y + 12], c: st.c });
     L(o, 'head', [x - 15 + tx, y + 2 + tl], [x + 15 + tx, y + 2 - tl], 1.2, st.hatRim || st.c);
   } else if (kind === 'jingasa') {
@@ -1037,22 +1040,27 @@ function swDelta(a, b) {   // the way round for the blade from angle a to angle 
 }
 function setPose(name, rate, ms) {
   const snap = rate === Infinity;
+  /* THE LOW RECOVERY, in the battle too (run 11): a move that ends by sheathing used to stand him straight up. He now ends it low, a breath above his guard, holds that for a
+     third of a second (longer out of Tsuiraku's landing) and then straightens slowly. A drawing only: what he can do next, and when, is unchanged. */
+  if (name === 'sheathe' && P.act && !G.music && G.mode === 'play' && !P.dead && P.act.id !== 'chiburi') P.lowT = Math.max(P.lowT || 0, T.real + (P.act.id === 'meteor' ? 520 : 360));
   if (name === 'sheathe' && (P.noto || P.pose.dr)) {   /* NŌTŌ — the blade no longer vanishes when a move ends: it is brought round to the mouth of the scabbard (drawn back to meet it) and slid home, in the time the move already allowed before its click */
-    if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), q0: P.dq || 0 }; P.tw = null; P.at = null; }
+    if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), q0: P.dq || 0, to: lowNow() ? 'zan' : 'sheathe' }; P.tw = null; P.at = null; }
     P.poseT = name; P.poseRate = snap ? 14 : rate; return;
   }
   P.noto = null; P.pose.nt = 0;
-  if (snap && (P.tw ? P.tw.to === name : P.at === name)) { P.poseT = name; P.poseRate = Infinity; return; }   // the same drawing, held
+  const nm = name === 'sheathe' && lowNow() ? 'zan' : name;   /* STAYING LOW (run 11): in Music Play, with the next draw near, every sheathing ends a breath above his guard instead of standing him up (see musRest) */
+  if (snap && (P.tw ? P.tw.to === nm : P.at === nm)) { P.poseT = name; P.poseRate = Infinity; return; }   // the same drawing, held
   P.poseT = name; P.poseRate = rate === undefined ? 18 : rate;
   if (!snap) { P.tw = null; P.at = null; return; }
-  const to = POSES[name], k = TWN[name] || [50, 0.4], fr = clonePose(P.pose);
+  const to = POSES[nm], k = TWN[name] || [50, 0.4], fr = clonePose(P.pose);
   const d = swDelta(fr.sw, to.sw);
   if (to.dr) P.dq = fr.dr ? Math.min(P.dq || 0, 0.3) : Math.max(P.dq || 0, 0.4);   /* each cut is a flick of the guard out of the scabbard's mouth and no more (see IAI) */
-  P.tw = { to: name, from: fr, t: 0, dur: k[0], k0: k[1], dsw: d, back: !!to.dr && Math.abs(d) < 2.2, fresh: 1 };   /* a sweep of more than a third of a turn simply arrives: going past it left a hook in the blade's trail */ P.at = null;
+  P.tw = { to: nm, from: fr, t: 0, dur: k[0], k0: k[1], dsw: d, back: !!to.dr && Math.abs(d) < 2.2, fresh: 1 };   /* a sweep of more than a third of a turn simply arrives: going past it left a hook in the blade's trail */ P.at = null;
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
 const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4, shuku: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+let CRS = 0x2545f491; function crnd() { CRS ^= CRS << 13; CRS >>>= 0; CRS ^= CRS >>> 17; CRS ^= CRS << 5; CRS >>>= 0; return CRS / 4294967296; }   /* dice for things that are only drawn (dust, small gestures): they never touch the game's dice or the variations' */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
@@ -1066,10 +1074,10 @@ function tweenPose(e) {
 function notoStep(ms) {
   const n = P.noto, o = P.pose; n.t += ms; const u = n.t / n.dur;
   if (u >= 1) {   // home
-    P.pose = clonePose(POSES.sheathe); P.noto = null; P.at = 'sheathe'; P.dq = 0;
+    P.pose = clonePose(POSES[n.to || 'sheathe']); P.noto = null; P.at = n.to || 'sheathe'; P.dq = 0;
     const g = toWorld(P.pose.hip[0] + 7, P.pose.hip[1] + 3, P.x, P.y, P.face, 1, 0); fx.push({ k: 'star', x: g[0], y: g[1], r: 4.5, life: 0.11, max: 0.11 }); return;
   }
-  const a = n.from, b = POSES.sheathe, e = easeOut(u);   // the body settles; the steel that was showing slides home, gathering speed to the click
+  const a = n.from, b = POSES[n.to || 'sheathe'], e = easeOut(u);   // the body settles; the steel that was showing slides home, gathering speed to the click
   for (const k of J) { o[k][0] = a[k][0] + (b[k][0] - a[k][0]) * e; o[k][1] = a[k][1] + (b[k][1] - a[k][1]) * e; }
   o.dr = 1; o.sw = n.from.sw; o.nt = 0; P.dq = n.q0 * (1 - Math.pow(u, 1.6));
 }
@@ -1107,7 +1115,7 @@ function sidePress(side) {
   if (G.mode === 'title') { startGame(); return 'menu'; }
   if (G.mode === 'over') { overToTitle(); return 'menu'; }
   if (G.mode === 'pause') { resumePlay(); return 'menu'; }
-  if (G.music) { if (MUS.live) musLiveTap(); return null; }   // Music Play: he fights on his own (listening along, a tap is a tap along to the beat)
+  if (G.music) { if (MUS.live) musLiveTap(); else if (MUS.ended && MUS.fin && !MUS.fin.res && !MUS.open) { MUS.fin.res = 1; G.letterT = 0; musResults(); return 'menu'; } return null; }   // Music Play: he fights on his own (listening along, a tap is a tap along to the beat); once the music has ended a tap brings the card without waiting for his ending
   if (held[side]) return side;
   const other = side === 'L' ? 'R' : 'L';
   const ho = held[other] && !held[other].dead ? held[other] : null;
@@ -1233,7 +1241,7 @@ function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <=
 function enemyPose(e) {
   const p = clonePose(POSES.idle), d = e.d;
   p.dr = 1;
-  const sw = Math.sin(e.walk), cw = Math.cos(e.walk);
+  const wk = e.walk + (e.eo ? Math.abs(e.eo) * 0.09 : 0) + ((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0)) * 0.11, sw = Math.sin(wk), cw = Math.cos(wk);   /* the run-in: his legs turn over with the ground he covers */
   const set = (k, x, y) => { p[k][0] = x; p[k][1] = y; };
   const st = e.st;
   // default guard: weapon forward
@@ -1249,7 +1257,7 @@ function enemyPose(e) {
   }
   if (st === 'walk' || st === 'wait' || st === 'back' || st === 'enter') {
     /* THE WALK: the lifted foot now brings its knee up and through, the stride and the lean grow when they run across a wide field, the arms and the weapon swing against the legs, and the head bobs a little after the hips */
-    const amp = st === 'wait' ? 0.25 : 1, rn = st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0, str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
+    const amp = G.music && e.wA !== undefined ? e.wA : st === 'wait' ? 0.25 : 1, rn = Math.max(e.entK || 0, st === 'walk' ? clamp(((e.runK || 1) - 1) / 1.1, 0, 1) : 0), str = 12 + 6 * rn, lf = Math.max(0, cw) * amp, lb = Math.max(0, -cw) * amp, hl = 4 + 5 * rn;
     set('kF', 5 + (6 + 2 * rn) * sw * amp + 2.6 * lf, 15 + 2 * cw + (1.6 + 2.4 * rn) * lf); set('fF', 6 + str * sw * amp, hl * lf);
     set('kB', -3 - (6 + 2 * rn) * sw * amp + 2.6 * lb, 15 - 2 * cw + (1.6 + 2.4 * rn) * lb); set('fB', -4 - str * sw * amp, hl * lb);
     const bob = Math.abs(cw) * 1.5 * amp, bob2 = Math.abs(Math.cos(e.walk - 0.45)) * 1.6 * amp;
@@ -1301,6 +1309,12 @@ function enemyPose(e) {
     p.ch[0] += b2 * 1.2; p.hd[0] += b2 * 1.6; p.ch[1] += b * 0.9; p.hd[1] += b * 1.1;
     p.hF[1] += b * 1.4; p.eF[1] += b; p.sw += b2 * 0.07;
   }
+  if (e.entK > 0 && !e.dead) { const w = e.entK, kd = e.entKd;   /* how he carries his sword as he runs in: before him, over his head, trailing low, or tucked for the leap */
+    if (kd === 'high') { p.hF[0] = lerp(p.hF[0], 5, w); p.hF[1] = lerp(p.hF[1], 63, w); p.eF[0] = lerp(p.eF[0], 9, w); p.eF[1] = lerp(p.eF[1], 55, w); p.hB[0] = lerp(p.hB[0], 2, w); p.hB[1] = lerp(p.hB[1], 61, w); p.eB[0] = lerp(p.eB[0], -3, w); p.eB[1] = lerp(p.eB[1], 54, w); p.sw = lerp(p.sw, 2.0, w); }
+    else if (kd === 'low') { p.hF[0] = lerp(p.hF[0], -5, w); p.hF[1] = lerp(p.hF[1], 31, w); p.eF[0] = lerp(p.eF[0], 1, w); p.eF[1] = lerp(p.eF[1], 39, w); p.hB[0] = lerp(p.hB[0], -9, w); p.hB[1] = lerp(p.hB[1], 33, w); p.eB[0] = lerp(p.eB[0], -6, w); p.eB[1] = lerp(p.eB[1], 41, w); p.sw = lerp(p.sw, 3.5, w); p.ch[0] += 2 * w; p.hd[0] += 3 * w; }
+    else if (kd === 'leap') { p.kF[0] = lerp(p.kF[0], 9, w); p.kF[1] = lerp(p.kF[1], 22, w); p.fF[0] = lerp(p.fF[0], 12, w); p.fF[1] = lerp(p.fF[1], 9, w); p.kB[0] = lerp(p.kB[0], -6, w); p.kB[1] = lerp(p.kB[1], 20, w); p.fB[0] = lerp(p.fB[0], -15, w); p.fB[1] = lerp(p.fB[1], 14, w); p.hF[1] = lerp(p.hF[1], 60, w); p.hF[0] = lerp(p.hF[0], 4, w); p.hB[1] = lerp(p.hB[1], 58, w); p.hB[0] = lerp(p.hB[0], 0, w); p.eF[1] = lerp(p.eF[1], 52, w); p.eB[1] = lerp(p.eB[1], 51, w); p.sw = lerp(p.sw, 1.75, w); }
+  }
+  if (e.entB && !e.dead) { const b = 1 - (T.real - e.entB) / (190 * (e.entS || 1)); if (b <= 0) e.entB = 0; else { const w = b * b * (e.entS || 1); p.ch[0] -= 5 * w; p.hd[0] -= 7.5 * w; p.hip[0] -= 2 * w; p.hip[1] -= 2.5 * w; p.ch[1] -= 2.5 * w; p.hd[1] -= 2 * w; p.fF[0] += 5 * w; p.fF[1] = 0; p.kF[0] += 3 * w; p.hF[1] += 3 * w; } }   /* the brake: weight thrown back over the planted front foot */
   if (G.music && !e.dead) musLife(e, p, st);
   if (e.mwK > 0 && !e.dead) musThreatPose(e, p);
   if (e.mw && e.mw.k === 'flee' && !e.dead && musNow() >= e.mw.tt) musFleePose(e, p);
@@ -1341,6 +1355,7 @@ function updateEnemy(e, dt) {
   if (e.fm && formAI(e, dt, ms)) return;
   const wantFace = sgn(dx);
   if (e.type === 'ronin') roninTick(e, ms);
+  if (G.music && e.out && musOutTick(e, dt)) return;
   if (G.music && e.mw && e.mw.k === 'flee' && musFleeTick(e, dt)) return;
   switch (e.st) {
     case 'enter': {   // the Ronin walks out of the fog, then presents his blade
@@ -2322,9 +2337,10 @@ function perchMan(m) {
   if (G.mode !== 'play' || G.music || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
   const ok = !G.karaLast && vrnd() < VAR.kara; G.karaLast = ok; return ok ? b : null;
 }
+function rankDep() { return Math.max(clamp((R - 1) * 1.1, 0, 1), G.music && G.mode === 'play' ? 1 : 0); }   /* DEPTH IN THE RANKS: at battle scale far files stand higher, smaller and paler. On an upright phone Music Play never reaches that scale, so men standing 7 to 15 px apart read as one dark mass; there the ranks now always have most of that depth (run 11). Drawing only. */
 function perchTop(e) {   /* the top of a man's hat as he is drawn (his rank's depth and size included) */
   let top = 0; for (const p of buildFigure(e.pose || enemyPose(e), enemyStyle(e))) if (p.g === 'head') { const y = p.t === 0 ? Math.max(p.y1, p.y2) : p.t === 2 ? Math.max.apply(null, p.p.filter((v, i) => i % 2)) : p.y + p.r; if (y > top) top = y; }
-  const dep = clamp((R - 1) * 1.1, 0, 1); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
+  const dep = rankDep(); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
 }
 /* KARASU's frame: one shot that holds his spot and the hat he stands on, so the whole of his way is in the picture - it opens as he goes, and stays until the line has fallen */
 function karaCam(m, k) {
@@ -2448,6 +2464,16 @@ function mvMeteor(dir) {
         setPose('deep', Infinity); P.ss = -0.18; P.ssV = 0; P.face = dir;
         if (m.t >= 45) {   // gone: only an afterimage and a curl of spray where he stood
           m.stage = 1; ghost(P.x, 0, dir, 480); P.hide = true; P.trail.length = 0; SFX.air(P.x); dust0(P.x, 7);
+          /* THE LAUNCH (run 11): he used to be crouched in one frame and already falling eight frames later, with nothing drawn between. Now he is seen to spring: his figure, stretched
+             out of the crouch, leaves the ground and goes up out of the picture with a stroke of ink behind it and the dust kicked away from his feet. Drawing only (an afterimage that
+             rises); when and where he reappears and lands is as before. */
+          if (!SET.reduce) { const lx = cx - P.x, ly = H0 + gy - 6;   /* (v312) it is a leap, not a lift: the figure travels from where he stood to where he will be seen against the sky, in the time the move leaves empty */
+            { const rt = -dir * clamp(Math.atan2(Math.abs(lx), ly) * 0.55, 0, 0.6), sc = [[0, 54], [-6, 49.5], [-9.5, 42], [-15, 37], [-17.5, 29], [-23, 24.5]], sp = [];   /* (v320) his scarf goes with him, streaming back down the way he came */
+              for (let i = 1; i < sc.length; i++) sp.push({ t: 0, x1: sc[i - 1][0], y1: sc[i - 1][1], x2: sc[i][0], y2: sc[i][1], w: 3.8 - 0.5 * i, c: COL.red });
+              afters.push({ prims: sp, x: P.x, y: 6, face: dir, sc: 1, rot: rt, life: 128, max: 128, c: COL.red, solid: 1, vy: ly / 0.11, vx: lx / 0.11 });
+              afters.push({ prims: buildFigure(POSES.spring, PSTYLE), x: P.x, y: 6, face: dir, sc: 1, rot: rt, life: 128, max: 128, c: '#141210', solid: 1, vy: ly / 0.11, vx: lx / 0.11 }); }
+            if (Math.abs(lx) < 34 * R) fx.push({ k: 'vline', x: P.x + dir * 2, y: 104, h: 196, born: T.real, life: 1, max: 1 });
+            if (Q.lvl < 2) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; parts.unshift({ x: P.x + s * (3 + 8 * crnd()), y: 1 + 4 * crnd(), vx: s * (90 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.6 + 1.8 * crnd(), life: 0.3 + 0.22 * crnd(), c: 'rgba(60,52,46,.5)', dust: 1 }); } }
           for (let i = 0; i < 6; i++) parts.push({ x: P.x + rnd(-8, 8), y: rnd(10, 50), vx: rnd(-60, 60), vy: rnd(120, 420), r: 1, life: 0.25, c: '#fffaf0', spark: 1 });
         }
       } else if (m.stage === 1) {   // the camera goes ahead of him to where he will be
@@ -2590,11 +2616,11 @@ function mvSenba() {
 /* CHIBURI — not an attack: after a lull he flicks the blood off and sheathes. Any press cancels it. */
 /* NOTO when the fighting lulls. This used to be chiburi, a flick of the drawn blade; there is no blade out to flick (see IAI). He bares a third of it, and lets it
    slide home to the click: at the hip, held upright in front of him under the brim of his hat, or down on one knee. Never the same one twice running. */
-function mvChiburi() {
+function mvChiburi(slow) {   /* slow: the closing sheathing of a song, the same drawing taken at a ceremony's pace */
   const dir = P.face, ks = ['front', 'low', 'hip'].filter(k => k !== G.notoLast), kind = G.notoForce || ks[Math.floor(vrnd() * ks.length)]; G.notoLast = kind;
-  const C = { front: { pose: 'notoFront', up: 240, hold: 130, slide: 440, rest: 170, q: 0.3, sg: [16.5, 44, Math.PI / 2 - 0.05], back: 270 },
+  const C0 = { front: { pose: 'notoFront', up: 240, hold: 130, slide: 440, rest: 170, q: 0.3, sg: [16.5, 44, Math.PI / 2 - 0.05], back: 270 },
               low: { pose: 'notoLow', up: 210, hold: 130, slide: 470, rest: 190, q: 0.36, sp: 0.34, back: 260 },
-              hip: { pose: 'notoHip', up: 170, hold: 100, slide: 360, rest: 120, q: 0.33, sp: 0.1, back: 170 } }[kind];
+              hip: { pose: 'notoHip', up: 170, hold: 100, slide: 360, rest: 120, q: 0.33, sp: 0.1, back: 170 } }[kind], sk = slow || 1, C = Object.assign({}, C0, { up: C0.up * sk, hold: C0.hold * sk, slide: C0.slide * sk, rest: C0.rest * (slow ? 2.6 : 1), back: C0.back * sk });
   const t1 = C.up, t2 = t1 + C.hold, t3 = t2 + C.slide, t4 = t3 + C.rest, q0 = P.dq || 0, ss = u => u * u * (3 - 2 * u);
   return {
     id: 'chiburi', nk: kind, name: '', sub: '', t: 0, dur: t4 + C.back, cancelAt: 0, inv: false, dir, q: q0, sg: C.sg || null, sgW: 0, sp: 0,
@@ -3143,6 +3169,7 @@ function drawReeds(front) {
     if (c !== undefined) { const age = G.gtime - c; h *= age < 9000 ? 0.25 + 0.75 * clamp((age - 5000) / 4000, 0, 1) : 1; }
     let bend = Math.sin(T.real / 900 + x * 0.05) * 3 + Math.sin(T.real / 370 + x * 0.13) * 1.2 - 2;
     if (BW) { const ag = BW.age - Math.abs(x - P.x) / (520 * R); if (ag > 0 && ag < 0.6) bend += sgn(x - P.x) * 7 * BW.g * BW.s * Math.exp(-ag / 0.12); }   /* each beat runs out through the reeds from him */
+    { const wk = windK(x); if (wk > 0) bend += WIND.dir * (11 * wk + Math.sin(T.real / 55 + x * 0.3) * 2.2 * wk); }   /* the gust lays them over as it passes */
     for (const g of gusts) {
       const age = (G.gtime - g.t) / 1000, d = Math.abs(x - g.x);
       if (age < 1.6 && d < g.r) bend += (g.dir || sgn(x - g.x)) * 14 * (1 - d / g.r) * Math.exp(-age * 3) * Math.cos(age * 9);
@@ -3665,13 +3692,16 @@ function updatePlayer(dt, gms) {
     } else if (G.music && MUS.kataT > T.real) { /* the shadow kata holds its pose for the beat */ }
     else if (G.mode === 'title') { /* the title's pipe: titleUpdate holds the pose */ }
     else if (P.poseT === 'smoke' || P.poseT === 'smokeLow') setPose('idle', 9);   /* the pipe has gone: the hand comes down to the hilt */
-    else if (P.poseT !== 'idle' && P.poseT !== 'sheathe') setPose('sheathe', 10);
-    else if (P.poseT === 'sheathe') setPose('idle', 6);
+    else if (P.poseT !== 'idle' && P.poseT !== 'sheathe' && P.poseT !== 'zan') setPose('sheathe', 10);
+    else if (P.poseT === 'sheathe') setPose(lowNow() ? 'zan' : 'idle', 6);
+    else if (P.poseT === 'zan' && !lowNow()) setPose('idle', 3.4);   /* nothing is coming: he straightens, slowly */
+    else if (P.poseT === 'idle' && lowNow()) setPose('zan', 7);
   }
-  if (P.noto) notoStep(gms); else if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
+  if (P.noto) notoStep(gms); else if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT === 'sheathe' && lowNow() ? 'zan' : P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
-  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
+  windTick(); tameTick(); if (G.music || P.gs) gestTick();
+  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, P.gs ? P.gpk || 0 : 0, P.tm > 0.5 ? (P.tm - 0.5) * 8 : 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
   PSTYLE.pipe = G.mode === 'title' && !P.act ? 1 : 0; clothStep(dt);
   { /* how much steel is showing: a held sheathing sets it itself; otherwise it flicks out for a drawn pose and slides back when the pose lets go */
     const fl = P.act && P.act.q !== undefined ? P.act : null;
@@ -3679,8 +3709,8 @@ function updatePlayer(dt, gms) {
     const sw = fl && fl.sg ? fl.sgW : 0; if (fl && fl.sg) P.sg = fl.sg;
     P.sgW = (P.sgW || 0) + (sw - (P.sgW || 0)) * (fl ? 1 : 1 - Math.exp(-gms / 60)); if (P.sgW < 0.004) { P.sgW = 0; if (!fl) P.sg = null; }
   }
-  { let bp = footwork(breathe(P.pose), gms); if (P.sg && P.sgW > 0) { if (bp === P.pose) bp = clonePose(bp); bp.sg = [P.sg[0], P.sg[1], P.sg[2], P.sgW]; if (P.act && P.act.sp) bp.sp = P.act.sp; } else if (P.act && P.act.sp) { if (bp === P.pose) bp = clonePose(bp); bp.sp = P.act.sp; }
-    IAI_LIVE = true; P.prims = buildFigure(bp, pk > 0 && P.dq < 0.02 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE); IAI_LIVE = false; }
+  { let bp = pivotPose(footwork(breathe(P.pose), gms)); P.bp = bp; if (P.sg && P.sgW > 0) { if (bp === P.pose) bp = clonePose(bp); bp.sg = [P.sg[0], P.sg[1], P.sg[2], P.sgW]; if (P.act && P.act.sp) bp.sp = P.act.sp; } else if (P.act && P.act.sp) { if (bp === P.pose) bp = clonePose(bp); bp.sp = P.act.sp; }
+    IAI_LIVE = true; KASA_T = (P.gs ? P.gs.tilt || 0 : 0) + 2.6 * (P.tmB || 0); P.prims = buildFigure(bp, pk > 0 && P.dq < 0.02 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE); IAI_LIVE = false; }
   P.charging = chg;
   if (G.mode === 'play' && !P.dead && !G.letterT) { if (chg >= 0) cam.tz = 1 + (KMAX() ? 0.06 : 0.028) * (chg + 1); else if (!P.act && cam.tz > 1 && cam.tz < 1.32) cam.tz = 1; }
   if (KMAX() && G.mode === 'play' && chg >= 1 && chg > (G.lastChg === undefined ? -1 : G.lastChg)) SFX.gather(chg);
@@ -3719,6 +3749,7 @@ function clothStep(dt) {
   const F = P.fl || (P.fl = { b: {}, sF: {}, sB: {} }), p = P.pose, lg = PSTYLE.lag || (PSTYLE.lag = { b: [0, 0], sF: [0, 0], sB: [0, 0] });
   const w = (x, y) => toWorld(x, y, P.x, P.y, P.face, 1, 0), c = w(p.ch[0], p.ch[1]);
   const und = (e, h) => w(e[0] + (h[0] - e[0]) * 0.35, e[1] + (h[1] - e[1]) * 0.35 - 9), f = und(p.eF, p.hF), b = und(p.eB, p.hB);
+  const gk = windK(P.x); if (gk > 0.02 && !SET.reduce) { const a = 2.4 * gk, t = T.real, d = WIND.dir * P.face; f[0] += Math.sin(t / 58) * a + WIND.dir * 3.2 * gk; f[1] += Math.sin(t / 44 + 1) * a * 0.6; b[0] += Math.sin(t / 51 + 2) * a + WIND.dir * 3.2 * gk; c[0] += Math.sin(t / 67) * a * 0.6 + WIND.dir * 2.2 * gk; }   /* the gust is in his sleeves and hems */
   if (P.charging >= 1 && !P.act && !SET.reduce) { const a = 1.1 * P.charging, t = T.real; f[0] += Math.sin(t / 61) * a; f[1] += Math.sin(t / 47 + 1) * a * 0.6; b[0] += Math.sin(t / 53 + 2) * a; c[0] += Math.sin(t / 71) * a * 0.7; }   // the hold gathers a wind: sleeves and hems begin to flutter
   lg.b = lagStep(F.b, c[0], c[1], dt, 300, 19, 9); lg.sF = lagStep(F.sF, f[0], f[1], dt, 340, 17, 10); lg.sB = lagStep(F.sB, b[0], b[1], dt, 340, 17, 10);
 }
@@ -3757,7 +3788,97 @@ function breathe(p) {
     }
   }
   if (P.poseT === 'smoke') q.hF[1] += b;   /* the pipe stays at his lips */
+  if (P.gs) gestPose(q);
+  if (P.tmB > 0.01) { const k = P.tmB * (SET.reduce ? 0.5 : 1), tr = P.tm > 0.7 && !SET.reduce ? (P.tm - 0.7) * 1.1 : 0, j = Math.sin(t / 19) * tr, j2 = Math.sin(t / 27 + 2) * tr;   /* the gathering: he sinks, comes forward over the hilt, the feet spread and the hands begin to tremble */
+    q.hip[0] -= 1 * k; q.hip[1] -= 3.4 * k; q.ch[0] += 2.6 * k; q.ch[1] -= 4.8 * k; q.hd[0] += 3.6 * k; q.hd[1] -= 5.8 * k; q.eF[1] -= 3.8 * k; q.eB[1] -= 3.8 * k; q.hF[1] -= 2.8 * k; q.hB[1] -= 2.8 * k; q.hF[0] += 1 * k + j; q.hF[1] += j2; q.hB[0] += j2;
+    q.kF[0] += 2.6 * k; q.fF[0] += 2.2 * k; q.kB[0] -= 2.8 * k; q.fB[0] -= 3.8 * k; }
   return q;
+}
+/* GESTURES (run 11) — he is between cuts for more than half of a song, and breathing moves him a pixel or two on a phone, where he stands sixty pixels tall. When he has
+   time on his hands in Music Play (the next release far enough off for the whole gesture and a third of a second more, no kata on this beat) he does something that changes
+   his outline: a hand to the brim of his hat and the hat dipped; a long breath, out as mist; the thumb easing the guard a finger's width from the scabbard, with a glint; the
+   back foot slid out and his weight sunk onto it. One at a time, in turn (no dice), eased in and out, and let go at once if a draw comes. Drawing only. */
+/* THE WIND (run 11) — in the quiet a gust comes across the field: the reeds lie over as it passes, leaves go by, his scarf streams and lifts, his sleeves and hems flutter, and he
+   holds his hat against it. It is the whole picture moving at once, which reads on a phone where a breath does not. In Music Play it arrives on a bar line of a quiet passage; in
+   the battle, in a lull with nobody near. Never while he is cutting, never under reduced motion, no dice. Drawing only. */
+/* THE GATHERING (run 11) — the long quiet before a big cut used to be the stillest part of a song: he stood as he stood, and then it happened. Now the last second and a half
+   of such a quiet builds: he turns to face it, sinks slowly over the hilt with his feet spreading, the hat comes down over his eyes, the thumb eases the guard out, his hands
+   begin to tremble, the scarf rises against its own weight and dust is drawn in across the ground toward his feet. Then the coil and the cut, on their planned times, as before.
+   For a cut of four or more, a time-stop or a set-piece, after at least a second and a half with no other cut. Music Play; drawing only; no dice. */
+function tameB(h) {
+  if (!h || !(h.kind === 'stop' || h.set || h.stand || (h.n || 1) >= 4)) return 0;
+  const rel = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 : h.lead0 || 0), pv = MUS.plan[MUS.hi - 1], q = rel - (pv ? pv.t : 0);
+  return q < 1.5 ? 0 : clamp(q - 0.55, 0.7, 1.7);
+}
+function tameTick() {
+  const now = T.real, dtl = Math.min(50, now - (P.tmT || now)) / 1000; P.tmT = now; let k = 0;
+  if (G.music && G.mode === 'play' && MUS.plan && !MUS.ended && !P.dead && !P.act && !P.air && !P.hide && !G.ts) {
+    const h = MUS.plan[MUS.hi], B = tameB(h);
+    if (B) { const t = musNow(), d = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 : h.lead0 || 0) - t; if (d < B && d > -0.15) { k = smooth(clamp(1 - d / B, 0, 1));
+      if (P.gs) P.gs.off = 1;
+      let sd = h.side || 0; if (h.kind === 'senko' || h.kind === 'stop') { const e = musTarget(h); sd = e ? sgn(e.x - P.x) : 0; }
+      if (sd && sd !== P.face && d > MUS_COIL + 0.1 && (P.poseT === 'zan' || P.poseT === 'idle')) { if (!P.turn || P.turn.to !== sd || now - P.turn.t0 > 400) P.turn = { t0: now, to: sd }; if (now - P.turn.t0 >= 50 || SET.reduce) P.face = sd; }   /* he turns to face what is coming at the start of the build, not a fifth of a second before it */
+      if (k > 0.2 && !SET.reduce && Q.lvl < 2 && now - (P.tmFx || 0) > 85) { P.tmFx = now; const s = crnd() < 0.5 ? -1 : 1, r = 34 + 46 * crnd(); parts.unshift({ x: P.x + s * r, y: 1.5 + 5 * crnd(), vx: -s * (90 + 70 * crnd()) * (0.5 + k), vy: 8 + 26 * crnd() * k, r: 1.1 + 1.2 * crnd(), life: 0.34 + 0.16 * crnd(), c: 'rgba(58,50,44,.5)', dust: 1 }); }
+    } }
+  }
+  P.tm = k > (P.tm || 0) ? k : Math.max(k, (P.tm || 0) - dtl * 7);
+  const st = P.poseT === 'zan' || P.poseT === 'idle' ? P.tm : 0; P.tmB = (P.tmB || 0) + (st - (P.tmB || 0)) * (1 - Math.exp(-(st > (P.tmB || 0) ? 30 : 18) * dtl));
+}
+/* THE PIVOT (run 11) — a turn on the spot was the whole figure squeezed flat to a line and opened again facing the other way: a flip. It is now a turn of a body: the hat
+   and head come round first, the shoulders and arms after them, then the hips, and the feet last, the back foot lifting to step round, with a small dip as his weight
+   changes; so for a few frames the head already looks the new way over feet that still point the old one. Each joint turns about his upright axis by its own angle
+   (pivA: a quarter turn by the frame his facing changes, 50 ms in, the rest over the next 140) and has a depth (PIV_Z), so half way round he is a man seen from the front,
+   arms and feet either side of him, not a line; the drawing is narrowed to half at most, for the scabbard swinging round. Drawing only: the frame on which he faces the new way is unchanged, in Music Play and the battle. */
+const PIV_Z = { hd: 0, ch: 0, hip: 0, eF: 5.5, hF: 4.5, eB: -5.5, hB: -4.5, kF: 3.6, fF: 4.6, kB: -3.6, fB: -4.6 };   /* how far each joint is toward us from his middle: what gives him width when he is seen from the front, half way round */
+const PIV_D = 190, PIV_LAG = { hd: -26, ch: -10, eF: -6, hF: -4, eB: -6, hB: -4, hip: 0, kF: 22, kB: 30, fF: 40, fB: 48 };
+function pivA(tk) { return tk <= 0 ? 0 : tk < 50 ? Math.PI / 2 * (tk / 50) * (tk / 50) : tk < PIV_D ? Math.PI / 2 * (1 + easeOut((tk - 50) / (PIV_D - 50))) : Math.PI; }
+function pivotPose(p) {
+  if (!P.turn || P.act || P.air || SET.reduce) return p; const tk = T.real - P.turn.t0; if (tk >= PIV_D + 50 || tk < 0) return p;
+  const q = p === P.pose ? clonePose(p) : p, tw = Math.max(0.5, Math.abs(Math.cos(pivA(tk)))), sg = tk < 50 ? 1 : -1, u = clamp(tk / PIV_D, 0, 1), dip = Math.sin(Math.PI * u);
+  for (const j of J) { const a = pivA(tk - PIV_LAG[j]); q[j][0] = sg * (q[j][0] * Math.cos(a) - PIV_Z[j] * Math.sin(a)) / tw; }
+  q.hip[1] -= 1.6 * dip; q.ch[1] -= 1.9 * dip; q.hd[1] -= 2.1 * dip; q.eF[1] -= 1.6 * dip; q.eB[1] -= 1.6 * dip; q.hF[1] -= 1.4 * dip; q.hB[1] -= 1.4 * dip;
+  { const st = Math.sin(Math.PI * clamp((tk - 60) / 110, 0, 1)); q.fB[1] += 3.2 * st; q.kB[1] += 1.6 * st; }   /* the back foot comes off the ground to step round */
+  return q;
+}
+const WIND = { t0: -1e9, dur: 1500, next: 0, dir: 1, x0: 0 };
+function windK(x) { const u = (T.real - WIND.t0 - (x - WIND.x0) * WIND.dir * 1.5) / WIND.dur; return u <= 0 || u >= 1 ? 0 : Math.pow(Math.sin(Math.PI * u), 1.4); }   /* how hard it blows at x now: the gust crosses the field at about 670 units a second */
+function windTick() {
+  const now = T.real; if (now < WIND.next || G.mode !== 'play' || SET.reduce || P.dead || P.act || P.air || G.ts) return;
+  if (G.music) { if (!MUS.plan || MUS.ended) return; const t = musNow(), b = musBeat(t + 0.03); if (!(MUS.an.free || MUS.stand || musGate(t) < 0.35) || (!MUS.an.free && (b.pos !== 0 || b.age > 0.08))) return; }
+  else if (G.phase !== 'fight' && G.phase !== 'music' || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 230) || (active && held[active])) return;
+  windGust();
+  if (G.music && !P.gs && (P.poseT === 'zan' || P.poseT === 'idle') && now - (P.gsEnd || 0) > 300) { const nx = MUS.plan[MUS.hi], t = musNow(), gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9; if (gap > GEST.brim / 1000 + 0.32) { P.gs = { k: 'brim', t0: now + 160, dur: GEST.brim, a: 0, u: 0 }; P.gsLast = 'brim'; } }   /* he holds his hat against it */
+}
+function windGust() {
+  const now = T.real, hs = hash(Math.floor(now / 97) * 0.37); WIND.dir = -P.face; WIND.x0 = P.x - WIND.dir * 140; WIND.t0 = now; WIND.dur = 1350 + 500 * hs; WIND.next = now + WIND.dur + 3200 + 2600 * hash(hs * 31.7);
+  if (Q.lvl < 2) for (let i = 0; i < 8; i++) parts.unshift({ x: WIND.x0 - WIND.dir * (40 + 160 * crnd()), y: 6 + 70 * crnd(), vx: WIND.dir * (300 + 260 * crnd()), vy: 20 + 60 * crnd(), r: 1.4 + 1.3 * crnd(), life: 1.4 + 0.9 * crnd(), c: crnd() < 0.5 ? 'rgba(52,44,38,.8)' : 'rgba(96,82,64,.75)', petal: 1, rot: 6.28 * crnd(), vr: -8 + 16 * crnd() });
+}
+let KASA_T = 0;
+const GEST = { brim: 1150, breath: 1350, koi: 950, foot: 1050 }, GEST_ORD = ['brim', 'breath', 'koi', 'foot'];
+function gestTick() {
+  const now = T.real, g = P.gs, busy = P.act || P.air || P.dead || P.hide || (active && held[active]) || (P.poseT !== 'zan' && P.poseT !== 'idle');
+  if (g) {
+    const u = Math.max(0, (now - g.t0) / g.dur); if (busy || u >= 1) g.off = 1;
+    g.a += ((g.off ? 0 : 1) - g.a) * (1 - Math.exp(-(g.off ? 16 : 30) * Math.min(50, now - (g.lt || now)) / 1000)); g.lt = now; if (!g.off) g.u = u;
+    if (g.off && (g.a < 0.03 || u >= 1)) { P.gs = null; P.gsEnd = now; P.gpk = 0; return; }
+    if (g.k === 'breath' && !g.fx && u > 0.56 && !g.off) { g.fx = 1; const h = toWorld(P.pose.hd[0] + 7, P.pose.hd[1] - 3, P.x, P.y, P.face, 1, 0); if (Q.lvl < 2) for (let i = 0; i < 5; i++) parts.unshift({ x: h[0] + P.face * 3 * i, y: h[1] + 2 * crnd(), vx: P.face * (26 + 30 * crnd()), vy: 4 + 10 * crnd(), r: 1.6 + 1.6 * crnd(), life: 0.5 + 0.3 * crnd(), c: 'rgba(236,230,216,.34)', dust: 1 }); }
+    if (g.k === 'koi' && !g.fx && u > 0.34 && !g.off) { g.fx = 1; const c = toWorld(P.pose.hip[0] + 7, P.pose.hip[1] + 3, P.x, P.y, P.face, 1, 0); fx.push({ k: 'star', x: c[0], y: c[1], r: 5, life: 0.16, max: 0.16 }); }
+    return;
+  }
+  if (busy || !G.music || G.mode !== 'play' || MUS.ended || !MUS.plan || now - (P.gsEnd || 0) < 650 || now < (MUS.kataT || 0) + 260 || MUS.coilT > now) return;
+  const t = musNow(); if (!MUS.an.free && !MUS.stand && musGate(t) >= 0.35) return;   /* where the music drives, the shadow kata is his life; these are for the passages it leaves empty */
+  const nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9;
+  const tb = tameB(nx);
+  for (let i = 1; i <= 4; i++) { const k = GEST_ORD[((P.gsN || 0) + i) % 4]; if (gap > GEST[k] / 1000 + 0.32 + tb && k !== P.gsLast) { P.gsLast = k; P.gsN = (P.gsN || 0) + i; P.gs = { k, t0: now, dur: GEST[k], a: 0, u: 0 }; return; } }
+}
+function gestPose(q) {
+  const g = P.gs, u = g.u, env = Math.min(smooth(u / 0.24), smooth((1 - u) / 0.26)) * g.a, k = g.k; g.tilt = 0;
+  if (k === 'brim') { const tx = q.hd[0] + 9.5, ty = q.hd[1] + 1.2 - 2 * env, tug = Math.sin(Math.PI * clamp((u - 0.42) / 0.2, 0, 1)) * g.a;
+    q.hF[0] += (tx - q.hF[0]) * env; q.hF[1] += (ty - q.hF[1]) * env; q.eF[0] += (q.ch[0] + 11 - q.eF[0]) * env; q.eF[1] += (q.ch[1] + 2.5 - q.eF[1]) * env; q.hd[0] += 1.2 * env + 0.8 * tug; q.hd[1] -= 2 * env + 1.3 * tug; q.ch[1] -= 0.6 * env; g.tilt = 3.2 * env + 1.8 * tug; }
+  else if (k === 'breath') { const up = (u < 0.5 ? smooth(u / 0.5) : u < 0.8 ? 1 - 1.4 * smooth((u - 0.5) / 0.3) : -0.4 * (1 - smooth((u - 0.8) / 0.2))) * g.a;
+    q.ch[1] += 2.6 * up; q.hd[1] += 3.1 * up; q.hd[0] -= 0.8 * up; q.eF[1] += 1.9 * up; q.eB[1] += 1.9 * up; q.eF[0] += 0.8 * up; q.eB[0] -= 0.8 * up; q.hF[1] += 0.9 * up; q.hB[1] += 0.9 * up; q.hip[1] += 0.5 * up; g.tilt = -2.2 * up; }
+  else if (k === 'koi') { P.gpk = 5.5 * env; q.hip[1] -= 1.6 * env; q.ch[0] += 1.5 * env; q.ch[1] -= 1.3 * env; q.hd[0] += 2.2 * env; q.hd[1] -= 1.7 * env; q.hB[0] += 1.6 * env; q.eB[0] += 0.8 * env; g.tilt = 1.6 * env; }
+  else if (k === 'foot') { q.fB[0] -= 7 * env; q.kB[0] -= 4.2 * env; q.hip[0] -= 2.3 * env; q.hip[1] -= 2.3 * env; q.ch[0] -= 1 * env; q.ch[1] -= 2.1 * env; q.hd[1] -= 2.1 * env; q.eF[1] -= 1.6 * env; q.eB[1] -= 1.6 * env; q.hF[1] -= 1.4 * env; q.hB[1] -= 1.4 * env; }
 }
 function updateScarf(dt) {
   const s = P.scarf; if (!s.length) return;
@@ -3769,9 +3890,9 @@ function updateScarf(dt) {
   for (let i = 1; i < s.length; i++) {
     const p = s[i], vx = (p.x - p.px) * 0.92, vy = (p.y - p.py) * 0.92;
     p.px = p.x; p.py = p.y;
-    const wind = 1 + Math.max(0, P.charging || 0) * 0.9;
-    p.x += vx + (-P.face * 30 * wind + Math.sin(T.real / (300 / wind) + i) * 25 * wind) * step * step * 30;
-    p.y += vy - 260 * step * step;
+    const gk = windK(P.x), wind = 1 + Math.max(0, P.charging || 0) * 0.9 + 1.3 * gk;
+    p.x += vx + (-P.face * 30 * wind + WIND.dir * 85 * gk + Math.sin(T.real / (300 / wind) + i) * 25 * wind) * step * step * 30;
+    p.y += vy - (260 - 215 * gk - 340 * (P.tm || 0)) * step * step + Math.sin(T.real / 70 + i * 1.3) * gk * 12 * step * step * 30;   /* a gust takes the scarf: it streams, lifts and snaps */
   }
   for (let it = 0; it < 4; it++) for (let i = 1; i < s.length; i++) {
     const a = s[i - 1], b = s[i], ddx = b.x - a.x, ddy = b.y - a.y, d = Math.hypot(ddx, ddy) || 1, f = (d - 5.5) / d;
@@ -3788,9 +3909,10 @@ function simWorld(dt, gms, rdt) {
     }
     for (const arr of [L0, R0]) { arr.sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)); for (let k = 1; k < arr.length; k++) arr[k].ahead = arr[k - 1]; }
   }
-  const gkR = resumeK();
+  const gkR = resumeK(); if (G.music) { entTick(); markTick(); }
   for (const e of enemies) {
-    updateEnemy(e, dt * gkR);
+    updateEnemy(e, dt * gkR); if (e.ent) entStep(e);
+    if (G.music) { const wt = e.st === 'wait' ? 0.25 : 1, w0 = e.wA === undefined ? wt : e.wA; e.wA = w0 + (wt - w0) * (1 - Math.exp(-(wt > w0 ? 9 : 6) * rdt / 1000)); }   /* THE SETTLE (run 11): a man coming onto his mark used to flip between walking and standing from one frame to the next (the mark moves a little every frame), and his legs twitched with it. How wide his stride is drawn now follows what he is doing over a sixth of a second: he walks onto the mark and his feet come to rest once. */
     const tgt = enemyPose(e);
     if (!e.cur) e.cur = clonePose(tgt);
     const rate = e.mwK > 0 ? (e.mwK > 0.72 ? 40 : 26) : e.mw && e.mw.k === 'flee' ? 30 : e.st === 'strike' || e.st === 'dash' || e.st === 'leap' ? 48 : e.st === 'hit' || e.st === 'stagger' ? 34 : e.st === 'windup' ? 16 : 11;
@@ -3803,6 +3925,13 @@ function simWorld(dt, gms, rdt) {
       if (e.st === 'strike' && (e.d.wpn === 'sword' || e.d.wpn === 'club')) { let d = tgt.sw - sw0; while (d > 0.3) d -= TAU; while (d < -TAU) d += TAU; e.cur.sw = sw0 + d * lk; }   // a chop comes down over the top and through the front, never round behind him
     }
     e.pose = e.cur;
+    /* THE MEN'S TURN (run 11): a man whose facing changed (he has gone through them, or behind) used to mirror in one frame, sword and all. He now turns as the samurai does
+       (see THE PIVOT): for the first 50 ms he is still drawn facing the old way while his joints make the quarter turn, head first and feet last, the sword swinging upright
+       as it comes round; then the rest of the turn facing the new way. Drawing only. */
+    if (e.fcL !== undefined && e.fcL !== e.face && !e.dead && !e.frozen && !e.ent && e.vis !== false && !SET.reduce && (e.st === 'walk' || e.st === 'wait' || e.st === 'back')) e.tn = T.real; e.fcL = e.face;
+    if (e.tn) { const tk = T.real - e.tn; if (tk >= PIV_D || tk < 0 || e.dead) e.tn = 0; else { const q = clonePose(e.cur), sg = tk < 50 ? 1 : -1, dip = Math.sin(Math.PI * tk / PIV_D);
+        for (const j of J) { const a = pivA(tk - PIV_LAG[j] * 1.3); q[j][0] = sg * (q[j][0] * Math.cos(a) - PIV_Z[j] * 1.15 * Math.sin(a)); }
+        q.sw = Math.atan2(Math.sin(q.sw), sg * Math.cos(pivA(tk + 4)) * Math.cos(q.sw)); q.hip[1] -= 1.5 * dip; q.ch[1] -= 1.8 * dip; q.hd[1] -= 2 * dip; q.fB[1] += 3 * Math.sin(Math.PI * clamp((tk - 60) / 110, 0, 1)); e.pose = q; } }
     if ((e.st === 'strike' || (e.st === 'windup' && e.t > e.wind - 50)) && (!e.frozen || e.uraK) && (e.d.wpn === 'sword' || e.d.wpn === 'club' || e.d.wpn === 'spear') && e.vis !== false && Q.lvl < 2) {   /* when frames are tight the smears step aside first */   /* SMEAR: where the weapon has just been, kept for the frames of the blow and a few after */
       const p = e.pose, L2 = e.d.wpn === 'spear' ? 64 : e.d.wpn === 'club' ? 42 : 30, L1 = e.d.wpn === 'spear' ? 40 : 6, q = e.trP && e.tr ? e.trP : { x: p.hF[0], y: p.hF[1], sw: p.sw };
       const n = Math.min(8, Math.max(1, Math.ceil(Math.abs(p.sw - q.sw) / 0.28))); e.tr = e.tr || [];
@@ -3897,7 +4026,7 @@ function simWorld(dt, gms, rdt) {
   updateErupts(gms);
   for (const f of fx) f.life -= f.k === 'ink' || f.k === 'sline' || f.k === 'rstroke' || f.k === 'vslash' ? rdt / 1000 : dt;
   fx = fx.filter(f => f.life > 0);
-  if (!G.ts) for (const a of afters) a.life -= rdt;   // in stopped time his afterimages stand
+  if (!G.ts) for (const a of afters) { a.life -= rdt; if (a.vy) { a.y += a.vy * rdt / 1000; if (a.vx) a.x += a.vx * rdt / 1000; } }   // in stopped time his afterimages stand
   afters = afters.filter(a => a.life > 0);
   for (const t of texts) { t.life -= rdt / 1000; t.y += rdt / 1000 * 22; }
   texts = texts.filter(t => t.life > 0);
@@ -4302,7 +4431,12 @@ function drawImpact() {
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-function draw() {
+function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
+  let n = 0, nt = 0; for (const e of enemies) if (e.tn && !e.dead && T.real - e.tn < 50) { e.face = -e.face; e.tnD = 1; nt++; }   /* the first quarter of a man's turn is drawn in the facing he is leaving */
+  for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : clamp((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0), -13, 13)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
+  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } if (nt) for (const e of enemies) if (e.tnD) { e.face = -e.face; e.tnD = 0; } }
+}
+function drawScene() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   pauseLiftStep(); menuMotionStep();
@@ -4327,7 +4461,7 @@ function draw() {
   worldTransform();
   FRAME++; LOD = G.mode === 'play' && S * cam.z < (LOD ? 1.5 : 1.2);   /* (was one threshold at 1.5: on a phone the camera's ordinary zooms crossed it twenty to thirty times in three quarters of a minute, and every figure changed between the two drawings each time) */
   const seen = VIEW / Math.max(0.3, cam.z / cam.bz) + 90 * R, cx0 = cam.x + (cam.wx || 0) + (cam.hx || 0);   /* (the whip pan and the impact frame's drag move the picture too: men in it were left undrawn) */   // nothing outside the frame is built or drawn
-  const dep = clamp((R - 1) * 1.1, 0, 1), lnY = 9 * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
+  const dep = rankDep(), lnY = (G.music && R < 1.5 ? 13 : 9) * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
   for (const e of enemies) { e.vis = Math.abs(e.x - cx0) < seen; e.dy = (e.ln || 0) * lnY; }
   const ranks = dep > 0.05 ? enemies.slice().sort((a, b) => (b.ln || 0) - (a.ln || 0)) : enemies;
   formDrawGround(inv);
@@ -4385,7 +4519,9 @@ function draw() {
   for (const pc of pieces) drawPiece(pc, figC);
   // enemies
   for (const e of ranks) if (e.vis) {
-    if (dep > 0.05 && e.ln) { const k = 1 - 0.1 * e.ln * dep; ctx.save(); ctx.translate(e.x, e.dy); ctx.scale(k, k); ctx.translate(-e.x, 0); if (e.ln > 0) ctx.globalAlpha = 1 - 0.3 * dep * e.ln; drawEnemy(e, figC); ctx.restore(); }
+    const fa = e.fin ? clamp((T.real - e.fin) / 200, 0, 1) : 1; if (fa >= 1) e.fin = 0;
+    if (dep > 0.05 && e.ln) { const k = 1 - 0.1 * e.ln * dep; ctx.save(); ctx.translate(e.x, e.dy); ctx.scale(k, k); ctx.translate(-e.x, 0); ctx.globalAlpha = (e.ln > 0 ? 1 - 0.3 * dep * e.ln : 1) * fa; drawEnemy(e, figC); ctx.restore(); }
+    else if (fa < 1) { ctx.save(); ctx.globalAlpha = fa; drawEnemy(e, figC); ctx.restore(); }
     else drawEnemy(e, figC);
   }
   // arrows
@@ -4401,7 +4537,7 @@ function draw() {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(r.x + d * 5 * hk, r.y); ctx.lineTo(r.x - d * 1 * hk, r.y + 2.2 * hk); ctx.lineTo(r.x - d * 1 * hk, r.y - 2.2 * hk); ctx.fill();
     ctx.fillStyle = '#8e1a1f'; for (const sy2 of [1, -1]) { ctx.beginPath(); ctx.moveTo(tail + d * 6 * hk, r.y); ctx.lineTo(tail - d * 1 * hk, r.y + sy2 * 3.4 * hk); ctx.lineTo(tail + d * 1 * hk, r.y); ctx.fill(); }
   }
-  for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, a.rot || 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, (a.life / a.max) * 0.55);
+  for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, a.rot || 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, a.solid ? Math.min(1, a.life / a.max * 2.2) : (a.life / a.max) * 0.55);
   if (G.ts && G.mode !== 'title') drawTS();
   // player
   if (!P.dead && G.mode !== 'over' && !P.hide) drawPlayer(figC);
@@ -4703,7 +4839,7 @@ function drawPlayer(figC) {
     ctx.beginPath(); ctx.moveTo(s[i - 1].x, s[i - 1].y); ctx.lineTo(s[i].x, s[i].y); ctx.stroke();
   }
   const blink = P.inv > 0 && !P.act && Math.floor(T.real / 70) % 2 === 0;
-  const tk = P.turn && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < 50 ? 1 - 0.7 * tk / 50 : tk < 130 ? 0.3 + 0.7 * easeOut((tk - 50) / 80) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
+  const tk = P.turn && !P.act && !SET.reduce ? T.real - P.turn.t0 : 999, tw = tk < PIV_D ? Math.max(0.5, Math.abs(Math.cos(pivA(tk)))) : 1;   /* a turn on the spot (Music Play's coil) is seen: he comes round edge-on instead of mirroring in one frame */
   ctx.save(); ctx.translate(P.x, P.y); ctx.scale((1 + P.ss) * tw * (P.act && P.act.wh || 1), 1 - P.ss * 0.55); ctx.translate(-P.x, -P.y);
   const ol = playerMarkK(), fo = figOrg();
   if (ol > 0.02 && !figC) {   // at battle scale he wears a pale ink outline, so among the ranks and his own afterimages (which have none) the eye finds him at once
@@ -6130,14 +6266,45 @@ function musScore(an, pl) {
 function musEnter(s, j, why) {   /* an entrance is seen on its beat: he steps into the frame at its edge on the beat itself (j > 0: stacked in behind him, all on the same beat) */
   const e = musSpawn(s), k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), ins = 4 + (musBW() ? 0.012 * W : 0), sx = s > 0 ? W - ins - j * 15 * DPR : ins + j * 15 * DPR, edge = cam.x + (cam.wx || 0) + (cam.hx || 0) + (sx - W / 2 - (cam.sx || 0)) / k;
   if ((edge - P.x) * s > 70 * R) e.x = edge; else e.x = P.x + s * 70 * R + s * j * 16;
-  e.musIn = 1; e.musWhy = why || ''; return e;
+  e.musIn = 1; e.musWhy = why || ''; entBegin(e, s, j); return e;
+}
+/* THE RUN-IN (run 11) — a man used to be put inside the edge of the frame on his beat, whole and in mid-stride: up to five of them in one frame. Where he is, where he walks
+   and when he is cut are exactly as they were; only the drawing differs. On his beat he is at the brink of the picture and comes in at a run to the place the director has
+   him (which goes on walking meanwhile), brakes on his front foot and kicks up the wet ground. Men who come in together come one behind the other, the one furthest in first, a fifteenth of a second
+   apart; a man the director sends straight back out to wait beyond the edge is not shown until he comes in to stay. e.eo is the distance his drawing is still short of him (draw() shifts him by it and puts him back). Real time, so slow motion cannot keep him outside. */
+function entOut(e, s) { const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), sx = screenOf(e.x, 0)[0]; return (s > 0 ? W - sx : sx) / k; }   /* how far inside the picture's edge he stands, in the world's units */
+function entBegin(e, s, j) {
+  if (SET.reduce) { e.fin = T.real; return; }   /* reduced motion: no run, and no popping in either: he fades in where he stands over a fifth of a second */
+  if (G.mode !== 'play') return;
+  const out = entOut(e, s); if (!(out > -9) || out > 170) return;
+  const h = k2 => { const x = Math.sin(e.id * (7.13 + k2 * 2.31) + k2 * 41.7) * 43758.5453; return x - Math.floor(x); }, r = h(1);   /* each man comes in his own way, fixed by who he is (no dice) */
+  const kind = r < 0.42 ? 'run' : r < 0.67 ? 'high' : r < 0.87 ? 'low' : 'leap';
+  e.ent = { born: T.real, s, k: kind, go: 0, hop: kind === 'leap' ? 16 + 10 * h(4) : 0, f: 0.85 + 0.4 * h(3) }; e.eo = s * (out + 45); e.eoY = 0; e.entK = 1; e.entKd = kind; e.entB = 0; e.entS = 1;
+}
+function entTick() {   /* once a frame: of the men waiting outside on each flank, the one furthest in is let go, never two within a fifteenth of a second */
+  const L = MUS.entL || (MUS.entL = { '-1': -1e9, '1': -1e9 }); let c = { '-1': null, '1': null };
+  for (const e of enemies) { const n = e.ent; if (!n || n.go || e.dead) continue;
+    const out = entOut(e, n.s); if (out < -9) { e.ent = null; e.eo = 0; e.eoY = 0; e.entK = 0; continue; }   /* he has stepped back out of the picture by himself: he will walk in like anyone */
+    n.out = out; if (e.st === 'back' && T.real - n.born < 2500) { n.w = T.real; continue; }   /* sent to wait beyond the edge: he is not shown coming in only to back out again */
+    if (e.st === 'wait' && T.real - (n.w || n.born) < 300) continue;
+    if (!c[n.s] || Math.abs(e.x - P.x) < Math.abs(c[n.s].x - P.x)) c[n.s] = e; }
+  for (const s of [-1, 1]) { const e = c[s]; if (!e || T.real - L[s] < 66) continue; const n = e.ent; L[s] = T.real; n.go = 1; n.t0 = T.real; n.d = n.out + 13; n.dur = clamp(n.d / 0.3, 150, 300) * n.f * (n.k === 'leap' ? 1.25 : 1); }
+}
+function entStep(e) {
+  const n = e.ent; if (!n.go) { e.eo = n.s * ((n.out === undefined ? entOut(e, n.s) : n.out) + 45); e.entK = 1; if (e.dead || e.frozen) { n.go = 1; n.t0 = T.real; n.d = Math.abs(e.eo); n.dur = 60; } return; }
+  const u = (T.real - n.t0) / (e.dead || e.frozen ? 60 : n.dur);
+  if (u >= 1) { e.ent = null; e.eo = 0; e.eoY = 0; e.entK = 0; e.entB = T.real; e.entS = n.k === 'leap' ? 1.6 : 1; e.entKd = n.k;
+    if (!e.dead && Q.lvl < 2 && e.vis !== false) for (let i = 0; i < 4; i++) parts.unshift({ x: e.x - n.s * (4 + 10 * crnd()), y: 1, vx: -n.s * (50 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.5 + 1.8 * crnd(), life: 0.25 + 0.2 * crnd(), c: 'rgba(60,52,46,.4)', dust: 1 });   /* at the front of the list: when the list is full they are the first to go, and no drop of blood (whose landing uses the game's dice) is pushed out */
+    return; }
+  const v = (1 - u) * (1 - u); e.eo = n.s * n.d * v; e.entK = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45; e.entKd = n.k;
+  e.eoY = n.hop ? n.hop * 4 * u * (1 - u) * (e.dead ? 0 : 1) : 0;   /* the leap: he comes over the edge of the picture in the air */
 }
 function musEntQ(t, s, n, why, mf, lim) {   /* a group comes in one man to a beat: the first now, each of the rest on the beats after, as long as they still have time to walk it */
   const B = MUS.an.beats; let i = 0; while (i + 1 < B.length && B[i + 1] <= t + 0.03) i++;
   let late = 0; for (let j = 0; j < n; j++) { const tb = B[i + j]; if (j === 0 || late || tb === undefined || tb > lim) { const e = musEnter(s, late++, why); if (mf) e.musFor = mf; } else MUS.entQ.push({ t: tb, s, why, mf }); }
 }
 function musDirTick(t) {   /* the entrances that are due: each brings only the men still owed */
-  const sc = MUS.score, pl = MUS.plan; if (!sc) return;
+  const sc = MUS.score, pl = MUS.plan; if (!sc || MUS.fin) return;
   const Q = MUS.entQ || (MUS.entQ = []); for (let i = Q.length - 1; i >= 0; i--) if (Q[i].t <= t) { const q = Q.splice(i, 1)[0]; if (enemies.length < 26) { const e = musEnter(q.s, 0, q.why); if (q.mf) e.musFor = q.mf; } }   /* the men of a group still to come, each on his beat */
   while (MUS.si < sc.length && sc[MUS.si].t <= t) {
     const en = sc[MUS.si++], s = en.side; if (en.h.drop || en.h.miss || en.h.ct !== undefined) continue;
@@ -6372,8 +6539,27 @@ function musGt(e) {
     e.gt = { str: 0.8 + 0.42 * r(1), bob: 0.55 + 0.9 * r(2), lean: -1 + 3 * r(3), br: 520 + 420 * r(4), bp: TAU * r(5), arm: 0.6 + 0.8 * r(6), nx: 0.6 + 2.4 * r(7), rd: 40 + 230 * r(8), hd: -1 + 2 * r(9) }; }
   return e.gt;
 }
+const MUS_READY = [null,   /* the middle guard, as before */
+  { hF: [2, 52], eF: [8.5, 45], hB: [-1, 48], eB: [-5.5, 43], sw: 1.5, dy: 0.6, lx: -1, kx: 0.5 },     /* hasso: the sword upright by his shoulder */
+  { hF: [11, 29.5], eF: [7, 37.5], hB: [5, 28.5], eB: [-2, 36], sw: -0.5, dy: -1.8, lx: 1.5, kx: 2 },  /* gedan: low, the point toward the ground before him */
+  null,
+  { hF: [0.5, 50.5], eF: [8, 44], hB: [-2.5, 29], eB: [-4.5, 39.5], sw: 2.65, dy: 0.8, lx: -1.6, kx: -0.8 },   /* over the shoulder, the other hand hanging */
+  { hF: [-3.5, 32], eF: [3, 38.5], hB: [-7, 30.5], eB: [-6.5, 39.5], sw: 3.55, dy: -2.4, lx: 1.2, kx: 2.6 }];  /* waki: drawn back and low behind him, side on */
+const MUS_IDLE = ['shift', 'raise', 'look', 'point', 'grip', 'crouch', 'feint'];
 function musLife(e, p, st) {
   const g = musGt(e), A = SET.reduce ? 0.5 : 1, now = T.real;
+  e.fo = 0;
+  /* THE ARRIVAL (run 11): a man who has walked to his mark plants himself - the weight drops onto the front foot and comes back up, dust at his feet - instead of the walk
+     simply stopping. Only after a real walk (a quarter of a second or more), never twice inside a second, so the small corrections on the mark stay quiet. */
+  { if (st === 'walk' || st === 'back') { if (!e.wkS) e.wkS = now; e.wkL = now; } else if (e.wkS && now - e.wkL > 70) { if (st === 'wait' && e.wkL - e.wkS > 250 && now - (e.arr || -1e9) > 1000) { e.arr = now;
+        if (e.vis && !SET.reduce && Q.lvl < 2 && !e.ent) for (let i = 0; i < 3; i++) parts.unshift({ x: e.x + e.face * (4 + 6 * crnd()), y: e.y + 1 + 2 * crnd(), vx: e.face * (14 + 22 * crnd()), vy: 10 + 16 * crnd(), r: 1.5 + 1.4 * crnd(), life: 0.3 + 0.18 * crnd(), c: 'rgba(60,52,46,.4)', dust: 1 }); } e.wkS = 0; }
+    if (e.arr) { const u = (now - e.arr) / 360; if (u >= 1) e.arr = 0; else { const w = Math.sin(Math.PI * Math.min(1, u * 1.5)) * (1 - u) * 1.5 * A; p.hip[1] -= 2.6 * w; p.ch[1] -= 3.2 * w; p.ch[0] += 1.6 * w; p.hd[1] -= 3.6 * w; p.hd[0] += 2 * w; p.kF[0] += 2.2 * w; p.hF[1] -= 2 * w; p.hB[1] -= 2 * w; p.sw -= 0.14 * w; } } }
+  /* READY STANCES (run 11): every swordsman stood in the one guard, so a group was one outline five times over. Each man now has his own way of holding the sword while he
+     waits - upright by the shoulder, low with the point down, resting on the shoulder, drawn back behind him, or the old middle guard - and carries a part of it as he walks.
+     It eases in over a third of a second when he stops and out again when he acts; the choice is his id's. */
+  if (e.d.wpn === 'sword') { const tg = st === 'wait' ? 1 : st === 'walk' || st === 'back' ? 0.45 : 0, dtl = Math.min(0.05, Math.max(0, (now - (e.rdT || now)) / 1000)); e.rdT = now; e.rdW = (e.rdW || 0) + clamp(tg - (e.rdW || 0), -dtl * 5, dtl * 3.2);
+    const S = MUS_READY[(e.id * 7 + 3) % MUS_READY.length], w = e.rdW * (e.entK > 0 ? 1 - e.entK : 1) * A;
+    if (S && w > 0.01) { for (const j of ['hF', 'eF', 'hB', 'eB']) { p[j][0] += (S[j][0] - p[j][0]) * w; p[j][1] += (S[j][1] - p[j][1]) * w; } p.sw += (S.sw - p.sw) * w; const ww = w * (st === 'wait' ? 1 : 0.4); p.hip[1] += S.dy * ww; p.ch[1] += S.dy * 1.2 * ww; p.hd[1] += S.dy * 1.3 * ww; p.ch[0] += S.lx * ww; p.hd[0] += S.lx * 1.4 * ww; if (st === 'wait') { p.kF[0] += S.kx * w; p.fF[0] += S.kx * 1.2 * w; p.kB[0] -= S.kx * 0.7 * w; p.fB[0] -= S.kx * w; } } }
   if (st === 'walk' || st === 'back') {
     for (const j of ['kF', 'fF', 'kB', 'fB']) p[j][0] = p[j][0] * lerp(1, g.str, A);
     const cw = Math.abs(Math.cos(e.walk)); p.hip[1] += (g.bob - 1) * cw * 1.6 * A; p.ch[1] += (g.bob - 1) * cw * 1.6 * A; p.hd[1] += (g.bob - 1) * cw * 1.6 * A;
@@ -6381,18 +6567,67 @@ function musLife(e, p, st) {
   }
   if (st === 'wait') {
     const br = Math.sin(now / g.br + g.bp); p.ch[1] += br * 0.7 * A; p.hd[1] += br * 0.8 * A; p.hF[1] += br * 0.5 * A; p.hd[0] += g.hd * 0.8 * A;
-    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { a = e.idA = { k: ['shift', 'look', 'grip', 'shift', 'look'][Math.floor(((e.id * 7 + (e.idN = (e.idN || 0) + 1) * 3) % 5))], t0: now + (a ? 0 : g.nx * 900), dur: 650 + 400 * g.str, gap: 900 + 2600 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
+    /* THE WAITING MEN (run 11): the three small idles (a shift, a look, a grip) moved a man one to four units, which is nothing on a phone. Four larger ones join them, each
+       changing his outline: the sword raised over his head and brought down again, the point levelled at the samurai, a sink into a crouch, a half step in and back. Which one
+       a man does comes from who he is and how many he has done (neighbours differ; no dice). */
+    let a = e.idA; if (!a || now > a.t0 + a.dur + a.gap) { const k = MUS_IDLE[(e.id * 3 + (e.idN = (e.idN || 0) + 1) * 5) % 7], big = k === 'raise' || k === 'point' || k === 'crouch' || k === 'feint';
+      a = e.idA = { k, big, t0: now + (a ? 0 : g.nx * 700), dur: (650 + 400 * g.str) * (big ? 1.55 : 1), gap: 700 + 2300 * ((e.id * 0.381 + e.idN * 0.618) % 1) }; }
     const u = (now - a.t0) / a.dur;
-    if (u > 0 && u < 1) { const w = Math.sin(Math.PI * u) * A;
+    if (u > 0 && u < 1 && a.big) { const w = Math.min(smooth(u / 0.3), smooth((1 - u) / 0.32)) * A * (1 - (e.bw || 0)), L = (j, x, y) => { p[j][0] += (x - p[j][0]) * w; p[j][1] += (y - p[j][1]) * w; };
+      if (a.k === 'raise') { L('hF', 3, 65); L('eF', 8.5, 57); L('hB', 0, 63); L('eB', -4, 56); p.sw += (2.0 - p.sw) * w; p.ch[1] += 1 * w; p.hd[1] += 0.6 * w; p.hd[0] -= 1 * w; }
+      else if (a.k === 'point') { L('hF', 17.5, 41); L('eF', 10, 42.5); L('hB', 9.5, 38.5); L('eB', 2, 40); p.sw += (0.1 - p.sw) * w; p.ch[0] += 2.2 * w; p.hd[0] += 2.6 * w; p.kF[0] += 2 * w; p.fF[0] += 3 * w; p.hip[1] -= 1 * w; }
+      else if (a.k === 'crouch') { p.hip[1] -= 4.6 * w; p.ch[1] -= 5.6 * w; p.ch[0] += 2 * w; p.hd[1] -= 6.2 * w; p.hd[0] += 3 * w; p.kF[0] += 3 * w; p.kB[0] -= 2.2 * w; p.fF[0] += 2 * w; p.fB[0] -= 2 * w; p.hF[1] -= 4 * w; p.hB[1] -= 4 * w; p.eF[1] -= 4.6 * w; p.eB[1] -= 4.6 * w; p.sw -= 0.25 * w; }
+      else { const s2 = Math.sin(Math.PI * u) * A; if (!e.ent && !SET.reduce) e.fo = e.face * 6.5 * s2; p.ch[0] += 3 * s2; p.hd[0] += 4 * s2; p.hF[0] += 4 * s2; p.hB[0] += 3 * s2; p.sw -= 0.22 * s2; p.hip[1] -= 1.2 * s2; }   /* the half step: his drawing goes in and comes back; where he stands does not change */
+    } else if (u > 0 && u < 1) { const w = Math.sin(Math.PI * u) * A;
       if (a.k === 'shift') { p.hip[0] += -2.2 * w; p.ch[0] += -1.6 * w; p.hd[0] += -1.2 * w; p.kB[0] -= 1.5 * w; p.hip[1] -= 0.6 * w; }
       else if (a.k === 'look') { p.hd[0] -= 3.2 * w; p.hd[1] -= 0.7 * w; p.ch[0] -= 0.6 * w; }
       else { const v = Math.sin(TAU * u) * A; p.hF[1] += 4 * w; p.eF[1] += 2 * w; p.hF[0] -= 1.5 * w; p.sw += 0.3 * v; } }
   }
-  const f = e.flin; if (f) { const u = (now - f.t0) / 380; if (u >= 1) e.flin = null; else if (u > 0) { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A; p.ch[0] -= 3 * w; p.hd[0] -= 4.5 * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } }
+  /* THE RECOIL (run 11): a man beside one who falls used to twitch three to five units. Now the men nearest him are driven a step back from him (in the drawing; where they
+     stand does not change), the front foot jolted off the ground, the sword thrown up between them and it, and they come back in over half a second; the men further off
+     turn their heads to the fallen. A man with the fallen behind him glances back over his shoulder instead. */
+  /* THEY FEEL IT (run 11): when he begins to gather before a big cut, the men he is facing brace: the guard comes up between them, the weight goes onto the back foot, they
+     give half a step (in the drawing), and the nearest ones' swords shake. Each in his own time; they ease out of it when it is over. */
+  { const dx = (e.x - P.x) * P.face, tg = P.tm > 0.12 && dx > 0 && dx < 240 * R && !e.frozen ? clamp((P.tm - 0.12 - 0.1 * g.nx / 3) * 1.6, 0, 1) * clamp(1.25 - dx / (240 * R), 0.3, 1) : 0, dtb = Math.min(0.05, Math.max(0, (now - (e.bwT || now)) / 1000)); e.bwT = now; e.bw = (e.bw || 0) + clamp(tg - (e.bw || 0), -dtb * 3.2, dtb * 5);
+    const w = e.bw * A; if (w > 0.01) { const tr = SET.reduce ? 0 : w * w * 0.7, j = Math.sin(now / 21 + e.id) * tr, j2 = Math.sin(now / 29 + e.id * 2) * tr, L = (jn, x, y, k) => { p[jn][0] += (x - p[jn][0]) * w * k; p[jn][1] += (y - p[jn][1]) * w * k; };
+      L('hF', 12.5, 45, 0.8); L('eF', 6.5, 44, 0.8); L('hB', 5.5, 41.5, 0.8); L('eB', -2.5, 41, 0.8); p.sw += (0.62 - p.sw) * w * 0.8; p.hF[0] += j; p.hF[1] += j2; p.sw += j * 0.03;
+      p.hip[0] -= 2.2 * w; p.hip[1] -= 1.8 * w; p.ch[0] -= 3 * w; p.ch[1] -= 1.6 * w; p.hd[0] -= 3.4 * w; p.hd[1] -= 1.4 * w; p.kB[0] -= 2.2 * w; p.fB[0] -= 3.2 * w; p.kF[0] += 1 * w;
+      e.bo = e.ent || SET.reduce ? 0 : -e.face * 5.5 * e.bw; } else e.bo = 0; }
+  /* THE SURVIVORS (run 11): after a cut that takes four or more, the men still standing - on either side of him - used to stand as they stood. Now, a beat later and each in
+     his own time, they give ground (a step back in the drawing), the guard comes up, they look to the man beside them, and their swords shake for a second or more. */
+  e.so = 0; { const S = MUS.shock; if (S && !e.frozen && Math.abs(e.x - P.x) < 330 * R && (e.shK === S.t0 || now - (e.shT || -1e9) > 3200)) { const u = (now - S.t0 - 170 - g.rd * 1.3) / (1250 + 500 * g.str); if (u > 0 && u < 1) { e.shK = S.t0; e.shT = now;
+    const w = Math.min(smooth(u / 0.13), smooth((1 - u) / 0.55)) * clamp(S.n / 5, 0.6, 1) * clamp(1.3 - Math.abs(e.x - P.x) / (330 * R), 0.45, 1) * (e.ln ? 0.7 : 1) * A, tr = SET.reduce ? 0 : w * 0.75,   /* (v321) less the further off he stands, and less in the rear rank */ j = Math.sin(now / 23 + e.id) * tr, j2 = Math.sin(now / 31 + e.id * 2) * tr, gl = Math.sin(Math.PI * clamp((u - 0.3) / 0.4, 0, 1)) * w * (e.id % 3 ? 1 : 0);
+    p.hip[0] -= 1.6 * w; p.hip[1] -= 1.2 * w; p.ch[0] -= 3.4 * w; p.hd[0] -= 4 * w + 3 * gl; p.hd[1] -= 0.8 * w + 0.5 * gl; p.hF[1] += 4.5 * w + j2; p.hF[0] += j - 1.5 * w; p.eF[1] += 2.5 * w; p.hB[1] += 3 * w; p.sw += 0.3 * w + j * 0.04; p.kB[0] -= 2 * w; p.fB[0] -= 2.6 * w;
+    if (!e.ent && !SET.reduce) e.so = -e.face * 6.5 * w; } } }
+  { const dtm = Math.min(0.05, Math.max(0, (now - (e.mkT || now)) / 1000)); e.mkT = now; e.mk = (e.mk || 0) + clamp((e.mkG || 0) - (e.mk || 0), -dtm * 4, dtm * 9); const w = e.mk * A * (1 - (e.bw || 0) * 0.7);   /* THE MARKED MEN: see markTick */
+    if (w > 0.01) { const kd = (e.id * 5 + 1) % 3, L = (jn, x, y) => { p[jn][0] += (x - p[jn][0]) * w; p[jn][1] += (y - p[jn][1]) * w; };
+      if (kd === 0) { L('hF', -4, 61); L('eF', 3, 54); L('hB', -6.5, 58); L('eB', -7.5, 50); p.sw += (2.35 - p.sw) * w; p.ch[0] -= 2 * w; p.hd[0] -= 2.5 * w; p.ch[1] += 1 * w; p.kF[0] += 2 * w; p.fF[0] += 2.5 * w; }
+      else if (kd === 1) { L('hF', 12.5, 46); L('eF', 6.5, 44.5); L('hB', 5.5, 42); L('eB', -2.5, 41); p.sw += (0.7 - p.sw) * w; p.hip[0] -= 2 * w; p.hip[1] -= 1.8 * w; p.ch[0] -= 3 * w; p.ch[1] -= 1.6 * w; p.hd[0] -= 3.2 * w; p.hd[1] -= 1.4 * w; p.kB[0] -= 2 * w; p.fB[0] -= 3 * w; }
+      else { L('hF', 19, 43); L('eF', 11, 44); L('hB', 11, 40); L('eB', 3, 41); p.sw += (0.02 - p.sw) * w; p.hip[0] += 1.5 * w; p.hip[1] -= 2.2 * w; p.ch[0] += 4 * w; p.ch[1] -= 2.4 * w; p.hd[0] += 5 * w; p.hd[1] -= 2.6 * w; p.kF[0] += 3 * w; p.fF[0] += 4 * w; p.fB[0] -= 2 * w; } } }
+  if (e.out) { const u = (now - e.out.t0) / 1000, bk = e.out.k === 0 ? 0.5 : 0;
+    if (u > 0 && u < bk) { const w = smooth(clamp(u / 0.16, 0, 1)) * A; p.hip[0] -= 2 * w; p.ch[0] -= 4.5 * w; p.hd[0] -= 5.5 * w; p.hF[1] += 6 * w; p.eF[1] += 3.5 * w; p.hB[1] += 4 * w; p.sw += 0.4 * w; }   /* hands up between them, going backward */
+    else if (u >= bk) { const w = smooth(clamp((u - bk) / 0.2, 0, 1)), sw = Math.sin(e.walk), bo = Math.abs(Math.cos(e.walk)) * 1.5, set = (j, x, y) => { p[j][0] = lerp(p[j][0], x, w); p[j][1] = lerp(p[j][1], y, w); };   /* bent forward and away, the head thrown back toward him, the sword trailing (the flight of the threat, without its red) */
+      set('hip', 4, 27 + bo); set('ch', 14, 43.5 + bo); set('hd', 14, 52 + bo); set('eF', 20 + 3 * sw, 43 + bo); set('hF', 27 + 4 * sw, 41 + bo); set('eB', 4, 49 + bo); set('hB', -6 - 3 * sw, 55 + bo);
+      set('kF', 13 + 8 * sw, 17 + 3 * Math.max(0, sw)); set('fF', 12 + 19 * sw, Math.max(0, 8 * sw)); set('kB', -3 - 8 * sw, 17 + 3 * Math.max(0, -sw)); set('fB', -13 - 19 * sw, Math.max(0, -8 * sw)); p.hd[0] -= 3 * w; p.sw = lerp(p.sw, -2.3 + 0.25 * sw, w); return; } }
+  const f = e.flin; if (f) { const u = (now - f.t0) / (f.dur || 380); if (u >= 1) { e.flin = null; e.ro = 0; } else if (u > 0) { const lk = (f.d || 0) * e.face;
+    if (f.a >= 0.6 && lk < 0) { const w = Math.min(smooth(u / 0.15), smooth((1 - u) / 0.62)) * f.a * A, jl = Math.sin(Math.PI * Math.min(1, u * 3.4)) * f.a * A;
+      e.ro = e.ent || SET.reduce ? 0 : f.d * 8.5 * w; p.hip[0] -= 1.6 * w; p.ch[0] -= 4.6 * w; p.hd[0] -= 6.2 * w; p.hd[1] -= 1 * w; p.hF[0] -= 3 * w; p.hF[1] += 7 * w; p.eF[1] += 4 * w; p.hB[1] += 4 * w; p.sw += 0.5 * w; p.kB[0] -= 2.4 * w; p.fB[0] -= 3 * w; p.kF[1] += 2 * jl; p.fF[1] += 2.6 * jl; p.fF[0] -= 2 * jl; }
+    else { const w = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.4) * f.a * A, tw = lk > 0 ? -1.5 : 1; p.ch[0] -= 2 * w; p.hd[0] += 3.2 * tw * w; p.hd[1] -= 0.8 * w; p.hF[1] += 5 * w; p.eF[1] += 3 * w; p.sw += 0.35 * w; p.kF[0] += 1.5 * w; } } }
+}
+/* THE MARKED MEN (run 11): the men a cut is about to take used to be cut in whatever pose they happened to stand or walk in (one man in seventeen was given the red
+   threat; the rest did nothing). In the last third of a second before a release, the men nearest him on the side it goes - as many as it will take - now do something about
+   it, each after his kind: one rears to strike, one throws his guard up, one commits and lunges. So the cut answers them. Drawing only: nobody's place or state changes. */
+function markTick() {
+  const pl = MUS.plan, h = pl && !MUS.ended ? pl[MUS.hi] : null; let pick = null;
+  if (h && h.rel === undefined && h.kind !== 'stop' && h.kind !== 'mugen' && !P.dead) { const t = musNow(), d = h.t - (h.lead0 || 0) - t;
+    if (d < 0.34 && d > -0.12) { const both = MUS_BOTH[h.kind]; let sd = h.side || P.face; if (h.kind === 'senko') { const e = musTarget(h); if (e) sd = sgn(e.x - P.x) || sd; }
+      pick = enemies.filter(o => !o.dead && !o.frozen && !o.mw && !o.ent && o.y <= 60 && Math.abs(o.x - P.x) < 250 * R && (both || (sgn(o.x - P.x) || 1) === sd)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)).slice(0, Math.max(1, h.n || 1)); } }
+  for (const o of enemies) o.mkG = T.real < (o.mkH || 0) ? 1 : 0; if (pick) for (const o of pick) { o.mkG = 1; o.mkH = T.real + 520; }   /* he holds it until the cut has gone through */
 }
 function musFlinch(d) {   /* the men near a man who falls flinch, the nearest first */
+  { const tk = musNow(), K = MUS.kills; let nb = 0; for (let i = K.length - 1; i >= 0 && tk - K[i] < 0.45; i--) nb++; if (nb >= 4) { if (!MUS.shock || T.real - MUS.shock.t0 > 600) MUS.shock = { t0: T.real, n: nb }; else MUS.shock.n = Math.max(MUS.shock.n, nb); } }   /* four or more down in under half a second: everyone left standing saw it (see THE SURVIVORS) */
   for (const o of enemies) { if (o === d || o.dead || o.frozen) continue; const dx = Math.abs(o.x - d.x); if (dx > 95 * R || (sgn(o.x - P.x) || 1) !== (sgn(d.x - P.x) || 1)) continue;
-    if (o.flin && T.real - o.flin.t0 < 200) continue; o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a: clamp(1.2 - dx / (95 * R), 0.35, 1) }; o.nbT = musNow(); }
+    if (o.flin && T.real < o.flin.t0 + (o.flin.dur || 380)) continue; { const a = clamp(1.2 - dx / (95 * R), 0.35, 1); o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a, d: sgn(o.x - d.x) || 1, dur: a >= 0.6 ? 620 + 240 * musGt(o).str : 420 }; o.ro = 0; } o.nbT = musNow(); }
 }
 function musTick(rdt) {
   severUpdate(); finaleUpdate();
@@ -6417,7 +6652,44 @@ function musTick(rdt) {
     if (lat === null || pc - h.t > 0.1) { h.miss = lat === null ? 'none' : 'late'; continue; }
     h.lat = lat; musCut(h, t, musTarget(h));
   }
+  musFinTick(t);
   if (t > MUS.an.dur + 0.6 && !MUS.ended) musEnd();
+}
+/* THE ENDING (run 11) — a song used to stop with him standing as he stood and the men who were left standing as they stood, and a card a second and a half later. Now, when
+   the last planned cut has gone through, the fight is seen to be over. First the men: the nearest break first, then the rest in a wave outward, each in his own time; two
+   in three turn and run, bent low with the sword trailing, one in three backs away from him for half a second before he turns; they leave the picture and are gone.
+   (What he does, and the card, follow in the next rounds.) Nothing here can move a cut: there are none left. Not when listening along, where the plan never ends. */
+function musFinTick(t) {
+  const F = MUS.fin; if (F) {   /* HIS PART (v315): when the men have gone, or half a second on, he sheathes for the last time: the sword stood upright before him, his head bowed over it, the
+       half blade slid home slowly and the click; he holds it, straightens, and the wind comes across the field as he puts a hand to his hat. */
+    const now = T.real, busy = P.act || P.air || P.dead || G.ts || (active && held[active]);
+    if (F.st && !F.res) {   /* (v316) the frame comes in on him while he sheathes, under the bars; and the card waits until the wind has reached him */
+      G.letterT = 1; if (SET.kcam !== 'off') { const k = clamp((now - F.t1) / 2600, 0, 1); cam.fx = 0; cam.fz = lerp(1, SET.reduce ? 1.05 : 1.15, k * k * (3 - 2 * k)); cam.froll = 0; cam.fy = 0; cam.funtil = now + 80; }
+      if (MUS.ended && (F.st === 3 && now - F.t3 > (SET.reduce ? 700 : F.left < 1.5 ? 900 : 1250))) { F.res = 1; G.letterT = 0; musResults(); } }
+    /* (v317) fitted to what is left of the song: with under a second and a half of it he does not linger (a brisker sheathing, the card sooner); with a long outro he waits,
+       low and watchful, and begins 4.2 s before the music ends, so that he finishes with it and not long before */
+    const left = MUS.an.dur - t, short = F.left < 1.5;
+    if (!F.st && !busy && now - F.t0 > (short ? 220 : 450) && left < 4.2 && (now - F.t0 > 1500 || !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 150 * R))) { F.st = 1; F.t1 = now; const nf = G.notoForce; G.notoForce = 'front'; G.chiburi = true; P.gs = null; P.act = mvChiburi(SET.reduce ? 1 : short ? 1.1 : 1.45); G.notoForce = nf; }
+    if (!F.st && left >= 4.2) { G.chiburi = true; MUS.lowT = now + 450; }   /* waiting for the music: no sheathing flourish yet, and he stays low */
+    else if (F.st === 1 && !P.act) { F.st = 2; F.t2 = now; }
+    else if (F.st === 2 && now - F.t2 > 260 && !busy) { F.st = 3; F.t3 = now;
+      if (!SET.reduce) { windGust(); }
+      if (!P.gs && (P.poseT === 'zan' || P.poseT === 'idle')) { P.gs = { k: 'brim', t0: now + 200, dur: GEST.brim * 1.25, a: 0, u: 0 }; P.gsLast = 'brim'; } }
+    return; }
+  if (!MUS.plan || MUS.an.live || MUS.an.free) return; const pl = MUS.plan, last = pl[pl.length - 1];
+  if (MUS.hi < pl.length || P.act || P.air || P.dead || G.ts || (last && last.rel !== undefined && t < last.rel + musDone(last) + 0.15)) return;
+  MUS.fin = { t0: T.real, t, left: MUS.an.dur - t }; MUS.entQ = [];
+  const ms = enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
+  ms.forEach((e, i) => { if (e.ent && !e.ent.go) { e.dead = true; return; } e.out = { t0: T.real + 240 + i * 105 + musGt(e).rd * 1.3, k: (e.id * 5 + 2) % 3 }; e.mw = null; e.mwK = 0; e.mkH = 0; });
+}
+function musOutTick(e, dt) {
+  const o = e.out, now = T.real; if (e.frozen || (e.st !== 'walk' && e.st !== 'wait' && e.st !== 'back')) return false;
+  const away = sgn(e.x - P.x) || 1, u = (now - o.t0) / 1000;
+  if (u < 0) { e.st = 'wait'; e.face = -away; e.walk += dt * 2; return true; }   /* he has seen it; he has not moved yet */
+  if (o.k === 0 && u < 0.5) { e.face = -away; e.st = 'back'; e.x += away * 36 * R * dt; e.walk += dt * 5.5; return true; }   /* backing away, eyes on him */
+  const v = (150 + 70 * musGt(e).str) * R * Math.min(1, 0.3 + (u - (o.k === 0 ? 0.5 : 0)) * 2.4); e.face = away; e.st = 'walk'; e.x += away * v * dt; e.walk += dt * v * 0.075; e.runK = 2.1;
+  if (Math.abs(e.x - cam.x) > VIEW + 50 * R) e.dead = true;
+  return true;
 }
 function musAudio() {   // pause the song with the game
   if (!AC || MUS.manual !== null || MUS.busy) return;
@@ -6438,7 +6710,7 @@ function musStart(at) {   // the world of the normal game, without its waves: th
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [] });
+  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
@@ -6477,7 +6749,10 @@ function musEnd() {
   MUS.ended = true; const pl = MUS.plan, hit = pl.filter(h => h.ct !== undefined && Math.abs(h.ct - h.t) <= 0.05).length;
   const mix = {}; for (const h of pl) if (h.ct !== undefined) mix[h.kind] = (mix[h.kind] || 0) + 1;
   MUS.stats = { kills: G.kills, beats: hit, planned: pl.filter(h => !h.skip).length, swath: G.bestSwath || 0, combo: Math.min(G.maxCombo || 0, G.kills || 0), mix };
-  setTimeout(() => { if (MUS.ended && G.music) musResults(); }, 900);
+  const F = MUS.fin;   /* (v316) with an ending under way the card waits for it (musFinTick shows it); this timer is then only the backstop */
+  const card = () => { if (!MUS.ended || !G.music || (MUS.fin && MUS.fin.res)) return; if (G.mode === 'pause' || ST.open) { setTimeout(card, 400); return; }   /* (v322) never over a pause or the settings: it waits for them to close */
+    if (MUS.fin) MUS.fin.res = 1; musResults(); };
+  setTimeout(card, F ? 4300 : 900);
 }
 /*MUSLIVE{*/
 /* LISTEN ALONG (beta) — the song plays somewhere else (another tab: Spotify, YouTube…; or out loud, through the microphone). The game hears it through a capture
@@ -6517,7 +6792,7 @@ function musLiveStart(src, kind, o) {   /* src: a capture MediaStream, or any Au
   G.hintsSeen = new Proxy({}, { get: () => 1 });
   duck(0.55, 50);
   const pl = []; pl.ph = [];
-  Object.assign(MUS, { stand: null, dots: null, plan: pl, hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: 0, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], score: [], mov: { an, out: [{ g: '序', t0: 0 }], lv: [] } });
+  Object.assign(MUS, { stand: null, dots: null, plan: pl, hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: 0, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, score: [], mov: { an, out: [{ g: '序', t0: 0 }], lv: [] } });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }
   if (MUS.gain) MUS.gain.gain.value = 0;   /* the song plays elsewhere: the game plays none of it */
   MUS.t0 = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);
@@ -7004,7 +7279,17 @@ function musGate(t) {   /* how far the world keeps time now: drive opens it; a s
    a turn, the blade home on the downbeat; now and then, with the ground empty and the next draw well off, a sheathed dash through nothing, leaving afterimages.
    Only between draws: it never takes the beat a planned cut needs (the next release must be a third of a second off), and it is only a pose and a little ground. */
 const MUS_KATA = [['sheathe', 34], ['stance', 26], ['cutHi', 44], ['spinBack', 32], ['sheathe', 34], ['deep', 26], ['cutLo', 44], ['cutBack', 32]];
+/* THE REST BETWEEN DRAWS (run 11) — after a cut he used to sheathe, stand straight up for a sixth of a second and drop into his guard again for the next one: 47 times in a
+   ninety-second song. Now he stays low ('zan') while the next release is within about a bar's third, or a man stands near him, and only straightens (slowly) when nothing is
+   coming. A pose only: when and where he cuts are untouched. */
+function musRest() {
+  const t = musNow(), nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9;
+  if (!MUS.ended && !P.dead && (gap < Math.max(1.0, 2.2 * (MUS.an.period || 0.5), tameB(nx) + 0.4) || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 80 * R))) MUS.lowT = T.real + 450;
+  return T.real < (MUS.lowT || 0) ? 'zan' : 'idle';
+}
+function lowNow() { return T.real < (P.lowT || 0) || (!!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'); }   /* P.lowT: the battle's own low rest after a move (see setPose) */
 function musKata(t) {
+  if (MUS.fin && MUS.fin.st) return;   /* he has sheathed for the last time: no more shadow cuts on the beat */
   const K = MUS.kata || (MUS.kata = { bi: -1, n: 0, dsh: -9, x0: P.x, dT: -1e9, dir: 1 }), an = MUS.an;
   if (T.real - K.dT < 170 && !SET.reduce) { if (T.real - (K.gT || 0) > 28) { K.gT = T.real; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: P.face, sc: 1, life: 300, max: 300, c: '#3a3431' }); if (afters.length > 70) afters.splice(0, afters.length - 70); } }
   if (an.free || P.act || P.air || P.dead || P.hide || G.ts || (active && held[active]) || MUS.stand) return;
