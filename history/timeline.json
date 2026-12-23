@@ -1,5 +1,5 @@
 {
- "current_best": 307,
+ "current_best": 308,
  "versions": [
   {
    "version": 0,
@@ -3695,6 +3695,18 @@
    "featured": false,
    "note": "No game change; v307 is v306's code. Look It Up at 375x553, 768x1024 and 390x844: 74 cuts, offsets -1.57 mean and 24.0 max, identical to v289; at 844x390 and 1280x800: 73 cuts, -1.69 and 24.0, identical to v289 at those sizes. No man first seen inside the frame at any size. Reduced motion: cuts identical; no man's drawing is ever moved off his place (largest drawing offset 0, against 13 with motion on), poses at half strength, no tremble, no dust. Frame cost: a whole song simulated and drawn takes 17.2 and 17.5 s against 16.2 and 17.3 s for v289 on a shared machine, within its noise. Waiting men visibly moving: 42 to 54% of the time across sizes (10 to 18% before this run). Battle state identical to v305.",
    "path": "versions/v307/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 308,
+   "cycle": 51,
+   "title": "Tsuiraku's launch: he is seen to spring",
+   "direction": "core-interaction",
+   "hypothesis": "When he uses Tsuiraku you see him leave the ground: out of the crouch his figure springs straight up with a stroke of ink behind it and dust kicked from his feet, in the frames that used to be empty before he reappears falling.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Tsuiraku went from a crouch (45 ms) to nothing for 110 ms to already falling somewhere else. The empty frames now hold the launch: a new pose (spring: stretched out of the crouch, toes pointed) drawn solid black, rising at 1500 units a second for 150 ms from where he stood, an upright ink stroke from the ground to the top of the jump, and ten dust motes kicked out along the ground. It is an afterimage that moves (afters gained a rise speed and a solid flag), so his place, the time he reappears, the fall and the landing hits are untouched, in battle and in Music Play, plain and Kuruma. Not under reduced motion (the pale ghost alone, as before). Film, six frames close up: crouch, crouch, then four frames of the black figure climbing the stroke. Cuts identical to v289 on four songs; battle state identical on Senko, Kazekiri and Tsuiraku (meteorL shows the known sheathing-flourish difference of the test's clock at frame 139, long after the move). The blade is not drawn in the new pose.",
+   "path": "versions/v308/index.html",
    "date": "2026-12-23"
   }
  ]

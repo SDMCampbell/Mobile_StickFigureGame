@@ -755,6 +755,7 @@ const POSES = {
   air:    { hip:[0,32], ch:[2,49], hd:[4,58], eF:[12,44], hF:[18,46], eB:[-6,42], hB:[-10,36], kF:[10,26], fF:[4,16], kB:[-4,22], fB:[-12,14], sw:0.5, dr:1 },
   airCut: { hip:[0,32], ch:[5,49], hd:[8,57], eF:[16,42], hF:[27,38], eB:[-4,42], hB:[-9,38], kF:[10,24], fF:[4,14], kB:[-5,22], fB:[-14,16], sw:-0.35, dr:1 },
   wheel:  { hip:[0,30], ch:[5,42], hd:[9,50], eF:[12,47], hF:[16,54], eB:[9,49], hB:[14,52], kF:[13,31], fF:[9,20], kB:[7,26], fB:[-2,19], sw:0.9, dr:1 },
+  spring: { hip:[0,31], ch:[1.5,50], hd:[2.5,59.5], eF:[9,42], hF:[10,34], eB:[1,41], hB:[6,33], kF:[2.5,16.5], fF:[1.5,2], kB:[-3,18], fB:[-5.5,5], sw:0, dr:0 },   // Tsuiraku's launch: stretched out of the crouch, toes leaving the ground
   plunge: { hip:[0,36], ch:[3,52], hd:[6,60], eF:[10,42], hF:[12,27], eB:[4,40], hB:[10,29], kF:[8,28], fF:[2,18], kB:[-6,26], fB:[-10,16], sw:-1.52, dr:1 },
   land:   { hip:[0,16], ch:[8,33], hd:[13,41], eF:[18,24], hF:[26,12], eB:[4,26], hB:[16,14], kF:[16,12], fF:[22,0], kB:[-14,6], fB:[-22,0], sw:-1.3, dr:1 },
   notoFront:{ hip:[0,29.5], ch:[0.5,50], hd:[4.5,57.6], eF:[9,43], hF:[12,52], eB:[6,40], hB:[10,41], kF:[5,15], fF:[7,0], kB:[-5,15], fB:[-8,0], sw:0, dr:0 },   // sheathing in front of him: the scabbard upright in the left hand, the hilt under the brim of his hat, his head bowed to it
@@ -2459,6 +2460,12 @@ function mvMeteor(dir) {
         setPose('deep', Infinity); P.ss = -0.18; P.ssV = 0; P.face = dir;
         if (m.t >= 45) {   // gone: only an afterimage and a curl of spray where he stood
           m.stage = 1; ghost(P.x, 0, dir, 480); P.hide = true; P.trail.length = 0; SFX.air(P.x); dust0(P.x, 7);
+          /* THE LAUNCH (run 11): he used to be crouched in one frame and already falling eight frames later, with nothing drawn between. Now he is seen to spring: his figure, stretched
+             out of the crouch, leaves the ground and goes up out of the picture with a stroke of ink behind it and the dust kicked away from his feet. Drawing only (an afterimage that
+             rises); when and where he reappears and lands is as before. */
+          if (!SET.reduce) { afters.push({ prims: buildFigure(POSES.spring, PSTYLE), x: P.x + dir * 2, y: 6, face: dir, sc: 1, life: 150, max: 150, c: '#141210', solid: 1, vy: 1500 });
+            fx.push({ k: 'vline', x: P.x + dir * 2, y: 104, h: 196, born: T.real, life: 1, max: 1 });
+            if (Q.lvl < 2) for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; parts.unshift({ x: P.x + s * (3 + 8 * crnd()), y: 1 + 4 * crnd(), vx: s * (90 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.6 + 1.8 * crnd(), life: 0.3 + 0.22 * crnd(), c: 'rgba(60,52,46,.5)', dust: 1 }); } }
           for (let i = 0; i < 6; i++) parts.push({ x: P.x + rnd(-8, 8), y: rnd(10, 50), vx: rnd(-60, 60), vy: rnd(120, 420), r: 1, life: 0.25, c: '#fffaf0', spark: 1 });
         }
       } else if (m.stage === 1) {   // the camera goes ahead of him to where he will be
@@ -3985,7 +3992,7 @@ function simWorld(dt, gms, rdt) {
   updateErupts(gms);
   for (const f of fx) f.life -= f.k === 'ink' || f.k === 'sline' || f.k === 'rstroke' || f.k === 'vslash' ? rdt / 1000 : dt;
   fx = fx.filter(f => f.life > 0);
-  if (!G.ts) for (const a of afters) a.life -= rdt;   // in stopped time his afterimages stand
+  if (!G.ts) for (const a of afters) { a.life -= rdt; if (a.vy) a.y += a.vy * rdt / 1000; }   // in stopped time his afterimages stand
   afters = afters.filter(a => a.life > 0);
   for (const t of texts) { t.life -= rdt / 1000; t.y += rdt / 1000 * 22; }
   texts = texts.filter(t => t.life > 0);
@@ -4495,7 +4502,7 @@ function drawScene() {
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(r.x + d * 5 * hk, r.y); ctx.lineTo(r.x - d * 1 * hk, r.y + 2.2 * hk); ctx.lineTo(r.x - d * 1 * hk, r.y - 2.2 * hk); ctx.fill();
     ctx.fillStyle = '#8e1a1f'; for (const sy2 of [1, -1]) { ctx.beginPath(); ctx.moveTo(tail + d * 6 * hk, r.y); ctx.lineTo(tail - d * 1 * hk, r.y + sy2 * 3.4 * hk); ctx.lineTo(tail + d * 1 * hk, r.y); ctx.fill(); }
   }
-  for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, a.rot || 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, (a.life / a.max) * 0.55);
+  for (const a of afters) drawPrims(a.prims, a.x, a.y, a.face, a.sc, a.rot || 0, inv && a.c !== '#efe6d2' ? '#6e6660' : a.c, a.solid ? Math.min(1, a.life / a.max * 2.2) : (a.life / a.max) * 0.55);
   if (G.ts && G.mode !== 'title') drawTS();
   // player
   if (!P.dead && G.mode !== 'over' && !P.hide) drawPlayer(figC);
