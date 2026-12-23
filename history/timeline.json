@@ -1,5 +1,5 @@
 {
- "current_best": 299,
+ "current_best": 300,
  "versions": [
   {
    "version": 0,
@@ -3599,6 +3599,18 @@
    "featured": false,
    "note": "Every swordsman used to stand in one guard, so five men were one outline five times. A table of ready stances (MUS_READY: hasso, gedan, over the shoulder, waki, and the old middle guard twice) is chosen by a man's id. It eases in over a third of a second when he stops, he carries 45% of it while he walks, and it eases out when he acts, so the threat, the flinch and the waiting gestures of v298 start from it. Music Play only, drawing only, no dice. The same measure as v298 (head or hand 3 units from half a second before, waiting men): 20% to 29% on Look It Up, 27% to 31% on Benjamin Button Disease, because a man now changes shape when he arrives and leaves his stance. Film strip of the group at 34 to 36 s read: swords stand at four different angles above the hats. Cuts identical to v289 on four songs, battle state identical (same.js 4 of 4).",
    "path": "versions/v299/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 300,
+   "cycle": 49,
+   "title": "The gathering: the quiet before a big cut builds",
+   "direction": "core-interaction",
+   "hypothesis": "In the last second and a half before a big cut that follows a quiet, you can see it coming: he turns to face the men, sinks over the hilt, his hat comes down, the scarf rises and dust is drawn in toward his feet, so the release answers a build instead of breaking a freeze.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Before a cut of four or more, a time-stop or a set-piece that follows at least 1.5 s without another cut, the last 0.7 to 1.7 s is a build (tameTick, tameB). He turns to face what is coming at the start of it (it used to be 0.2 s before the cut, and in the film of Look It Up at 80 s he stood with his back to seven men gathering). He sinks 3.4 units at the hip and 5.8 at the head with his feet spreading, the hat tips down, the thumb eases the guard out (4 units of steel at most), the hands tremble in the last third, his scarf rises against its weight, and dust is drawn across the ground toward his feet. The coil and the cut then run on their planned times as before. Gestures leave room for it and let go when it starts. Under reduced motion: the sink at half, no dust, no tremble. Plays 6 times on Look It Up and 10 on Benjamin Button Disease. Cuts identical to v289 on four songs (74, 168, 131, 53; offsets unchanged). Battle state identical (same.js 4 of 4). Film strip 80.2 to 83.2 s read.",
+   "path": "versions/v300/index.html",
    "date": "2026-12-23"
   }
  ]

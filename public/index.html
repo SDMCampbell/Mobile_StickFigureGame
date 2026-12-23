@@ -3685,8 +3685,8 @@ function updatePlayer(dt, gms) {
   if (P.noto) notoStep(gms); else if (P.tw) tweenStep(gms); else if (P.poseRate !== Infinity) { lerpPoseInto(P.pose, POSES[P.poseT === 'sheathe' && lowNow() ? 'zan' : P.poseT], 1 - Math.exp(-P.poseRate * dt)); P.at = null; }
   // breathing
   const chg = active && held[active] && !P.act ? tierOf(now() - held[active].t) : -1;
-  windTick(); if (G.music || P.gs) gestTick();
-  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, P.gs ? P.gpk || 0 : 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
+  windTick(); tameTick(); if (G.music || P.gs) gestTick();
+  const pk = Math.max(chg >= 1 ? 2 + chg * 2.2 : 0, P.peek || 0, P.gs ? P.gpk || 0 : 0, P.tm > 0.5 ? (P.tm - 0.5) * 8 : 0, G.music && MUS.coilT > T.real && !P.act ? 3.2 : 0);   /* Music Play's coil loosens the blade as a held button does */
   PSTYLE.pipe = G.mode === 'title' && !P.act ? 1 : 0; clothStep(dt);
   { /* how much steel is showing: a held sheathing sets it itself; otherwise it flicks out for a drawn pose and slides back when the pose lets go */
     const fl = P.act && P.act.q !== undefined ? P.act : null;
@@ -3695,7 +3695,7 @@ function updatePlayer(dt, gms) {
     P.sgW = (P.sgW || 0) + (sw - (P.sgW || 0)) * (fl ? 1 : 1 - Math.exp(-gms / 60)); if (P.sgW < 0.004) { P.sgW = 0; if (!fl) P.sg = null; }
   }
   { let bp = footwork(breathe(P.pose), gms); P.bp = bp; if (P.sg && P.sgW > 0) { if (bp === P.pose) bp = clonePose(bp); bp.sg = [P.sg[0], P.sg[1], P.sg[2], P.sgW]; if (P.act && P.act.sp) bp.sp = P.act.sp; } else if (P.act && P.act.sp) { if (bp === P.pose) bp = clonePose(bp); bp.sp = P.act.sp; }
-    IAI_LIVE = true; KASA_T = P.gs ? P.gs.tilt || 0 : 0; P.prims = buildFigure(bp, pk > 0 && P.dq < 0.02 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE); IAI_LIVE = false; }
+    IAI_LIVE = true; KASA_T = (P.gs ? P.gs.tilt || 0 : 0) + 2.6 * (P.tmB || 0); P.prims = buildFigure(bp, pk > 0 && P.dq < 0.02 ? Object.assign({}, PSTYLE, { peek: pk }) : PSTYLE); IAI_LIVE = false; }
   P.charging = chg;
   if (G.mode === 'play' && !P.dead && !G.letterT) { if (chg >= 0) cam.tz = 1 + (KMAX() ? 0.06 : 0.028) * (chg + 1); else if (!P.act && cam.tz > 1 && cam.tz < 1.32) cam.tz = 1; }
   if (KMAX() && G.mode === 'play' && chg >= 1 && chg > (G.lastChg === undefined ? -1 : G.lastChg)) SFX.gather(chg);
@@ -3774,6 +3774,9 @@ function breathe(p) {
   }
   if (P.poseT === 'smoke') q.hF[1] += b;   /* the pipe stays at his lips */
   if (P.gs) gestPose(q);
+  if (P.tmB > 0.01) { const k = P.tmB * (SET.reduce ? 0.5 : 1), tr = P.tm > 0.7 && !SET.reduce ? (P.tm - 0.7) * 1.1 : 0, j = Math.sin(t / 19) * tr, j2 = Math.sin(t / 27 + 2) * tr;   /* the gathering: he sinks, comes forward over the hilt, the feet spread and the hands begin to tremble */
+    q.hip[0] -= 1 * k; q.hip[1] -= 3.4 * k; q.ch[0] += 2.6 * k; q.ch[1] -= 4.8 * k; q.hd[0] += 3.6 * k; q.hd[1] -= 5.8 * k; q.eF[1] -= 3.8 * k; q.eB[1] -= 3.8 * k; q.hF[1] -= 2.8 * k; q.hB[1] -= 2.8 * k; q.hF[0] += 1 * k + j; q.hF[1] += j2; q.hB[0] += j2;
+    q.kF[0] += 2.6 * k; q.fF[0] += 2.2 * k; q.kB[0] -= 2.8 * k; q.fB[0] -= 3.8 * k; }
   return q;
 }
 /* GESTURES (run 11) — he is between cuts for more than half of a song, and breathing moves him a pixel or two on a phone, where he stands sixty pixels tall. When he has
@@ -3783,6 +3786,29 @@ function breathe(p) {
 /* THE WIND (run 11) — in the quiet a gust comes across the field: the reeds lie over as it passes, leaves go by, his scarf streams and lifts, his sleeves and hems flutter, and he
    holds his hat against it. It is the whole picture moving at once, which reads on a phone where a breath does not. In Music Play it arrives on a bar line of a quiet passage; in
    the battle, in a lull with nobody near. Never while he is cutting, never under reduced motion, no dice. Drawing only. */
+/* THE GATHERING (run 11) — the long quiet before a big cut used to be the stillest part of a song: he stood as he stood, and then it happened. Now the last second and a half
+   of such a quiet builds: he turns to face it, sinks slowly over the hilt with his feet spreading, the hat comes down over his eyes, the thumb eases the guard out, his hands
+   begin to tremble, the scarf rises against its own weight and dust is drawn in across the ground toward his feet. Then the coil and the cut, on their planned times, as before.
+   For a cut of four or more, a time-stop or a set-piece, after at least a second and a half with no other cut. Music Play; drawing only; no dice. */
+function tameB(h) {
+  if (!h || !(h.kind === 'stop' || h.set || h.stand || (h.n || 1) >= 4)) return 0;
+  const rel = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 : h.lead0 || 0), pv = MUS.plan[MUS.hi - 1], q = rel - (pv ? pv.t : 0);
+  return q < 1.5 ? 0 : clamp(q - 0.55, 0.7, 1.7);
+}
+function tameTick() {
+  const now = T.real, dtl = Math.min(50, now - (P.tmT || now)) / 1000; P.tmT = now; let k = 0;
+  if (G.music && G.mode === 'play' && MUS.plan && !MUS.ended && !P.dead && !P.act && !P.air && !P.hide && !G.ts) {
+    const h = MUS.plan[MUS.hi], B = tameB(h);
+    if (B) { const t = musNow(), d = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 : h.lead0 || 0) - t; if (d < B && d > -0.15) { k = smooth(clamp(1 - d / B, 0, 1));
+      if (P.gs) P.gs.off = 1;
+      let sd = h.side || 0; if (h.kind === 'senko' || h.kind === 'stop') { const e = musTarget(h); sd = e ? sgn(e.x - P.x) : 0; }
+      if (sd && sd !== P.face && d > MUS_COIL + 0.1 && (P.poseT === 'zan' || P.poseT === 'idle')) { if (!P.turn || P.turn.to !== sd || now - P.turn.t0 > 400) P.turn = { t0: now, to: sd }; if (now - P.turn.t0 >= 50 || SET.reduce) P.face = sd; }   /* he turns to face what is coming at the start of the build, not a fifth of a second before it */
+      if (k > 0.2 && !SET.reduce && Q.lvl < 2 && now - (P.tmFx || 0) > 85) { P.tmFx = now; const s = crnd() < 0.5 ? -1 : 1, r = 34 + 46 * crnd(); parts.unshift({ x: P.x + s * r, y: 1.5 + 5 * crnd(), vx: -s * (90 + 70 * crnd()) * (0.5 + k), vy: 8 + 26 * crnd() * k, r: 1.1 + 1.2 * crnd(), life: 0.34 + 0.16 * crnd(), c: 'rgba(58,50,44,.5)', dust: 1 }); }
+    } }
+  }
+  P.tm = k > (P.tm || 0) ? k : Math.max(k, (P.tm || 0) - dtl * 7);
+  const st = P.poseT === 'zan' || P.poseT === 'idle' ? P.tm : 0; P.tmB = (P.tmB || 0) + (st - (P.tmB || 0)) * (1 - Math.exp(-(st > (P.tmB || 0) ? 30 : 18) * dtl));
+}
 const WIND = { t0: -1e9, dur: 1500, next: 0, dir: 1, x0: 0 };
 function windK(x) { const u = (T.real - WIND.t0 - (x - WIND.x0) * WIND.dir * 1.5) / WIND.dur; return u <= 0 || u >= 1 ? 0 : Math.pow(Math.sin(Math.PI * u), 1.4); }   /* how hard it blows at x now: the gust crosses the field at about 670 units a second */
 function windTick() {
@@ -3808,7 +3834,8 @@ function gestTick() {
   if (busy || !G.music || G.mode !== 'play' || MUS.ended || !MUS.plan || now - (P.gsEnd || 0) < 650 || now < (MUS.kataT || 0) + 260 || MUS.coilT > now) return;
   const t = musNow(); if (!MUS.an.free && !MUS.stand && musGate(t) >= 0.35) return;   /* where the music drives, the shadow kata is his life; these are for the passages it leaves empty */
   const nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9;
-  for (let i = 1; i <= 4; i++) { const k = GEST_ORD[((P.gsN || 0) + i) % 4]; if (gap > GEST[k] / 1000 + 0.32 && k !== P.gsLast) { P.gsLast = k; P.gsN = (P.gsN || 0) + i; P.gs = { k, t0: now, dur: GEST[k], a: 0, u: 0 }; return; } }
+  const tb = tameB(nx);
+  for (let i = 1; i <= 4; i++) { const k = GEST_ORD[((P.gsN || 0) + i) % 4]; if (gap > GEST[k] / 1000 + 0.32 + tb && k !== P.gsLast) { P.gsLast = k; P.gsN = (P.gsN || 0) + i; P.gs = { k, t0: now, dur: GEST[k], a: 0, u: 0 }; return; } }
 }
 function gestPose(q) {
   const g = P.gs, u = g.u, env = Math.min(smooth(u / 0.24), smooth((1 - u) / 0.26)) * g.a, k = g.k; g.tilt = 0;
@@ -3831,7 +3858,7 @@ function updateScarf(dt) {
     p.px = p.x; p.py = p.y;
     const gk = windK(P.x), wind = 1 + Math.max(0, P.charging || 0) * 0.9 + 1.3 * gk;
     p.x += vx + (-P.face * 30 * wind + WIND.dir * 85 * gk + Math.sin(T.real / (300 / wind) + i) * 25 * wind) * step * step * 30;
-    p.y += vy - (260 - 215 * gk) * step * step + Math.sin(T.real / 70 + i * 1.3) * gk * 12 * step * step * 30;   /* a gust takes the scarf: it streams, lifts and snaps */
+    p.y += vy - (260 - 215 * gk - 340 * (P.tm || 0)) * step * step + Math.sin(T.real / 70 + i * 1.3) * gk * 12 * step * step * 30;   /* a gust takes the scarf: it streams, lifts and snaps */
   }
   for (let it = 0; it < 4; it++) for (let i = 1; i < s.length; i++) {
     const a = s[i - 1], b = s[i], ddx = b.x - a.x, ddy = b.y - a.y, d = Math.hypot(ddx, ddy) || 1, f = (d - 5.5) / d;
@@ -7129,7 +7156,7 @@ const MUS_KATA = [['sheathe', 34], ['stance', 26], ['cutHi', 44], ['spinBack', 3
    coming. A pose only: when and where he cuts are untouched. */
 function musRest() {
   const t = musNow(), nx = MUS.plan[MUS.hi], gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9;
-  if (!MUS.ended && !P.dead && (gap < Math.max(1.0, 2.2 * (MUS.an.period || 0.5)) || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 80 * R))) MUS.lowT = T.real + 450;
+  if (!MUS.ended && !P.dead && (gap < Math.max(1.0, 2.2 * (MUS.an.period || 0.5), tameB(nx) + 0.4) || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 80 * R))) MUS.lowT = T.real + 450;
   return T.real < (MUS.lowT || 0) ? 'zan' : 'idle';
 }
 function lowNow() { return !!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'; }
