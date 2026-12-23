@@ -1,5 +1,5 @@
 {
- "current_best": 290,
+ "current_best": 291,
  "versions": [
   {
    "version": 0,
@@ -3491,6 +3491,18 @@
    "featured": true,
    "note": "The first finding of the play-through assessment: in Music Play 246 of 276 men (Look It Up, upright phone) were first seen already inside the frame, up to five in one frame, in mid-stride. Now none are (0 of 277; 0 of 559 on Doog Goes Round, 0 of 416 on Country Yeet, 0 of 125 on Benjamin Button Disease, 0 of 308 on desktop). It is a drawing only. The director still puts the man where it always did on his beat, and he walks from there as before; his drawing starts at the brink of the picture and runs in to him over 150 to 300 ms (longer stride, forward lean, legs turning over with the ground covered), brakes with his weight thrown back over the front foot, and kicks up the wet ground. Men called on the same beat come one behind the other, 70 ms apart. Every cut lands when it did: on four songs the number of cuts, misses and each offset statistic are identical to v289 (74 cuts, mean -1.57 ms on Look It Up). The dust has dice of its own (crnd) and sits at the front of the particle list so it never displaces a drop of blood. Reduced motion keeps the plain entrance. The battle is untouched (same.js: state identical to v289).",
    "path": "versions/v290/index.html",
+   "date": "2026-12-23"
+  },
+  {
+   "version": 291,
+   "cycle": 48,
+   "title": "Each man comes in his own way, and only men who come in to stay are shown",
+   "direction": "visual-style",
+   "hypothesis": "A viewer on a phone sees individual men arrive (one with his sword over his head, one trailing it low, one leaping in) instead of copies of one drawing, and no longer sees a group flash at the edge and back out of the picture.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filming v290 frame by frame showed what the 'four men in one frame' really were: the director puts a group at the edge on one beat, one man walks on and the others are sent straight back out to wait beyond the edge. So the run-in now belongs to the man who comes in to stay. A man sent back out is not drawn until he walks in for himself, and when several come in together the one furthest in goes first, the next a fifteenth of a second behind. Each man carries himself his own way, fixed by who he is rather than by dice: sword before him, raised over his head, trailing low behind, or a leap over the edge of the picture with his knees tucked and a heavier landing. Cuts, misses and offsets are identical to v289 on four songs and on desktop; no man is first seen inside the frame on any of them.",
+   "path": "versions/v291/index.html",
    "date": "2026-12-23"
   }
  ]

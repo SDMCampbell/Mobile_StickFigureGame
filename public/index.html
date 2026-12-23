@@ -1302,7 +1302,12 @@ function enemyPose(e) {
     p.ch[0] += b2 * 1.2; p.hd[0] += b2 * 1.6; p.ch[1] += b * 0.9; p.hd[1] += b * 1.1;
     p.hF[1] += b * 1.4; p.eF[1] += b; p.sw += b2 * 0.07;
   }
-  if (e.entB && !e.dead) { const b = 1 - (T.real - e.entB) / 190; if (b <= 0) e.entB = 0; else { const w = b * b; p.ch[0] -= 5 * w; p.hd[0] -= 7.5 * w; p.hip[0] -= 2 * w; p.hip[1] -= 2.5 * w; p.ch[1] -= 2.5 * w; p.hd[1] -= 2 * w; p.fF[0] += 5 * w; p.fF[1] = 0; p.kF[0] += 3 * w; p.hF[1] += 3 * w; } }   /* the brake: weight thrown back over the planted front foot */
+  if (e.entK > 0 && !e.dead) { const w = e.entK, kd = e.entKd;   /* how he carries his sword as he runs in: before him, over his head, trailing low, or tucked for the leap */
+    if (kd === 'high') { p.hF[0] = lerp(p.hF[0], 5, w); p.hF[1] = lerp(p.hF[1], 63, w); p.eF[0] = lerp(p.eF[0], 9, w); p.eF[1] = lerp(p.eF[1], 55, w); p.hB[0] = lerp(p.hB[0], 2, w); p.hB[1] = lerp(p.hB[1], 61, w); p.eB[0] = lerp(p.eB[0], -3, w); p.eB[1] = lerp(p.eB[1], 54, w); p.sw = lerp(p.sw, 2.0, w); }
+    else if (kd === 'low') { p.hF[0] = lerp(p.hF[0], -5, w); p.hF[1] = lerp(p.hF[1], 31, w); p.eF[0] = lerp(p.eF[0], 1, w); p.eF[1] = lerp(p.eF[1], 39, w); p.hB[0] = lerp(p.hB[0], -9, w); p.hB[1] = lerp(p.hB[1], 33, w); p.eB[0] = lerp(p.eB[0], -6, w); p.eB[1] = lerp(p.eB[1], 41, w); p.sw = lerp(p.sw, 3.5, w); p.ch[0] += 2 * w; p.hd[0] += 3 * w; }
+    else if (kd === 'leap') { p.kF[0] = lerp(p.kF[0], 9, w); p.kF[1] = lerp(p.kF[1], 22, w); p.fF[0] = lerp(p.fF[0], 12, w); p.fF[1] = lerp(p.fF[1], 9, w); p.kB[0] = lerp(p.kB[0], -6, w); p.kB[1] = lerp(p.kB[1], 20, w); p.fB[0] = lerp(p.fB[0], -15, w); p.fB[1] = lerp(p.fB[1], 14, w); p.hF[1] = lerp(p.hF[1], 60, w); p.hF[0] = lerp(p.hF[0], 4, w); p.hB[1] = lerp(p.hB[1], 58, w); p.hB[0] = lerp(p.hB[0], 0, w); p.eF[1] = lerp(p.eF[1], 52, w); p.eB[1] = lerp(p.eB[1], 51, w); p.sw = lerp(p.sw, 1.75, w); }
+  }
+  if (e.entB && !e.dead) { const b = 1 - (T.real - e.entB) / (190 * (e.entS || 1)); if (b <= 0) e.entB = 0; else { const w = b * b * (e.entS || 1); p.ch[0] -= 5 * w; p.hd[0] -= 7.5 * w; p.hip[0] -= 2 * w; p.hip[1] -= 2.5 * w; p.ch[1] -= 2.5 * w; p.hd[1] -= 2 * w; p.fF[0] += 5 * w; p.fF[1] = 0; p.kF[0] += 3 * w; p.hF[1] += 3 * w; } }   /* the brake: weight thrown back over the planted front foot */
   if (G.music && !e.dead) musLife(e, p, st);
   if (e.mwK > 0 && !e.dead) musThreatPose(e, p);
   if (e.mw && e.mw.k === 'flee' && !e.dead && musNow() >= e.mw.tt) musFleePose(e, p);
@@ -3790,7 +3795,7 @@ function simWorld(dt, gms, rdt) {
     }
     for (const arr of [L0, R0]) { arr.sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)); for (let k = 1; k < arr.length; k++) arr[k].ahead = arr[k - 1]; }
   }
-  const gkR = resumeK();
+  const gkR = resumeK(); if (G.music) entTick();
   for (const e of enemies) {
     updateEnemy(e, dt * gkR); if (e.ent) entStep(e);
     const tgt = enemyPose(e);
@@ -4305,8 +4310,8 @@ function drawImpact() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
-  let n = 0; for (const e of enemies) if (e.eo) { e.eoA = e.eo; e.x += e.eoA; n++; }
-  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoA) { e.x -= e.eoA; e.eoA = 0; } }
+  let n = 0; for (const e of enemies) if (e.eo) { e.eoA = e.eo; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; n++; }
+  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoA) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; } }
 }
 function drawScene() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }
@@ -6140,20 +6145,33 @@ function musEnter(s, j, why) {   /* an entrance is seen on its beat: he steps in
 }
 /* THE RUN-IN (run 11) — a man used to be put inside the edge of the frame on his beat, whole and in mid-stride: up to five of them in one frame. Where he is, where he walks
    and when he is cut are exactly as they were; only the drawing differs. On his beat he is at the brink of the picture and comes in at a run to the place the director has
-   him (which goes on walking meanwhile), brakes on his front foot and kicks up the wet ground. Men called on the same beat come in one behind the other, a fourteenth of a
-   second apart. e.eo is the distance his drawing is still short of him (draw() shifts him by it and puts him back). Real time, so slow motion cannot keep him outside. */
+   him (which goes on walking meanwhile), brakes on his front foot and kicks up the wet ground. Men who come in together come one behind the other, the one furthest in first, a fifteenth of a second
+   apart; a man the director sends straight back out to wait beyond the edge is not shown until he comes in to stay. e.eo is the distance his drawing is still short of him (draw() shifts him by it and puts him back). Real time, so slow motion cannot keep him outside. */
+function entOut(e, s) { const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), sx = screenOf(e.x, 0)[0]; return (s > 0 ? W - sx : sx) / k; }   /* how far inside the picture's edge he stands, in the world's units */
 function entBegin(e, s, j) {
   if (SET.reduce || G.mode !== 'play') return;
-  const k = S * cam.z * (1 + (cam.wz || 0) + (cam.hz || 0)), sx = screenOf(e.x, 0)[0], out = (s > 0 ? W - sx : sx) / k + 13;
-  if (!(out > 4) || out > 170) return;
-  e.ent = { t0: T.real + j * 70, d: out, s, dur: clamp(out / 0.3, 150, 300) }; e.eo = s * out; e.entK = 1; e.entB = 0;
+  const out = entOut(e, s); if (!(out > -9) || out > 170) return;
+  const h = k2 => { const x = Math.sin(e.id * (7.13 + k2 * 2.31) + k2 * 41.7) * 43758.5453; return x - Math.floor(x); }, r = h(1);   /* each man comes in his own way, fixed by who he is (no dice) */
+  const kind = r < 0.42 ? 'run' : r < 0.67 ? 'high' : r < 0.87 ? 'low' : 'leap';
+  e.ent = { born: T.real, s, k: kind, go: 0, hop: kind === 'leap' ? 16 + 10 * h(4) : 0, f: 0.85 + 0.4 * h(3) }; e.eo = s * (out + 45); e.eoY = 0; e.entK = 1; e.entKd = kind; e.entB = 0; e.entS = 1;
+}
+function entTick() {   /* once a frame: of the men waiting outside on each flank, the one furthest in is let go, never two within a fifteenth of a second */
+  const L = MUS.entL || (MUS.entL = { '-1': -1e9, '1': -1e9 }); let c = { '-1': null, '1': null };
+  for (const e of enemies) { const n = e.ent; if (!n || n.go || e.dead) continue;
+    const out = entOut(e, n.s); if (out < -9) { e.ent = null; e.eo = 0; e.eoY = 0; e.entK = 0; continue; }   /* he has stepped back out of the picture by himself: he will walk in like anyone */
+    n.out = out; if (e.st === 'back' && T.real - n.born < 2500) { n.w = T.real; continue; }   /* sent to wait beyond the edge: he is not shown coming in only to back out again */
+    if (e.st === 'wait' && T.real - (n.w || n.born) < 300) continue;
+    if (!c[n.s] || Math.abs(e.x - P.x) < Math.abs(c[n.s].x - P.x)) c[n.s] = e; }
+  for (const s of [-1, 1]) { const e = c[s]; if (!e || T.real - L[s] < 66) continue; const n = e.ent; L[s] = T.real; n.go = 1; n.t0 = T.real; n.d = n.out + 13; n.dur = clamp(n.d / 0.3, 150, 300) * n.f * (n.k === 'leap' ? 1.25 : 1); }
 }
 function entStep(e) {
-  const n = e.ent, u = (T.real - n.t0) / (e.dead || e.frozen ? 60 : n.dur);
-  if (u >= 1) { e.ent = null; e.eo = 0; e.entK = 0; e.entB = T.real;
+  const n = e.ent; if (!n.go) { e.eo = n.s * ((n.out === undefined ? entOut(e, n.s) : n.out) + 45); e.entK = 1; if (e.dead || e.frozen) { n.go = 1; n.t0 = T.real; n.d = Math.abs(e.eo); n.dur = 60; } return; }
+  const u = (T.real - n.t0) / (e.dead || e.frozen ? 60 : n.dur);
+  if (u >= 1) { e.ent = null; e.eo = 0; e.eoY = 0; e.entK = 0; e.entB = T.real; e.entS = n.k === 'leap' ? 1.6 : 1; e.entKd = n.k;
     if (!e.dead && Q.lvl < 2 && e.vis !== false) for (let i = 0; i < 4; i++) parts.unshift({ x: e.x - n.s * (4 + 10 * crnd()), y: 1, vx: -n.s * (50 + 150 * crnd()), vy: 12 + 50 * crnd(), r: 1.5 + 1.8 * crnd(), life: 0.25 + 0.2 * crnd(), c: 'rgba(60,52,46,.4)', dust: 1 });   /* at the front of the list: when the list is full they are the first to go, and no drop of blood (whose landing uses the game's dice) is pushed out */
     return; }
-  const v = u <= 0 ? 1 : (1 - u) * (1 - u); e.eo = n.s * n.d * v; e.entK = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45;
+  const v = (1 - u) * (1 - u); e.eo = n.s * n.d * v; e.entK = u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45; e.entKd = n.k;
+  e.eoY = n.hop ? n.hop * 4 * u * (1 - u) * (e.dead ? 0 : 1) : 0;   /* the leap: he comes over the edge of the picture in the air */
 }
 function musEntQ(t, s, n, why, mf, lim) {   /* a group comes in one man to a beat: the first now, each of the rest on the beats after, as long as they still have time to walk it */
   const B = MUS.an.beats; let i = 0; while (i + 1 < B.length && B[i + 1] <= t + 0.03) i++;
