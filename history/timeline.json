@@ -1,5 +1,5 @@
 {
- "current_best": 335,
+ "current_best": 336,
  "versions": [
   {
    "version": 0,
@@ -4031,6 +4031,18 @@
    "featured": true,
    "note": "In a roam he now also leaps: he sinks, springs off the ground one beat (0.4 to 0.62 s) before the beat he will land on, tucks with both hands on the sheathed sword, turns over once in the air and lands low in a burst of wet ground, facing the nearest man. A leap is taken where a man stands between him and the place he is going (80 units high: clear of the hat) or as the way home before a cut (lower, and without the turn if it is short). A new sheathed tuck was drawn for it, so no steel shows. Still drawn only: the offset now has height and a turn, and his shadow shrinks under him. Play-throughs at 390x844: Doog Goes Round 5 leaps among 17 flash steps, Country Yeet 2 and 11, Chord's Prayer 2 and 6, Benjamin Button Disease 1 and 2; never off his mark during a draw; home at least 0.43 s before every cut; all planned cuts made on six songs, misses 0, largest distance from the beat 24 ms. Filmed at 20.1 to 21.1 s of Doog Goes Round, every twentieth of a second: the crouch, the spring, the turn directly above the man's hat, the landing behind him on the beat.",
    "path": "versions/v335/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 336,
+   "cycle": 56,
+   "title": "The dodge: a man swings at where he stands, and he is not there",
+   "direction": "core-interaction",
+   "hypothesis": "If the man he appears beside answers by cutting at him on the next beat, every movement that follows becomes a dodge, and the roam turns from a man moving about into a fight he is toying with.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "When he arrives beside a man (a flash step or a landing within 50 units), two times in three that man comes round at once, turns red, rears up and cuts at him, the blade falling on the next beat: the drawing of the threat that precedes a planned cut, carried through to the end of the stroke, with the sound of a blade through air. It lands on nothing, because on that beat he does what the roam does anyway (a flash step elsewhere leaves his pale image under the blade; a leap takes off as it falls; or he is called home), or, four times in ten, a new move: the sway, the body thrown back off the line with the front foot left where it was (a new drawing). The swing is drawn only, like the threat: the man's place, state and walk are untouched. Play-throughs at 390x844: Doog Goes Round 4 swings and 1 sway among 17 flash steps and 4 leaps; Country Yeet 2 swings; Chord's Prayer 2 swings, 1 sway, 3 leaps. Never off his mark during a draw, home at least 0.43 s before every cut, every planned cut made on six songs, misses 0, largest distance from the beat 24 ms. Filmed 20.15 to 22.75 s of Chord's Prayer, every fifteenth of a second: he appears beside a man, the man reddens and cuts, he sways out from under it; he leaps over him, the man turns and cuts again, he leaps back over as the blade falls and lands home; the same man then raises his sword for the planned cut. Seen: a man walking in to his mark keeps walking toward where the samurai truly stands while he swings at where he seems to be.",
+   "path": "versions/v336/index.html",
    "date": "2026-12-24"
   }
  ]

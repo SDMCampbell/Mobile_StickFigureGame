@@ -755,6 +755,7 @@ const POSES = {
   air:    { hip:[0,32], ch:[2,49], hd:[4,58], eF:[12,44], hF:[18,46], eB:[-6,42], hB:[-10,36], kF:[10,26], fF:[4,16], kB:[-4,22], fB:[-12,14], sw:0.5, dr:1 },
   airCut: { hip:[0,32], ch:[5,49], hd:[8,57], eF:[16,42], hF:[27,38], eB:[-4,42], hB:[-9,38], kF:[10,24], fF:[4,14], kB:[-5,22], fB:[-14,16], sw:-0.35, dr:1 },
   wheel:  { hip:[0,30], ch:[5,42], hd:[9,50], eF:[12,47], hF:[16,54], eB:[9,49], hB:[14,52], kF:[13,31], fF:[9,20], kB:[7,26], fB:[-2,19], sw:0.9, dr:1 },
+  sway:   { hip:[-7,24], ch:[-9,41], hd:[-13,49], eF:[1,35], hF:[5,27], eB:[-8,33], hB:[-3,25], kF:[7,14], fF:[15,0], kB:[-15,10], fB:[-21,0], sw:0, dr:0 },   // the roam's dodge (run 12): the body thrown back off the line of a cut, the front foot left where it was
   tuckS:  { hip:[0,30], ch:[5,41], hd:[9,49], eF:[10,37], hF:[5,31], eB:[2,36], hB:[1,30], kF:[13,31], fF:[9,20], kB:[7,26], fB:[-2,19], sw:0, dr:0 },   // the roam's leap (run 12): knees up, both hands on the sheathed sword
   spring: { hip:[0,31], ch:[1.5,50], hd:[2.5,59.5], eF:[9,42], hF:[10,34], eB:[1,41], hB:[6,33], kF:[2.5,16.5], fF:[1.5,2], kB:[-3,18], fB:[-5.5,5], sw:0, dr:0 },   // Tsuiraku's launch: stretched out of the crouch, toes leaving the ground
   plunge: { hip:[0,36], ch:[3,52], hd:[6,60], eF:[10,42], hF:[12,27], eB:[4,40], hB:[10,29], kF:[8,28], fF:[2,18], kB:[-6,26], fB:[-10,16], sw:-1.52, dr:1 },
@@ -6787,9 +6788,17 @@ function musRoamGo(RO, ev, t) {   /* the flash step: he is gone from one place a
   const f0 = P.face; P.face = ev.e && !ev.e.dead ? (sgn(ev.e.x - x1) || P.face) : ev.k === 'home' ? P.face : (-sgn(ev.x1) || P.face); P.turn = null;
   if (d > 1) { snapPose('dashBrake'); P.ss = 0.2; P.ssV = 0; MUS.kataT = T.real + 190; }
   RO.n++; RO.log.push([+t.toFixed(3), ev.k, Math.round(x0 - P.x), Math.round(ev.x1)]);
+  if (ev.atk) musRoamAtk(RO, ev.atk, t);
 }
-function musRoamMen(RO) {   /* the men look where he seems to be (drawn only: e.rf), each a moment late */
-  const ax = P.x + RO.x, on = Math.abs(RO.x) > 1;
+function musRoamAtk(RO, a, t) {   /* the man beside the place he has just arrived at will cut at him on the next beat */
+  const e = a.e; if (!e || e.dead || e.frozen || e.mw || e.ent || Math.abs(e.x - P.x - RO.x) > 50 || a.tc - t < 0.3) return;
+  RO.atk = { e, t0: a.tc - clamp(0.75 * (a.tc - t), 0.28, 0.45), tc: a.tc, x: P.x + RO.x }; e.rfW = sgn(P.x + RO.x - e.x) || e.face; e.rfT = T.real + 50;   /* he comes round at once */
+}
+function musRoamMen(RO, t) {   /* the men look where he seems to be (drawn only: e.rf), each a moment late */
+  const ax = P.x + RO.x, on = Math.abs(RO.x) > 1, a = RO.atk;
+  if (a) { const e = a.e;   /* THE SWING: the man he has appeared beside rears up and cuts at him, the blade falling on the beat: the threat's own drawing (and its red), carried through. It lands on nothing */
+    if (e.dead || e.frozen || e.mw || t > a.tc + 0.13) { if (!e.mw) e.mwK = 0; RO.atk = null; }
+    else if (t >= a.t0) { e.mwK = Math.max(0.01, 1.22 * clamp((t - a.t0) / (a.tc - a.t0), 0, 1)); if (t >= a.tc && !a.hit) { a.hit = 1; SFX.swish(e.x); slashArc(a.x, 38, e.rf || e.face, 26, 0.5, 5); RO.log.push([+t.toFixed(3), 'swing', Math.round(e.x - P.x), Math.round(a.x - P.x)]); } } }
   for (const e of enemies) { if (e.dead) continue;
     const ok = on && !e.frozen && !e.ent && !e.mw && (e.st === 'walk' || e.st === 'wait' || e.st === 'back'), want = ok ? (sgn(ax - e.x) || e.face) : 0;
     if (want !== (e.rfW || 0)) { e.rfW = want; e.rfT = T.real + 90 + 140 * ((e.id * 0.618) % 1); }
@@ -6798,7 +6807,7 @@ function musRoamMen(RO) {   /* the men look where he seems to be (drawn only: e.
 function musRoam(t) {
   const an = MUS.an; if (an.free || an.live) return;
   const RO = MUS.ro || (MUS.ro = { x: 0, y: 0, r: 0, ev: null, ui: -1, n: 0, log: [] });
-  musRoamMen(RO);
+  musRoamMen(RO, t);
   const nx = MUS.plan[MUS.hi], rel = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 + 0.04 : nx.lead0 || 0) : -1;
   if (P.act || P.dead || !nx || MUS.fin || MUS.ended || rel - t < 0.24) { if (RO.x || RO.y) musRoamGo(RO, { k: 'home', x1: 0 }, t); RO.ev = null; return; }   /* home, whatever was planned */
   const ev = RO.ev;
@@ -6812,7 +6821,15 @@ function musRoam(t) {
       return; }
     RO.x = ev.x1; RO.y = 0; RO.r = 0; RO.ev = null; RO.n++; dust0(P.x + ev.x1, 7); SFX.step(P.x + ev.x1); P.ss = -0.24; P.ssV = 0; setPose('deep', 40); MUS.kataT = T.real + 170;
     { const ax = P.x + ev.x1; let nr = null, bd = 1e9; for (const e of enemies) { if (e.dead || e.frozen) continue; const d = Math.abs(e.x - ax); if (d < bd) { bd = d; nr = e; } } if (nr) P.face = sgn(nr.x - ax) || P.face; }
-    RO.log.push([+t.toFixed(3), 'land', Math.round(ev.x0), Math.round(ev.x1)]); return;
+    RO.log.push([+t.toFixed(3), 'land', Math.round(ev.x0), Math.round(ev.x1)]);
+    if (ev.x1 && ev.tb3 !== undefined && ev.tb3 - ev.tb < 1.3 * musRoamU() && musRoamH(Math.round(ev.tb * 8), 6) < 0.65) { let nr = null, bd = 50; for (const e of enemies) { if (e.dead || e.frozen) continue; const d = Math.abs(e.x - P.x - ev.x1); if (d < bd) { bd = d; nr = e; } } if (nr) musRoamAtk(RO, { e: nr, tc: ev.tb3 }, t); }
+    return;
+  }
+  if (ev && ev.k === 'sway') {   /* THE SWAY: he does not leave; the body goes back off the line as the blade comes down, and the front foot stays */
+    if (t < ev.tb - 0.03) return;
+    if (!ev.go) { ev.go = 1; P.face = ev.f; P.turn = null; setPose('sway', 34); P.ss = 0.1; P.ssV = 0; RO.log.push([+t.toFixed(3), 'sway', Math.round(ev.x0), Math.round(ev.x1)]); }
+    const q = clamp((t - ev.tb + 0.03) / 0.14, 0, 1); RO.x = lerp(ev.x0, ev.x1, q * (2 - q)); MUS.kataT = T.real + 80;
+    if (t > ev.tb + 0.3) { RO.ev = null; RO.n++; } return;
   }
   if (ev) { if (t < ev.tb) { setPose('deep', 26); MUS.kataT = T.real + 80; return; } musRoamGo(RO, ev, t); RO.ev = null; return; }   /* he sinks, and on the beat he is there */
   const rm = musRoamAt(t + 0.1); if (!rm && !RO.x) return;
@@ -6823,13 +6840,15 @@ function musRoam(t) {
   if (P.air || P.hide || G.ts || P.hurtT > 0 || t < 2.4) return;   /* the song's first seconds belong to the opening shot and its title */
   if (!enemies.some(e => !e.dead && !e.frozen && !e.ent && Math.abs(e.x - P.x) < musRoamLim() + 20)) return;   /* nobody on the field yet: he waits */
   const c = musRoamSpots().filter(q => Math.abs(q.x - RO.x) >= 46); if (!c.length) return;
+  const atkNow = RO.atk && Math.abs(RO.atk.tc - tb) < 0.03 ? RO.atk : null;
+  if (atkNow && musRoamH(i, 4) < 0.4) { const ex = atkNow.e.x - P.x, aw = sgn(RO.x - ex) || 1, x1 = RO.x + aw * 24; if (Math.abs(x1) <= musRoamLim() + 10) { RO.ev = { k: 'sway', x0: RO.x, x1, tb, f: -aw }; return; } }
   const tb2 = B[i + st], h1 = musRoamH(i, 2), menX = enemies.filter(e => !e.dead && !e.frozen && !e.ent && e.y < 8).map(e => e.x - P.x), over = (a, b) => menX.some(x => (x - a) * (x - b) < 0 && Math.abs(x - a) > 16 && Math.abs(x - b) > 16);
   if (tb2 !== undefined && tb2 - tb < 1.3 * u) {   /* a leap takes this beat and lands on the next */
-    const A = clamp(tb2 - tb, 0.4, 0.62), end = homeB(tb2) || !musRoamAt(tb2 + 0.05), mk = x1 => { const ov = over(RO.x, x1), d = Math.abs(x1 - RO.x); return { k: 'jump', x0: RO.x, x1, t0: tb2 - A, tb: tb2, h: ov ? 80 : clamp(26 + 0.3 * d, 34, 60), flip: ov || d > 80 }; };
+    const A = clamp(tb2 - tb, 0.4, 0.62), end = homeB(tb2) || !musRoamAt(tb2 + 0.05), mk = x1 => { const ov = over(RO.x, x1), d = Math.abs(x1 - RO.x); return { k: 'jump', x0: RO.x, x1, t0: tb2 - A, tb: tb2, h: ov ? 80 : clamp(26 + 0.3 * d, 34, 60), flip: ov || d > 80, tb3: B[i + 2 * st] }; };
     if (end) { if (Math.abs(RO.x) >= 40 && h1 < 0.6) { RO.ev = mk(0); RO.ui = i + st; return; } }   /* the way home, through the air */
     else { const cj = c.filter(q => Math.abs(q.x - RO.x) <= 170 && over(RO.x, q.x)); if (cj.length && h1 < 0.5) { RO.ev = mk(cj[Math.floor(musRoamH(i, 3) * cj.length)].x); RO.ui = i + st; return; } }   /* over a man */
   }
-  const q = c[Math.floor(musRoamH(i, 1) * c.length)]; RO.ev = { k: 'flash', x1: q.x, e: q.e, tb };
+  const q = c[Math.floor(musRoamH(i, 1) * c.length)]; RO.ev = { k: 'flash', x1: q.x, e: q.e, tb, atk: q.e && tb2 !== undefined && tb2 - tb < 1.3 * u && musRoamH(i, 5) < 0.65 ? { e: q.e, tc: tb2 } : null };
 }
 /*}MUSROAM*/
 function musTick(rdt) {
