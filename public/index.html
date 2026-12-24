@@ -5647,7 +5647,7 @@ function panelFit(root) {   /* the panel's card is sized by the viewport, but a 
   const sg = c.querySelector('.songs'); if (sg) { sg.style.maxHeight = ''; sg.classList.remove('scr', 'end'); }
   const z0 = parseFloat(getComputedStyle(c).zoom) || 1, inner = c.querySelector('.mvk'), over = () => Math.max(c.scrollHeight - c.clientHeight, inner ? inner.scrollHeight - inner.clientHeight : 0);
   for (let i = 0; i < 2; i++) { const o = over(); if (o <= 1) break; const cur = parseFloat(c.style.zoom) || z0, k = Math.max(0.84 * z0, cur * c.clientHeight / (c.clientHeight + o)); if (k >= cur - 0.005) break; c.style.zoom = k; c.style.maxHeight = `calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / ${k})`; }
-  /* THE SONG LIST SCROLLS (v364): with eight example songs the picker is taller than a short phone even at the smallest zoom. The list of songs alone scrolls then - 'Choose a song' above it and
+  /* THE SONG LIST SCROLLS (v364): with nine example songs the picker is taller than a short phone even at the smallest zoom. The list of songs alone scrolls then - 'Choose a song' above it and
      'Back' below it stay where they are - and its foot fades out while there is more below, so it reads as a list that goes on. Not in the landscape layout, where the songs lie three to a row and fit. */
   if (sg && getComputedStyle(sg).display !== 'contents') { const o = c.scrollHeight - c.clientHeight; if (o > 1) { sg.style.maxHeight = Math.max(96, sg.clientHeight - o - 2) + 'px'; sg.classList.add('scr'); sg.onscroll = () => sg.classList.toggle('end', sg.scrollTop + sg.clientHeight >= sg.scrollHeight - 4); } }
 }
@@ -5973,7 +5973,7 @@ async function musAnalyze(x, sr, prog, yieldFn) {
      Chord's Prayer's third drop, against its stems (v249): the bass returns at bar 100, the kick on every beat at bar 103. */
   for (const d of keep) if (drv[d.b] < 0.5) for (let j = d.b + 1; j <= Math.min(nBr - 1, d.b + 4); j++) if (drv[j] - drv[j - 1] >= 0.3 && drv[j] >= 0.7 && raw[j] >= raw[d.b] && keep.every(k => k === d || Math.abs(k.b - j) >= 8)) { d.b = j; d.t = bars[j].t; break; }
   /* THE BAR A DROP ARRIVES ON (v364) — two bars side by side can both pass for the drop, and which of them scored a hair higher was chance. The drop is the first of them that has arrived:
-     its own level is within 0.15 of the three bars that follow. One bar earlier where the music slammed back in a bar before the pick (a song of the owner's that is not among the examples, against its stems: six beats of
+     its own level is within 0.15 of the three bars that follow. One bar earlier where the music slammed back in a bar before the pick (Maybe JFK's Head, against its stems: six beats of
      silence, then drums, bass and keys together at bar 25, and the pick was bar 26); one bar later where the pick is a single hit of a stop-start pattern and the full beat only starts
      on the next bar (Athena Bean (Brass): kick and bass on bar 32 as on bar 30, the pounding from bar 33 - and its twin was already picked at bar 65). */
   { const cand = new Set(drops.map(d => d.b)), arrived = b => { let s = 0, n = 0; for (let j = b + 1; j <= Math.min(nBr - 1, b + 3); j++) { s += raw[j]; n++; } return !n || raw[b] >= s / n - 0.15; };
@@ -7451,6 +7451,7 @@ const MUS_SONGS = [
   { file: 'music/chords-prayer.mp3', title: 'Chord’s Prayer', artist: 'dooged', bpm: 126, len: '4:03' },
   { file: 'music/danis-eyebrow.mp3', title: 'Dani’s Eyebrow', artist: 'dooged', bpm: 131, len: '3:20' },
   { file: 'music/benjamin-button-disease.mp3', title: 'Benjamin Button Disease', artist: 'dooged', bpm: 94, len: '1:41' },
+  { file: 'music/maybe-jfks-head.mp3', title: 'Maybe JFK’s Head', artist: 'dooged', bpm: 132, len: '0:58' },
   { file: 'music/athena-bean-brass.mp3', title: 'Athena Bean (Brass)', artist: 'dooged', bpm: 147, len: '3:04' },
   { file: 'music/athena-bean-piano-brass.mp3', title: 'Athena Bean (Piano Brass)', artist: 'dooged', bpm: 140, len: '2:26' }
 ];
