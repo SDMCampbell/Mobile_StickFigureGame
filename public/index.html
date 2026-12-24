@@ -6798,7 +6798,7 @@ function musRoamMen(RO, t) {   /* the men look where he seems to be (drawn only:
   const ax = P.x + RO.x, on = Math.abs(RO.x) > 1, a = RO.atk;
   if (a) { const e = a.e;   /* THE SWING: the man he has appeared beside rears up and cuts at him, the blade falling on the beat: the threat's own drawing (and its red), carried through. It lands on nothing */
     if (e.dead || e.frozen || e.mw || t > a.tc + 0.13) { if (!e.mw) e.mwK = 0; RO.atk = null; }
-    else if (t >= a.t0) { e.mwK = Math.max(0.01, 1.22 * clamp((t - a.t0) / (a.tc - a.t0), 0, 1)); if (t >= a.tc && !a.hit) { a.hit = 1; SFX.swish(e.x); slashArc(a.x, 38, e.rf || e.face, 26, 0.5, 5); RO.log.push([+t.toFixed(3), 'swing', Math.round(e.x - P.x), Math.round(a.x - P.x)]); } } }
+    else if (t >= a.t0) { e.mwK = Math.max(0.01, 1.22 * clamp((t - a.t0) / (a.tc - a.t0), 0, 1)); if (t >= a.tc && !a.hit) { a.hit = 1; SFX.swish(e.x); slashArc(e.x + (e.rf || e.face) * 30 * e.d.sc, 34, e.rf || e.face, 22, 0.55, 4);   /* the stroke is drawn at the reach of his own blade, short of where the samurai now is */ RO.log.push([+t.toFixed(3), 'swing', Math.round(e.x - P.x), Math.round(a.x - P.x)]); } } }
   for (const e of enemies) { if (e.dead) continue;
     const ok = on && !e.frozen && !e.ent && !e.mw && (e.st === 'walk' || e.st === 'wait' || e.st === 'back'), want = ok ? (sgn(ax - e.x) || e.face) : 0;
     if (want !== (e.rfW || 0)) { e.rfW = want; e.rfT = T.real + 90 + 140 * ((e.id * 0.618) % 1); }
@@ -6826,9 +6826,9 @@ function musRoam(t) {
     return;
   }
   if (ev && ev.k === 'sway') {   /* THE SWAY: he does not leave; the body goes back off the line as the blade comes down, and the front foot stays */
-    if (t < ev.tb - 0.03) return;
+    if (t < ev.tb - 0.09) return;
     if (!ev.go) { ev.go = 1; P.face = ev.f; P.turn = null; setPose('sway', 34); P.ss = 0.1; P.ssV = 0; RO.log.push([+t.toFixed(3), 'sway', Math.round(ev.x0), Math.round(ev.x1)]); }
-    const q = clamp((t - ev.tb + 0.03) / 0.14, 0, 1); RO.x = lerp(ev.x0, ev.x1, q * (2 - q)); MUS.kataT = T.real + 80;
+    const q = clamp((t - ev.tb + 0.09) / 0.16, 0, 1); RO.x = lerp(ev.x0, ev.x1, q * (2 - q)); MUS.kataT = T.real + 80;
     if (t > ev.tb + 0.3) { RO.ev = null; RO.n++; } return;
   }
   if (ev) { if (t < ev.tb) { setPose('deep', 26); MUS.kataT = T.real + 80; return; } musRoamGo(RO, ev, t); RO.ev = null; return; }   /* he sinks, and on the beat he is there */
@@ -6848,7 +6848,7 @@ function musRoam(t) {
   const atkNow = RO.atk && Math.abs(RO.atk.tc - tb) < 0.03 ? RO.atk : null;
   if (atkNow) {   /* the answer */
     const m = atkNow.e, ex = m.x - P.x, aw = sgn(RO.x - ex) || 1, beh = c.filter(q => q.e === m && sgn(q.x - ex) === -aw), kind = RO.evN = ((RO.evN || 0) + 1) % 3;
-    if (kind === 1) { const x1 = RO.x + aw * 24; if (Math.abs(x1) <= musRoamLim() + 10) { RO.ev = { k: 'sway', x0: RO.x, x1, tb, f: -aw }; return; } }
+    if (kind === 1) { const x1 = RO.x + aw * 36; if (Math.abs(x1) <= musRoamLim() + 10) { RO.ev = { k: 'sway', x0: RO.x, x1, tb, f: -aw }; return; } }
     if (kind === 2 && two) { if (end) { if (sgn(ex) === sgn(RO.x) && Math.abs(RO.x) > Math.abs(ex) + 16) { leap(0); return; } } else if (beh.length) { leap(beh[0].x); return; } }
     if (beh.length) { flash(beh[0], !end); return; }
   }

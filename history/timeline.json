@@ -1,5 +1,5 @@
 {
- "current_best": 339,
+ "current_best": 340,
  "versions": [
   {
    "version": 0,
@@ -4079,6 +4079,18 @@
    "featured": false,
    "note": "Each beat of a roam used to pick a movement by lot, and a man swung at him only 3 to 5 times in a 50 s roam. Now he goes to a man (two times in three in front of him, one in three behind; a different man each time if there is one), that man cuts at him on the next beat, and he answers in turn: gone to the man's far side (where the man comes round and cuts again), the sway, or over the man's head. With nobody to play against he crosses the open field, every other time through the air; every other return home is a leap. The order comes from counters, so a roam plays the same way every time. Play-throughs at 390x844: Doog Goes Round 9 swings (3), 17 flash steps, 9 leaps, 15 returns; Country Yeet 5 swings (2); Chord's Prayer 2; Benjamin Button Disease 1. Never off his mark during a draw, home at least 0.43 s before every cut, every planned cut made on six songs, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v339/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 340,
+   "cycle": 57,
+   "title": "The swing falls short and the sway clears it",
+   "direction": "polish",
+   "hypothesis": "Read at full size, the dodge must show a blade that misses: the stroke drawn at the man's own reach, and the sway begun early and carried far enough to be seen clear of it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filmed at full size (2.85 to 3.95 s of Doog Goes Round, every thirtieth of a second). Found: the man's stroke was drawn at the place the samurai had stood, 24 units from where the sway left him, so the white arc lay across his body and the dodge read as a hit; and the sway began three hundredths of a second before the beat, with the blade already falling. Now the stroke is drawn at the reach of the man's own blade (it falls short of him), the sway carries him 36 units instead of 24 and begins nine hundredths before the beat. Filmed again: the man reddens and rears up for four tenths of a second, the samurai's body goes back with the front foot trailing as the arm comes down, and the arc falls in the gap between them. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms; roam counts as v339.",
+   "path": "versions/v340/index.html",
    "date": "2026-12-24"
   }
  ]
