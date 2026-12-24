@@ -7479,12 +7479,12 @@ function mioStore() { try { const o = JSON.parse(localStorage.getItem(MIO_KEY) |
 function mioSave() {
   if (!MIO.dirty) return; MIO.dirty = false; MIO.savedAt = performance.now(); const id = mioId(); if (!id) return;
   try { const o = mioStore(); if (MIO.taps.length) o[id] = { at: Date.now(), c: MIO.taps.slice(0, MIO_MAX).map(t => Math.round(t * 100)) }; else delete o[id];
-    const ks = Object.keys(o); if (ks.length > 12) { ks.sort((a, b) => (o[a].at || 0) - (o[b].at || 0)); for (const k of ks.slice(0, ks.length - 12)) delete o[k]; }
+    const ks = Object.keys(o); if (ks.length > 12) { ks.sort((a, b) => ((o[a] && o[a].at) || 0) - ((o[b] && o[b].at) || 0)); for (const k of ks.slice(0, ks.length - 12)) delete o[k]; }
     localStorage.setItem(MIO_KEY, JSON.stringify(o)); } catch (e) {}
 }
 function mioLoad() {
   const id = mioId(); if (!id) return; const r = mioStore()[id]; if (!r || !Array.isArray(r.c)) return; const dur = MUS.an.dur, out = [];
-  for (const c of r.c) { const t = c / 100; if (typeof c === 'number' && t >= 0 && t <= dur && (!out.length || t - out[out.length - 1] >= 0.05)) out.push(t); }
+  for (const t of r.c.filter(c => typeof c === 'number' && c >= 0 && c / 100 <= dur).map(c => c / 100).sort((a, b) => a - b)) if (!out.length || t - out[out.length - 1] >= 0.05) out.push(t);   /* whatever is in the store: only numbers inside the song, in order, no two within a twentieth of a second */
   MIO.taps = out.slice(0, MIO_MAX); MIO.kept = MIO.taps.length;
 }
 function mioKeep() { if (MIO.dirty && (G.mode !== 'play' || MUS.ended || performance.now() - MIO.savedAt > 3000)) mioSave(); }

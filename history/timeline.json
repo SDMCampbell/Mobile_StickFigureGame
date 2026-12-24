@@ -1,5 +1,5 @@
 {
- "current_best": 391,
+ "current_best": 392,
  "versions": [
   {
    "version": 0,
@@ -4691,6 +4691,18 @@
    "featured": false,
    "note": "Test file: 40 s of irregular plucked notes made in the page and dropped in as 'Rubato sketch.wav' (the game reads it as free time: no beat grid, its own plan 15 slow cuts). Whole path at 390x844 and 1280x800: tick, 39 taps at uneven gaps (0.25 to 2.2 s), kept under the file's name and length, end card with My version, My version: 39 of 39 cut on the tap, no errors. One thing changed: in a free song a fast run of taps was not made into one draw (16 of 56 taps were dropped in a test with runs of three and four); the run rule now applies there too: 56 taps, 29 draws, all made, 51 kills. Standoffs, the game's own draws and the delay correction stay off in free songs (they need a beat grid).",
    "path": "versions/v391/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 392,
+   "cycle": 65,
+   "title": "Storage that refuses, lies or overflows",
+   "direction": "core interaction",
+   "hypothesis": "Taps are kept in the browser's storage, which can be blocked (private browsing), hold something unreadable, or be full. None of that may break tapping or My version within a visit, and a broken entry must not stop later saves.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Tested at 390x844 with the store set by hand before picking the song: not JSON, an array, an entry of the wrong shape: the song starts with no taps and no error; an entry with numbers, text, negatives, a time past the song's end and unsorted values: only the valid times are read, in order (1.0, 1.01 dropped as a double, 3.0, 5.0). Fourteen entries stored, one of them null: after a save twelve remain, this song's among them, the oldest and the broken one gone (before this round a null entry made the tidy-up throw and nothing was saved). Storage made to throw on every call: 20 taps recorded, pause and resume fine, My version plays them; they are lost when the page closes, which is the most that can be done. The cap: 4000 taps 9.5 ms apart are planned in 15 ms as 197 steps. No errors in any case.",
+   "path": "versions/v392/index.html",
    "date": "2026-12-24"
   }
  ]
