@@ -1,5 +1,5 @@
 {
- "current_best": 367,
+ "current_best": 368,
  "versions": [
   {
    "version": 0,
@@ -4403,6 +4403,18 @@
    "featured": false,
    "note": "Ticking the box brings two lines into the sky over 0.3 s (at once under reduced motion): 'Tap along to make your own', a red brush line under it, and 'Tap anywhere, in time with the song' (with a keyboard: 'Click anywhere or press Space, in time with the song'). On an upright phone they sit under the foot of the moon's ring and over his hat (390x844: 438 px down, his hat at 494). Where the moon stands behind him (375x553 and an upright tablet) they sit just over his head, across the foot of the moon. Sideways and on a desktop the moon is off to the right, so they go in the open sky over him, under the slot the kill captions use. They are drawn over the picture, since the hills cross the foot of the moon, with a pale halo so they read over hills and moon alike. First version dimmed them in a quiet standoff, as the moon's ring is dimmed; a song's intro is a standoff and is exactly where he first reads them, so now only a cut-in dims them. Filmed at 390x844, 375x553, 768x1024, 844x390 and 1280x800 at 12 s and 48 s of Doog Goes Round, and under reduced motion. Nothing is recorded yet.",
    "path": "versions/v367/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 368,
+   "cycle": 61,
+   "title": "A tap is kept: where in the song it fell",
+   "direction": "core-interaction",
+   "hypothesis": "With the box ticked, a player can tap along with a thumb (or a key) and every tap is kept at the moment of the song it fell on, without stopping the fight he is watching, and he can see that each one counted.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Ticked, a press anywhere except the pause seal, the box and the song's line is a tap; on a keyboard Space, Enter and the direction keys are. Each is kept as a second of the song, read from the song's clock as it is heard and taken back by the time the press waited to be handled. Two presses within a twentieth of a second are one. A ring opens where the finger landed and is gone in a third of a second (under reduced motion it only fades), and the right end of the box's row counts them ('27 cuts'). The samurai goes on fighting the game's own version meanwhile. A press on the song's line still skips, and tapping after a skip replaces the old taps from the first new tap to the latest, so a part can be done again; taps outside that stretch stay. Unticking keeps the taps and stops listening for more. Tested at 390x844 by touch and 1280x800 by keys: 27 taps on a half-second grid from 6.5 s all kept, each within one frame (17 ms, the test's own step) of where it was made; two presses together counted once; the seal paused and a press while paused was no tap; after a skip back to 9.8 s, ten new taps replaced the six old ones in their stretch and left the rest. Nothing is done with the taps yet.",
+   "path": "versions/v368/index.html",
    "date": "2026-12-24"
   }
  ]

@@ -1174,6 +1174,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'ArrowDown') side = P.face < 0 ? 'L' : 'R';
   if (!side) return;
   e.preventDefault();
+  if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); mioTap(null, null, e); keySide[e.code] = 'tap'; return; }   /* ticked: any of the keys that draw is a tap along */
   keySide[e.code] = sidePress(side);
 });
 addEventListener('keyup', e => {
@@ -1191,6 +1192,7 @@ cv.addEventListener('pointerdown', e => {
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
   if (G.music && mioBoxAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioSet(!MIO.on); return; }   /* the tick box: Make It Your Own */
   if (G.music && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
+  if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioTap(x, y, e); return; }   /* ticked: a press anywhere else is a tap along */
   MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
   if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; } }   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
   if (G.mode === 'pause' && MENU.rects.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of MENU.rects) { if (r.id === 'sound' && r.y < H * 0.2) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); } if (x >= x0 - 12 * DPR && x <= x1 + 12 * DPR && y >= y0 && y <= y1) { ptrSide[e.pointerId] = 'menu'; return; } }   /* a near miss between the pause plates does nothing; the open painting around them still resumes */
@@ -7447,12 +7449,38 @@ async function musLoad(ab, name) {
 /* MAKE IT YOUR OWN (run 13) — a tick box at the foot of Music Play, just above the song's line. Ticked, the player taps along with the song and each tap is kept as a
    place for a cut; when he has tapped the song through, "My version" plays it again with his taps as the key for the attacks. This block holds the box, his taps, their
    line and the plan made from them. With the box not ticked nothing here runs and Music Play is as it was. Not while listening along (there is no song to keep time by). */
-const MIO = { on: false, taps: [], box: null };
+const MIO = { on: false, taps: [], box: null, fx: [], pass: null };
 function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
 function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
-function mioSet(on) { MIO.on = !!on && mioOK(); }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
-function mioSong() { MIO.on = false; MIO.taps = []; MIO.box = null; }   /* a new song: its own taps */
+function mioSet(on) { MIO.on = !!on && mioOK(); MIO.pass = null; }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
+function mioSong() { MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; }   /* a new song: its own taps */
 function mioBoxAt(x, y) { const b = MIO.box; return !!(b && G.mode === 'play' && mioOK() && T.real - b.at < 250 && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); }
+/* A TAP — a press anywhere but the pause seal, the box and the song's line (or Space, Enter or a direction key) while the box is ticked. It is kept as a second of the
+   song: the song's clock as it is being heard, taken back by the time the press waited to be handled (a press can wait most of a frame). Two presses within a twentieth
+   of a second are one (two fingers landing together, a key that bounces). A PASS is one unbroken go at tapping: from the first tap after the box is ticked, the song is
+   skipped or begun again. The taps of an earlier pass that lie between this pass's first tap and its latest are replaced by it, so a part can be tapped again. */
+function mioTap(x, y, ev) {
+  if (!MIO.on || !mioOK() || G.mode !== 'play') return false;
+  let t = musClock(); if (MUS.manual === null && ev && ev.timeStamp > 0) { const lag = (performance.now() - ev.timeStamp) / 1000; if (lag > 0 && lag < 0.15) t -= lag; }
+  if (!(t >= 0) || t > MUS.an.dur) return false;
+  const P0 = MIO.pass, T = MIO.taps;
+  if (P0 && t - P0.t1 < 0.05 && t >= P0.t1) return true;
+  if (!P0 || t < P0.t1) { MIO.pass = { t0: t, t1: t }; for (let i = T.length - 1; i >= 0; i--) if (Math.abs(T[i] - t) < 0.05) T.splice(i, 1); }
+  else { for (let i = T.length - 1; i >= 0; i--) if (T[i] > P0.t1 && T[i] <= t + 0.05) T.splice(i, 1); P0.t1 = t; }
+  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t);
+  MIO.fx.push({ x: x === null || x === undefined ? W / 2 : x, y: y === null || y === undefined ? (MIO.skyY || GY * 0.6) + 86 * DPR : y, t0: performance.now() }); if (MIO.fx.length > 12) MIO.fx.shift();
+  return true;
+}
+function mioFx() {   /* each tap is felt where it landed: a ring that opens and is gone in a third of a second (reduced motion: it only fades) */
+  if (!MIO.fx.length) return; const now = performance.now(), d = DPR;
+  ctx.save();
+  for (let i = MIO.fx.length - 1; i >= 0; i--) { const f = MIO.fx[i], u = (now - f.t0) / 340; if (u >= 1 || u < 0) { MIO.fx.splice(i, 1); continue; }
+    const r = (SET.reduce ? 22 : 10 + 22 * easeOut(u)) * d, a = (1 - u) * HUDA;
+    ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = a * 0.9; ctx.strokeStyle = COL.red; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = a * 0.5; ctx.strokeStyle = 'rgba(11,9,9,1)'; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.arc(f.x, f.y, r * 1.55, 0, TAU); ctx.stroke(); }
+  ctx.restore(); ctx.globalAlpha = HUDA;
+}
 function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
   if (!mioOK() || G.mode !== 'play') { MIO.box = null; return; }
   const d = DPR, s = 18 * d, cy = y - 36 * d, bx = x0, by = cy - s / 2, lab = 'Make It Your Own' + (touchUI() ? '' : ' (Y)'), px = H > W ? 14 : 15;
@@ -7466,6 +7494,7 @@ function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
   rr(bx + 0.75 * d, by + 0.75 * d, s - 1.5 * d, s - 1.5 * d, 3 * d); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
   if (MIO.on) { ctx.strokeStyle = COL.red; ctx.lineWidth = 2.6 * d; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(bx + 4 * d, by + 9.5 * d); ctx.lineTo(bx + 7.4 * d, by + 12.9 * d); ctx.lineTo(bx + 14.2 * d, by + 5 * d); ctx.stroke(); }
   ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d; ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lab, bx + s + 9 * d, cy + 0.5 * d);
+  if (MIO.on) { const n = MIO.taps.length; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(239,230,210,.88)'; ctx.fillText(n === 1 ? '1 cut' : n + ' cuts', x1, cy + 0.5 * d); }
   ctx.restore(); ctx.globalAlpha = HUDA;
 }
 /* THE WORDS IN THE SKY — ticked, the sky says what to do: "Tap along to make your own" and a line under it. Held upright the words sit under the moon's ring and over the
@@ -7813,7 +7842,7 @@ function drawMusHUD() {
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, yy, x1 - x0, th);
   ctx.fillStyle = COL.red; ctx.fillRect(x0, yy, (x1 - x0) * k, th);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
-  mioHUD(x0, x1, y); mioSky();
+  mioHUD(x0, x1, y); mioSky(); mioFx();
   if (hov) { const ts = musSeekAt(mp[0], mp[1]), mx = clamp(mp[0], x0 + 18 * DPR, x1 - 18 * DPR); ctx.fillStyle = hudInk(.85); ctx.fillRect(clamp(mp[0], x0, x1) - DPR, y - 5 * DPR, 2 * DPR, 12 * DPR); txt(Math.floor(ts / 60) + ':' + String(Math.floor(ts % 60)).padStart(2, '0'), mx, y - 16 * DPR, 11, hudInk(.85), 'center', 700); }
 }
 addEventListener('keydown', e => {
