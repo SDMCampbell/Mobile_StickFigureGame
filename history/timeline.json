@@ -1,5 +1,5 @@
 {
- "current_best": 374,
+ "current_best": 375,
  "versions": [
   {
    "version": 0,
@@ -4487,6 +4487,18 @@
    "featured": false,
    "note": "Beside the count on the end card is a small 'Start over' button (36 px tall, the card's secondary style). One press turns it red and asks 'Press again to clear'; it goes back by itself after four seconds; a second press clears this song's taps here and on the device, the row then reads 'Cleared. Press Again and tap along', and focus goes to Again. The screen reader line says both steps. Tested at 390x844 and 1280x800: one press kept 22 taps, the button reset after 4 s, two presses cleared them and the stored entry, Again started the song with the box still ticked and six new taps were recorded. The card now opens with focus on Again as before (the new button would otherwise have taken it).",
    "path": "versions/v374/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 375,
+   "cycle": 62,
+   "title": "A plan written from his taps",
+   "direction": "core interaction",
+   "hypothesis": "The owner: My version 'will play through using their taps as the key for attacking'. If the director's plan is written from the taps instead of read from the music, the game's own machinery (men walked in for each cut, releases timed from where the man stands) will put a cut on every tap.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "mioPlan writes one quick step (Senk\u014d, one man) for each tap at the tap's time, sides alternating; the score then walks a man in for each, and the release is timed so the blade arrives on the tap. Not yet reachable by a player (the button is next round); driven from the test. On the 58 s song at 390x844: taps on every second beat: 61 of 61 plan entries cut, each within 8.3 ms of its tap (half a frame); on every beat (0.45 s apart): 123 of 123, within 8.3 ms; an uneven, human-like pattern (gaps 0.22 to 3.7 s): 70 of 70, within 8.3 ms; no misses, he is never hit, no errors. Tried two stagings and filmed both: every cut as a standoff (letterbox and his eyes before each) and plain steps. Standoffs before every cut crowd the picture when taps are close, so plain steps are the default; standoffs are kept in mind for taps after a long silence. A tap closer than 0.19 s to the one before is left out for now (he has not got his blade back); fast runs become flurries in a later round.",
+   "path": "versions/v375/index.html",
    "date": "2026-12-24"
   }
  ]

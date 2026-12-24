@@ -6088,7 +6088,7 @@ const MUS_LEAD = { senko: 0.03, stop: 0.25, midare: 0.117, meteor: 0.317, kaze: 
 const MUS_BOTH = { kama: 1, kasumi: 1, senba: 1, mugen: 1 };
 function musDone(h) {   // seconds after the release until his last planned hit is in and he can draw again
   const k = h.kind, L = h.lead0;
-  return k === 'senko' ? (!h.stand && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
+  return k === 'senko' ? (!h.stand && !h.mio && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
     : k === 'kama' ? 0.33 : k === 'kasumi' ? Math.max(0.55, 0.07 + 3.5 * (h.sub || 0) + 0.1) : k === 'senba' ? 1.27 : k === 'mugen' ? L + 0.75 : 0.2;
 }
 function musClear(h) {   // after a draw that empties the ground near him, the next rank needs this long (s) to come in
@@ -6402,7 +6402,7 @@ function musScore(an, pl) {
     for (const s of [-1, 1]) {
       const n = musNeed(h, s); if (!n) continue;
       const dist = Math.max(30, halfOf(Rr) - 40) * Rr, pvh = pl[pl.indexOf(h) - 1], te0 = r - 0.4 - dist / v, te1 = te0 - (h.rm && !SET.reduce && pvh ? clamp(h.t - pvh.t, 0, 4.5) : 0), te = te1 < 0.25 && te0 >= 0.25 ? Math.max(0.3, te1) : te1;   /* from the frame's edge, where he enters (musEnter), to his mark. THE ROAM'S MEN (run 12): a roam's man comes in a whole cut early, so there is somebody on the field to move among while the man before him is still standing */
-      if (te < 0.25) { if (h.t < 30 && (h.stand || an.energy[h.i] < 0.5)) h.drop = 1; else out.push({ t: 0.25, side: s, n, h, why: 'open' }); continue; }   /* nobody could walk in for it: a quiet opening waits for its first man */
+      if (te < 0.25) { if (h.t < 30 && !h.mio && (h.stand || an.energy[h.i] < 0.5)) h.drop = 1; else out.push({ t: 0.25, side: s, n, h, why: 'open' }); continue; }   /* nobody could walk in for it: a quiet opening waits for its first man */
       const big = h.kind === 'stop' || h.kind === 'mugen' || h.peak === 2;
       if (big && n >= 3) {   /* a crowd gathers bar by bar for the big draw */
         let i = beatBefore(te, true) + 2, left = n, gi = 0; if (i >= B.length || B[i] > te) i -= 2;   /* in on the half bars, the last of them as late as they can still walk it */
@@ -7035,7 +7035,7 @@ function musStart(at) {   // the world of the normal game, without its waves: th
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, ro: null });
+  Object.assign(MUS, { stand: null, dots: null, plan: MIO.play ? mioPlan(MUS.an, MIO.taps) : musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, ro: null });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
@@ -7457,7 +7457,7 @@ async function musLoad(ab, name) {
 /* MAKE IT YOUR OWN (run 13) — a tick box at the foot of Music Play, just above the song's line. Ticked, the player taps along with the song and each tap is kept as a
    place for a cut; when he has tapped the song through, "My version" plays it again with his taps as the key for the attacks. This block holds the box, his taps, their
    line and the plan made from them. With the box not ticked nothing here runs and Music Play is as it was. Not while listening along (there is no song to keep time by). */
-const MIO = { on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
+const MIO = { play: false, on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
 function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
 function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
 function mioSet(on) { MIO.on = !!on && mioOK(); MIO.pass = null; }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
@@ -7615,6 +7615,23 @@ function mioSky() {
   ctx.shadowBlur = 0; ctx.globalAlpha = a * 0.9; brushBar(W / 2 - tw * 0.32, y + h1 * 1.15 + gap, tw * 0.64, 2.2 * k * d, 1, 'rgba(158,15,24,.9)');
   if (l2) { ctx.shadowBlur = 4 * d; put(l2, y + h1 * 1.15 + gap * 2 + 2 * d + h2 * 0.625, h2, 700, 0.9); }
   ctx.restore(); ctx.globalAlpha = HUDA;
+}
+/* MY VERSION — the song played with his taps as the key: the director's plan is not read from the music but written from the taps,
+   one cut for each, landing on the moment he tapped. The rest of the machinery is the game's own: the score walks a man in for
+   every cut, and each release is timed from where that man stands so that the blade arrives on the tap (musTick).
+   A tap too close on the one before for him to have his blade back is left out of the plan (plan.skipped counts them). */
+function mioPlan(an, taps) {
+  const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - h.lead0;
+  let bi = 0, last = null, side = 1, skipped = 0;
+  for (const t of taps) {
+    if (!(t >= 0.95) || t > an.dur - 0.2) { skipped++; continue; }
+    while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
+    const h = { t, i: an.free || !B.length ? -1 : bi, pos: an.free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: an.free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1 };
+    if (MIO.var === 'stand') h.stand = true;
+    if (last && rel(last) + musDone(last) + 0.03 > rel(h)) { skipped++; continue; }
+    out.push(h); last = h; side = -side;
+  }
+  out.ph = base.ph; out.skipped = skipped; return out;
 }
 /*}MUSMIO*/
 /*MUSSONG{*/
