@@ -1,5 +1,5 @@
 {
- "current_best": 385,
+ "current_best": 386,
  "versions": [
   {
    "version": 0,
@@ -4619,6 +4619,18 @@
    "featured": false,
    "note": "In My version, 2.5 s after his last tap, if the song has 14 s or more to go, the sky says 'Your taps end here / Back to tapping adds more' for eight seconds (also in the screen-reader line); a song tapped to its end shows nothing. Back to tapping on the row (or V) no longer restarts the song: it goes on from the bar line three seconds back with the box ticked, so the part he was watching is the part he taps over; from the end card it still starts at the top. Tested at 390x844 and 1280x800: taps to 15 s of a 58 s song: line shown at 19.5 s, gone at 27 s; a full-song version: no line; Back pressed at 22 s: song at 18.2 s, box ticked, 29 taps kept; ten taps then replaced the five old ones in that stretch (34 taps), the 13 taps before it untouched. No errors.",
    "path": "versions/v385/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 386,
+   "cycle": 64,
+   "title": "Great draws stand tall on My version's line",
+   "direction": "visual style",
+   "hypothesis": "On My version's line every coming cut looked the same. If the taps that fell on the game's great moments (Setsuna, Mugen, Senba, a phrase's peak) stand taller and gold, he can see the big draw coming two seconds ahead, the way the song's own line marks its drops in gold.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Those marks are drawn 21 px tall in gold instead of 15 px in cream. Checked on the 58 s song with taps on the game's own moments: three great marks (a Kazekiri at 18.2 s, a Kasumi at 32.8 s, the Setsuna at 43.7 s); the first seen on the line a second before it lands. Also run this round, inside My version at 390x844: a press on the song's line forward (to 34.6 s: the 15 cuts due in the next 6 s all made) and back (to 7.3 s), pause in the middle and resume, the pause screen's whole-song row ('61 cuts of yours'), the end of the song (59 of 59 due cuts made, he is never hit), the end card and My version again. One fault found and fixed: after a skip the card said '59 of 61 taps cut' although nothing had been missed; taps passed over by a skip are no longer counted ('59 of 60', the sixtieth being a tap too close to the song's start to answer). Looked at and left alone: a slow tapper (every fourth beat of a 94 BPM song) gets 17 standoffs in 39 cuts; the letterbox comes for a second and a half before each and is not on continuously.",
+   "path": "versions/v386/index.html",
    "date": "2026-12-24"
   }
  ]
