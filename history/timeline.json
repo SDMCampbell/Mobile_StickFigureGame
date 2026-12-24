@@ -1,5 +1,5 @@
 {
- "current_best": 373,
+ "current_best": 374,
  "versions": [
   {
    "version": 0,
@@ -4475,6 +4475,18 @@
    "featured": false,
    "note": "The end card has a fourth row, YOUR TAPS: the count and the first and last tap ('50 cuts \u00b7 0:04 to 0:56'), and under it the whole song as a line with a slash for each tap and the song's gold drop marks, the same picture as on the pause screen. A stretch left untapped in the test (30 to 38 s) shows as a gap. With the box ticked and no taps it says 'None yet. Press Again and tap along'. The row is absent when he has never used the box. Seen at 390x844, 375x553, 844x390 and 1280x800 after a full play of the 58 second song with 50 taps; no errors. The poster gives up 44 px of height for the row. On 375x553 the card was already taller than the screen and scrolls under its buttons; the row adds to that, and the My version button will add more, so the card's height on a short phone is a job for cycle 4.",
    "path": "versions/v373/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 374,
+   "cycle": 62,
+   "title": "Start over, guarded",
+   "direction": "core interaction",
+   "hypothesis": "A player whose taps for a song went wrong can throw them away and tap the song afresh without hunting for where they are stored, and cannot lose them by one stray press.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Beside the count on the end card is a small 'Start over' button (36 px tall, the card's secondary style). One press turns it red and asks 'Press again to clear'; it goes back by itself after four seconds; a second press clears this song's taps here and on the device, the row then reads 'Cleared. Press Again and tap along', and focus goes to Again. The screen reader line says both steps. Tested at 390x844 and 1280x800: one press kept 22 taps, the button reset after 4 s, two presses cleared them and the stored entry, Again started the song with the box still ticked and six new taps were recorded. The card now opens with focus on Again as before (the new button would otherwise have taken it).",
+   "path": "versions/v374/index.html",
    "date": "2026-12-24"
   }
  ]

@@ -7328,6 +7328,9 @@ function musUI() {
 #mu.over .drop{border-color:#d9b45c;color:#efe6d2;background:#2a2522}#mu .bar{height:6px;background:#2e2825;border-radius:3px;overflow:hidden;margin:12px 0 6px}#mu .bar i{display:block;height:100%;width:0;background:#d9b45c;transition:width .15s}
 #mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}
 #mu .rows canvas.strip{grid-column:1/3;display:block;width:100%;height:22px;margin:1px 0 0}
+#mu .rows span.mio{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#mu .rows button.lnk{width:auto;min-height:36px;margin:0;padding:3px 10px;font-size:12px;text-align:center;white-space:nowrap;background:transparent;border:1px solid rgba(239,230,210,.38);color:rgba(239,230,210,.86)}
+#mu .rows button.lnk.arm{border-color:#c8302a;color:#efe6d2;background:rgba(158,15,24,.28)}
 #mu .card:has(canvas.strip) canvas.poster{max-height:max(196px,calc(100dvh - 396px))}
 #mu .foot{position:sticky;bottom:-11px;margin:4px -11px -11px;padding:2px 11px 5px;background:linear-gradient(rgba(26,22,20,0),#1a1614 10px);z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#mu .foot button{margin:4px 0;text-align:center}
 #mu canvas.poster{width:auto;max-width:100%;max-height:max(220px,calc(100dvh - 352px));margin:0}
@@ -7341,7 +7344,7 @@ function musUI() {
   const inp = MUS.inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.style.display = 'none'; document.body.appendChild(inp);
   inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) musFile(f); inp.value = ''; });
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; audioOn();
-    if (a === 'file') inp.click(); else if (a === 'demo') musDemo(+b.dataset.i || 0); else if (a === 'back' || a === 'menu') musToTitle(); else if (a === 'again') { if (MUS.an && MUS.an.live) { musToTitle(); musLivePick(); } else musStart(); } else if (a === 'live' || a === 'pick') { if (a === 'pick') { MUS.tok = {}; musPick(); } else musLivePick(); } else if (a === 'livetab') musLiveGo('tab'); else if (a === 'livemic') musLiveGo('mic'); else if (a === 'another') { musToTitle(); musPick(); } else if (a === 'poster') musSavePoster(); });
+    if (a === 'file') inp.click(); else if (a === 'demo') musDemo(+b.dataset.i || 0); else if (a === 'back' || a === 'menu') musToTitle(); else if (a === 'again') { if (MUS.an && MUS.an.live) { musToTitle(); musLivePick(); } else musStart(); } else if (a === 'live' || a === 'pick') { if (a === 'pick') { MUS.tok = {}; musPick(); } else musLivePick(); } else if (a === 'livetab') musLiveGo('tab'); else if (a === 'livemic') musLiveGo('mic'); else if (a === 'another') { musToTitle(); musPick(); } else if (a === 'poster') musSavePoster(); else if (a === 'mioclear') mioClear(b); });
   ['pointerdown', 'touchstart'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   return el;
 }
@@ -7458,7 +7461,7 @@ const MIO = { on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: 
 function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
 function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
 function mioSet(on) { MIO.on = !!on && mioOK(); MIO.pass = null; }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
-function mioSong() { mioSave(); MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; MIO.kept = 0; }   /* a new song: its own taps */
+function mioSong() { mioSave(); MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; MIO.kept = 0; MIO.cleared = false; MIO.armAt = 0; }   /* a new song: its own taps */
 /* KEPT ON THE DEVICE — his taps for a song stay in this browser (localStorage 'iai_mio_v1', nothing leaves the device), under the song's
    name and length, as hundredths of a second; the twelve songs tapped most recently are kept. They are written when play stops
    (pause, the end, another song, the page hidden) and every few seconds while he taps, and read when the song is picked again. */
@@ -7490,7 +7493,7 @@ function mioTap(x, y, ev) {
   if (P0 && t - P0.t1 < 0.05 && t >= P0.t1) return true;
   if (!P0 || t < P0.t1) { MIO.pass = { t0: t, t1: t }; for (let i = T.length - 1; i >= 0; i--) if (Math.abs(T[i] - t) < 0.05) T.splice(i, 1); }
   else { for (let i = T.length - 1; i >= 0; i--) if (T[i] > P0.t1 && T[i] <= t + 0.05) T.splice(i, 1); P0.t1 = t; }
-  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); if (T.length > MIO_MAX) T.length = MIO_MAX; MIO.dirty = true; MIO.sn++; MIO.tapAt = performance.now();
+  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); if (T.length > MIO_MAX) T.length = MIO_MAX; MIO.dirty = true; MIO.cleared = false; MIO.sn++; MIO.tapAt = performance.now();
   MIO.fx.push({ x: x === null || x === undefined ? W / 2 : x, y: y === null || y === undefined ? (MIO.skyY || GY * 0.6) + 86 * DPR : y, t0: performance.now() }); if (MIO.fx.length > 12) MIO.fx.shift();
   return true;
 }
@@ -7523,11 +7526,21 @@ function mioWhole(x0, x1, y, a, hh) {
 /* THE SONG IS OVER — the end card gets a row for his taps: how many, from where to where, and under it the whole song with a slash
    for each (the same picture as on the pause screen). */
 function mioCardRows() {
-  const an = MUS.an; if (!an || an.live || !an.dur || !(MIO.on || MIO.taps.length)) return ''; mioSave();
+  const an = MUS.an; if (!an || an.live || !an.dur || !(MIO.on || MIO.taps.length || MIO.cleared)) return ''; mioSave();
   const T2 = MIO.taps, n = T2.length, f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
-  if (!n) return '<b>YOUR TAPS</b><span>None yet. Press Again and tap along</span>';
+  if (!n) return '<b>YOUR TAPS</b><span>' + (MIO.cleared ? 'Cleared. ' : 'None yet. ') + (MIO.on ? 'Press Again and tap along' : 'Press Again, tick Make It Your Own and tap along') + '</span>';
   const say = (n === 1 ? '1 cut' : n + ' cuts') + ' · ' + f(T2[0]) + ' to ' + f(T2[n - 1]);
-  return `<b>YOUR TAPS</b><span>${say}</span><canvas class="strip" role="img" aria-label="Your taps across the song: ${say} of ${f(an.dur)}"></canvas>`;
+  return `<b>YOUR TAPS</b><span class="mio"><span>${say}</span><button class="lnk" data-a="mioclear">Start over</button></span><canvas class="strip" role="img" aria-label="Your taps across the song: ${say} of ${f(an.dur)}"></canvas>`;
+}
+/* START OVER — beside the count: the first press asks ('Press again to clear'), the second within four seconds clears this song's taps
+   here and on the device. (Changing one part needs no clearing: tapping over it replaces it.) */
+function mioClear(b) {
+  const now = performance.now();
+  if (!MIO.armAt || now - MIO.armAt > 4000) { MIO.armAt = now; b.textContent = 'Press again to clear'; b.classList.add('arm'); menuSay('Press again to clear your ' + MIO.taps.length + ' cuts for this song.');
+    setTimeout(() => { if (b.isConnected && MIO.armAt && performance.now() - MIO.armAt >= 3990) { MIO.armAt = 0; b.textContent = 'Start over'; b.classList.remove('arm'); } }, 4000); return; }
+  MIO.armAt = 0; MIO.taps = []; MIO.pass = null; MIO.sn = 0; MIO.msg = null; MIO.cleared = true; MIO.dirty = true; mioSave();
+  const r = MUS.el && MUS.el.querySelector('.rows'); if (r) { for (const x of [...r.querySelectorAll('span.mio, canvas.strip')]) { const p = x.previousElementSibling; if (x.matches('span.mio') && p && p.tagName === 'B') p.remove(); x.remove(); } r.insertAdjacentHTML('beforeend', mioCardRows()); panelFit(MUS.el); }
+  const ag = MUS.el && MUS.el.querySelector('button[data-a=again]'); if (ag) ag.focus({ preventScroll: true }); menuSay('Your taps for this song are cleared.');
 }
 function mioStrip(cv) {
   const an = MUS.an, k = Math.min(3, window.devicePixelRatio || 1), w = Math.max(80, Math.round(cv.getBoundingClientRect().width || 280)), h = 22, T2 = MIO.taps;
@@ -7702,7 +7715,7 @@ function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.post
 function musResults() {
   const s = MUS.stats, pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0;
   musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} draws</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span>${mioCardRows()}</div>
-<div class="foot"><button class="go" data-a="again">Again</button><button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${touchUI() ? '◂ Title' : '◂ Title (Esc)'}</button></div>`);
+<div class="foot"><button class="go" data-a="again">Again</button><button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${touchUI() ? '◂ Title' : '◂ Title (Esc)'}</button></div>`, '.foot button');
   const pc = MUS.el.querySelector('canvas.poster'); if (pc) try { musPoster(pc); } catch (e) { pc.remove(); }
   const sc = MUS.el.querySelector('canvas.strip'); if (sc) try { mioStrip(sc); } catch (e) { sc.remove(); }
 }
