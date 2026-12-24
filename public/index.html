@@ -7468,6 +7468,27 @@ function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
   ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d; ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lab, bx + s + 9 * d, cy + 0.5 * d);
   ctx.restore(); ctx.globalAlpha = HUDA;
 }
+/* THE WORDS IN THE SKY — ticked, the sky says what to do: "Tap along to make your own" and a line under it. Held upright the words sit under the moon's ring and over the
+   heads of the samurai and the men (where the moon stands behind him, on a short or a wide upright screen, just over his head); held sideways or on a desktop the moon is
+   off to one side, so they go in the open sky over him, under the slot the kill captions use. They are drawn over the picture, not in it: the hills cross the foot of the moon. */
+function mioSky() {
+  const now = T.real, dtm = Math.min(100, Math.max(0, now - (MIO.skyAt || now))); MIO.skyAt = now;
+  const want = MIO.on && mioOK() && G.mode === 'play' ? (bigCut() || G.roll ? 0.45 : 1) : 0;   /* a quiet standoff does not dim them (a song's intro is where he first reads them); only a cut-in does */
+  MIO.skyA = SET.reduce ? want : clamp((MIO.skyA || 0) + clamp(want - (MIO.skyA || 0), -dtm / 200, dtm / 300), 0, 1);
+  if (!(MIO.skyA > 0.01)) { MIO.skyY = undefined; return; }
+  const M = musSky(), d = DPR, k = clamp(Math.min(W / d / 390, H / d / 520), 1, 1.45), h1 = 19 * k * d, h2 = 12.5 * k * d, gap = 4 * k * d, bh = h1 * 1.15 + gap * 2 + 2 * d + h2 * 1.25;
+  const gs = Math.max(0.13 * M.mr, 11.5 * d), foot = M.my + M.mr * 1.05 + gs * 1.62, head = GY - 70 * S * cam.bz, cap = (M.up ? H * 0.125 : Math.max(96 * FS, GY * 0.3)) + 34 * k * d;
+  const top = Math.max(cap, M.up ? Math.min(foot + 6 * d, head - 6 * d - bh) : head - bh - 0.07 * H);
+  MIO.skyY = MIO.skyY === undefined ? top : MIO.skyY + (top - MIO.skyY) * Math.min(1, dtm / 400);
+  const y = MIO.skyY, rim = pal().rim, ink = rim ? '232,234,242' : '11,9,9', halo = rim ? 'rgba(11,9,9,.9)' : 'rgba(239,230,210,.95)', a = MIO.skyA * HUDA;
+  const l1 = 'Tap along to make your own', l2 = touchUI() ? 'Tap anywhere, in time with the song' : 'Click anywhere or press Space, in time with the song';
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = halo; ctx.shadowBlur = 4 * d;
+  const put = (s, yy, px, w, al) => { ctx.font = `${w} ${Math.round(px)}px ${FONT}`; ctx.fillStyle = `rgba(${ink},${al})`; ctx.globalAlpha = a; ctx.fillText(s, W / 2, yy); ctx.fillText(s, W / 2, yy); };   /* twice: the halo builds up under the letters */
+  put(l1, y + h1 * 0.575, h1, 800, 1); ctx.font = `800 ${Math.round(h1)}px ${FONT}`; const tw = ctx.measureText(l1).width;
+  ctx.shadowBlur = 0; ctx.globalAlpha = a * 0.9; brushBar(W / 2 - tw * 0.32, y + h1 * 1.15 + gap, tw * 0.64, 2.2 * k * d, 1, 'rgba(158,15,24,.9)');
+  ctx.shadowBlur = 4 * d; put(l2, y + h1 * 1.15 + gap * 2 + 2 * d + h2 * 0.625, h2, 700, 0.9);
+  ctx.restore(); ctx.globalAlpha = HUDA;
+}
 /*}MUSMIO*/
 /*MUSSONG{*/
 /* THE EXAMPLE SONG — a real track kept beside the page in music/ and fetched only when it is picked, so the page itself still opens at once.
@@ -7792,7 +7813,7 @@ function drawMusHUD() {
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, yy, x1 - x0, th);
   ctx.fillStyle = COL.red; ctx.fillRect(x0, yy, (x1 - x0) * k, th);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
-  mioHUD(x0, x1, y);
+  mioHUD(x0, x1, y); mioSky();
   if (hov) { const ts = musSeekAt(mp[0], mp[1]), mx = clamp(mp[0], x0 + 18 * DPR, x1 - 18 * DPR); ctx.fillStyle = hudInk(.85); ctx.fillRect(clamp(mp[0], x0, x1) - DPR, y - 5 * DPR, 2 * DPR, 12 * DPR); txt(Math.floor(ts / 60) + ':' + String(Math.floor(ts % 60)).padStart(2, '0'), mx, y - 16 * DPR, 11, hudInk(.85), 'center', 700); }
 }
 addEventListener('keydown', e => {

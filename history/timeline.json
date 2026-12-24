@@ -1,5 +1,5 @@
 {
- "current_best": 366,
+ "current_best": 367,
  "versions": [
   {
    "version": 0,
@@ -4391,6 +4391,18 @@
    "featured": true,
    "note": "Run 13 begins: the owner's 'Make It Your Own'. A tick box with those words sits at the foot of Music Play, 36 px above the song's line, drawn on the canvas like the rest of the HUD and sized in real pixels (18 px box, 14 px words on a phone, 15 on a desktop, a 44 px tall press area). A press on it ticks and unticks it; on a keyboard the key is Y, and the words say so. The screen reader's line for the screen says when it is ticked. It is not shown while listening along, once the song has ended or while paused. Ticking it does nothing else yet. Tried at 390x844, 375x553, 844x390 and 1280x800: the press toggles it, a press 40 px above it does not, and a press on the song's line still skips the song. With the box not ticked two songs replayed at 390x844 make the same plan and the same cuts as v365 (Look It Up 74 of 74, Benjamin Button Disease 53 of 53, largest distance from the beat 24.0 and 8.7 ms).",
    "path": "versions/v366/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 367,
+   "cycle": 61,
+   "title": "Ticked, the sky says what to do",
+   "direction": "content",
+   "hypothesis": "A player who ticks the box reads, without looking away from the fight, what it wants of him: the owner's words 'Tap along to make your own' in the sky below the moon and above the samurai and the men.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Ticking the box brings two lines into the sky over 0.3 s (at once under reduced motion): 'Tap along to make your own', a red brush line under it, and 'Tap anywhere, in time with the song' (with a keyboard: 'Click anywhere or press Space, in time with the song'). On an upright phone they sit under the foot of the moon's ring and over his hat (390x844: 438 px down, his hat at 494). Where the moon stands behind him (375x553 and an upright tablet) they sit just over his head, across the foot of the moon. Sideways and on a desktop the moon is off to the right, so they go in the open sky over him, under the slot the kill captions use. They are drawn over the picture, since the hills cross the foot of the moon, with a pale halo so they read over hills and moon alike. First version dimmed them in a quiet standoff, as the moon's ring is dimmed; a song's intro is a standoff and is exactly where he first reads them, so now only a cut-in dims them. Filmed at 390x844, 375x553, 768x1024, 844x390 and 1280x800 at 12 s and 48 s of Doog Goes Round, and under reduced motion. Nothing is recorded yet.",
+   "path": "versions/v367/index.html",
    "date": "2026-12-24"
   }
  ]
