@@ -1217,7 +1217,8 @@ cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', pt
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
 addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 addEventListener('blur', () => { for (const k in keySide) delete keySide[k]; for (const s of ['L', 'R']) if (held[s]) { held[s].dead = true; held[s] = null; } active = null; if (G.mode === 'play' && !G.music) G.mode = 'pause'; });   /* Music Play keeps going when the window loses focus: the song is playing and he fights on his own, so there is nothing to protect by stopping it; a hidden page still pauses */
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') G.mode = 'pause'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') G.mode = 'pause'; if (document.hidden) mioSave(); });
+window.addEventListener('pagehide', () => mioSave());
 
 /* =========================================================================
    ENEMIES
@@ -7028,6 +7029,7 @@ function musTrim(B) {   /* a quiet song gets quieter effects: the sword sits the
   return clamp(Math.sqrt(s / Math.max(1, n)) / 0.19, 0.3, 1);
 }
 function musStart(at) {   // the world of the normal game, without its waves: the director brings the men (at: start from this second of the song, see musSeek)
+  MIO.pass = null;   /* Make It Your Own: a new start or a skip ends his take, so taps made after it replace only the stretch he taps over */
   at = at > 0 ? at : 0; musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
   startGame();
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
@@ -7450,11 +7452,29 @@ async function musLoad(ab, name) {
 /* MAKE IT YOUR OWN (run 13) — a tick box at the foot of Music Play, just above the song's line. Ticked, the player taps along with the song and each tap is kept as a
    place for a cut; when he has tapped the song through, "My version" plays it again with his taps as the key for the attacks. This block holds the box, his taps, their
    line and the plan made from them. With the box not ticked nothing here runs and Music Play is as it was. Not while listening along (there is no song to keep time by). */
-const MIO = { on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null };
+const MIO = { on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
 function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
 function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
 function mioSet(on) { MIO.on = !!on && mioOK(); MIO.pass = null; }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
-function mioSong() { MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; }   /* a new song: its own taps */
+function mioSong() { mioSave(); MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; MIO.kept = 0; }   /* a new song: its own taps */
+/* KEPT ON THE DEVICE — his taps for a song stay in this browser (localStorage 'iai_mio_v1', nothing leaves the device), under the song's
+   name and length, as hundredths of a second; the twelve songs tapped most recently are kept. They are written when play stops
+   (pause, the end, another song, the page hidden) and every few seconds while he taps, and read when the song is picked again. */
+const MIO_KEY = 'iai_mio_v1', MIO_MAX = 4000;
+function mioId() { const an = MUS.an; return an && !an.live && an.dur ? (MUS.name || 'song') + '|' + Math.round(an.dur * 10) : null; }
+function mioStore() { try { const o = JSON.parse(localStorage.getItem(MIO_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function mioSave() {
+  if (!MIO.dirty) return; MIO.dirty = false; MIO.savedAt = performance.now(); const id = mioId(); if (!id) return;
+  try { const o = mioStore(); if (MIO.taps.length) o[id] = { at: Date.now(), c: MIO.taps.slice(0, MIO_MAX).map(t => Math.round(t * 100)) }; else delete o[id];
+    const ks = Object.keys(o); if (ks.length > 12) { ks.sort((a, b) => (o[a].at || 0) - (o[b].at || 0)); for (const k of ks.slice(0, ks.length - 12)) delete o[k]; }
+    localStorage.setItem(MIO_KEY, JSON.stringify(o)); } catch (e) {}
+}
+function mioLoad() {
+  const id = mioId(); if (!id) return; const r = mioStore()[id]; if (!r || !Array.isArray(r.c)) return; const dur = MUS.an.dur, out = [];
+  for (const c of r.c) { const t = c / 100; if (typeof c === 'number' && t >= 0 && t <= dur && (!out.length || t - out[out.length - 1] >= 0.05)) out.push(t); }
+  MIO.taps = out.slice(0, MIO_MAX); MIO.kept = MIO.taps.length;
+}
+function mioKeep() { if (MIO.dirty && (G.mode !== 'play' || MUS.ended || performance.now() - MIO.savedAt > 3000)) mioSave(); }
 function mioBoxAt(x, y) { const b = MIO.box; return !!(b && G.mode === 'play' && mioOK() && T.real - b.at < 250 && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); }
 /* A TAP — a press anywhere but the pause seal, the box and the song's line (or Space, Enter or a direction key) while the box is ticked. It is kept as a second of the
    song: the song's clock as it is being heard, taken back by the time the press waited to be handled (a press can wait most of a frame). Two presses within a twentieth
@@ -7468,7 +7488,7 @@ function mioTap(x, y, ev) {
   if (P0 && t - P0.t1 < 0.05 && t >= P0.t1) return true;
   if (!P0 || t < P0.t1) { MIO.pass = { t0: t, t1: t }; for (let i = T.length - 1; i >= 0; i--) if (Math.abs(T[i] - t) < 0.05) T.splice(i, 1); }
   else { for (let i = T.length - 1; i >= 0; i--) if (T[i] > P0.t1 && T[i] <= t + 0.05) T.splice(i, 1); P0.t1 = t; }
-  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); MIO.sn++; MIO.tapAt = performance.now();
+  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); if (T.length > MIO_MAX) T.length = MIO_MAX; MIO.dirty = true; MIO.sn++; MIO.tapAt = performance.now();
   MIO.fx.push({ x: x === null || x === undefined ? W / 2 : x, y: y === null || y === undefined ? (MIO.skyY || GY * 0.6) + 86 * DPR : y, t0: performance.now() }); if (MIO.fx.length > 12) MIO.fx.shift();
   return true;
 }
@@ -7527,7 +7547,7 @@ function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
   rr(bx + 0.75 * d, by + 0.75 * d, s - 1.5 * d, s - 1.5 * d, 3 * d); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
   if (MIO.on) { ctx.strokeStyle = COL.red; ctx.lineWidth = 2.6 * d; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(bx + 4 * d, by + 9.5 * d); ctx.lineTo(bx + 7.4 * d, by + 12.9 * d); ctx.lineTo(bx + 14.2 * d, by + 5 * d); ctx.stroke(); }
   ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d; ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lab, bx + s + 9 * d, cy + 0.5 * d);
-  if (MIO.on) { const n = MIO.taps.length; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(239,230,210,.88)'; ctx.fillText(n === 1 ? '1 cut' : n + ' cuts', x1, cy + 0.5 * d); }
+  if (MIO.on || MIO.taps.length) { const n = MIO.taps.length; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = MIO.on ? 'rgba(239,230,210,.88)' : 'rgba(239,230,210,.6)'; ctx.fillText((n === 1 ? '1 cut' : n + ' cuts') + (MIO.on ? '' : ' kept'), x1, cy + 0.5 * d); }
   ctx.restore(); ctx.globalAlpha = HUDA;
 }
 /* THE WORDS IN THE SKY — ticked, the sky says what to do: "Tap along to make your own" and a line under it. Held upright the words sit under the moon's ring and over the
@@ -7538,6 +7558,7 @@ function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
    the instruction comes back. One line gives way to the next in a quarter of a second. */
 function mioWords() {
   const n = MIO.sn, idle = performance.now() - MIO.tapAt > 8000, k = clamp(musClock() / Math.max(1, MUS.an.dur), 0, 1);
+  if (!n && MIO.taps.length) return ['Tap along to make your own', (MIO.taps.length === 1 ? 'Your 1 cut is kept.' : 'Your ' + MIO.taps.length + ' cuts are kept.') + ' Tap over a part to change it'];   /* ticked again with taps from before */
   if (!n || idle) return ['Tap along to make your own', touchUI() ? 'Tap anywhere, in time with the song' : 'Click anywhere or press Space, in time with the song'];
   const l1 = k >= 0.88 && n >= 12 ? 'Nearly there' : k >= 0.5 && k < 0.56 && n >= 12 ? 'Halfway there' : n < 6 ? 'That\u2019s it' : n < 20 ? 'Keep it going' : n < 50 ? 'You\u2019ve got it' : n < 100 ? 'This one is yours' : ['Don\u2019t stop now', 'Keep it going', 'This one is yours'][Math.floor((n - 100) / 60) % 3];
   return [l1, n < 20 ? 'Every tap becomes a cut' : ''];
@@ -7610,7 +7631,7 @@ async function musLoadBuf(buf, name, tok) {
     const an = await musAnalyze(mono, sr, k => musProg(0.1 + 0.9 * k, k < 0.75 ? 'Finding the beat…' : k < 0.9 ? 'Counting the tempo…' : 'Marking the bars and the drops…'), () => new Promise(r => setTimeout(r, 0)));
     if (MUS.tok !== tok) return;
     an.ms = Math.round(performance.now() - t0);
-    Object.assign(MUS, { buf, an, name }); mioSong();
+    Object.assign(MUS, { buf, an, name }); mioSong(); mioLoad();
     musStart();
     if (!an.free && !MUS.plan.length) { musToTitle(); musPick('That clip is too short to fight to — pick a song of at least ten seconds.'); }
   }
@@ -7886,7 +7907,7 @@ function drawMusHUD() {
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, yy, x1 - x0, th);
   ctx.fillStyle = COL.red; ctx.fillRect(x0, yy, (x1 - x0) * k, th);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
-  mioHUD(x0, x1, y); mioSky(); mioFx();
+  mioHUD(x0, x1, y); mioSky(); mioFx(); mioKeep();
   if (hov) { const ts = musSeekAt(mp[0], mp[1]), mx = clamp(mp[0], x0 + 18 * DPR, x1 - 18 * DPR); ctx.fillStyle = hudInk(.85); ctx.fillRect(clamp(mp[0], x0, x1) - DPR, y - 5 * DPR, 2 * DPR, 12 * DPR); txt(Math.floor(ts / 60) + ':' + String(Math.floor(ts % 60)).padStart(2, '0'), mx, y - 16 * DPR, 11, hudInk(.85), 'center', 700); }
 }
 addEventListener('keydown', e => {

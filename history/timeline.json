@@ -1,5 +1,5 @@
 {
- "current_best": 371,
+ "current_best": 372,
  "versions": [
   {
    "version": 0,
@@ -4451,6 +4451,18 @@
    "featured": true,
    "note": "On the pause screen his taps stand as a row of small slashes on the song's own bar, under the song's name, from the first second of the song to the last; the bar is wider for it (300 px instead of 220) and the time line counts them ('0:50 / 4:40 \u00b7 35 cuts of yours'). The newest tap is red. Close taps run into a band at under a pixel a second, which is what this view is for: tapped and not tapped (a five second gap left in the test shows as a gap). A press on his row skips the song there, as a press on the bar does (pressed a tenth of the way along: the song went to 27.7 s, the taps were kept). Shown at 390x844, 844x390 and 1280x800. Not shown at 375x553: that screen is too short for the song's bar on the pause screen at all (the song's name and time go onto RESUME there), so his whole-song line waits for the end card on such a phone. Found on the way: the test's idle step drew only its last frame, so the pause screen never faded in on film; fixed in the test tool, not the game.",
    "path": "versions/v371/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 372,
+   "cycle": 62,
+   "title": "His taps are kept on the device",
+   "direction": "core interaction",
+   "hypothesis": "The owner said yes to keeping taps on the device. A player who closes the page or picks another song finds his taps there when he comes back to the song, and can change one part without losing the rest.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The taps for a song stay in this browser (nothing is sent anywhere), under the song's name and length; the twelve songs tapped most recently are kept. They are written when he pauses, when the song ends, on another song, when the page is hidden, and every three seconds while he taps. Test at 390x844 (touch) and 1280x800 (Space): 17 taps, page reloaded, same song picked: 17 taps back, none more than 3.3 ms from where it was; another song has none; back on the first song they are there. With taps kept and the box not ticked the row says '17 cuts kept' in a quiet tone; ticked, the sky says 'Your 17 cuts are kept. Tap over a part to change it' until he taps. Also fixed here: a skip forward used to count as the same take, so the next tap would have wiped every older tap between; now a skip or a new start ends the take (skipped to 99 s and tapped: the 17 earlier taps stayed). Main's tenth song (PR 16) is merged in from this version on.",
+   "path": "versions/v372/index.html",
    "date": "2026-12-24"
   }
  ]
