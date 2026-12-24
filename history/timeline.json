@@ -1,5 +1,5 @@
 {
- "current_best": 390,
+ "current_best": 391,
  "versions": [
   {
    "version": 0,
@@ -4679,6 +4679,18 @@
    "featured": false,
    "note": "While the box is ticked the canvas's description reads 'Make It Your Own is ticked: Space, the arrow keys, A and D are taps; Y unticks it', and the live line says 'Make It Your Own: First tap counted', '10 taps counted', '25 taps counted' and so on every 25 (short, so the song's name is not read again each time). Unticked with taps kept it says '40 taps of yours are kept for this song' and the help adds 'V: My version, the song played from your 40 taps'; in My version 'V: back to tapping'. Run with the keyboard alone at 1280x800: Y, forty taps on Space, both arrows, A and D (40 of 40 counted), Y, V, V. Also run under reduced motion at 390x844, whole path: the row steps up at once, the sky words appear at once, the tap ring does not grow, and My version cut 58 of 58 within 0.2 ms; nothing needed changing there. No errors.",
    "path": "versions/v390/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 391,
+   "cycle": 65,
+   "title": "A dropped file without a steady beat",
+   "direction": "core interaction",
+   "hypothesis": "The feature was only ever tested on the example songs, which all have a steady beat. A player's own file, and one the game reads as free time, must take the whole path too; and fast taps there should be answered as they are elsewhere.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Test file: 40 s of irregular plucked notes made in the page and dropped in as 'Rubato sketch.wav' (the game reads it as free time: no beat grid, its own plan 15 slow cuts). Whole path at 390x844 and 1280x800: tick, 39 taps at uneven gaps (0.25 to 2.2 s), kept under the file's name and length, end card with My version, My version: 39 of 39 cut on the tap, no errors. One thing changed: in a free song a fast run of taps was not made into one draw (16 of 56 taps were dropped in a test with runs of three and four); the run rule now applies there too: 56 taps, 29 draws, all made, 51 kills. Standoffs, the game's own draws and the delay correction stay off in free songs (they need a beat grid).",
+   "path": "versions/v391/index.html",
    "date": "2026-12-24"
   }
  ]

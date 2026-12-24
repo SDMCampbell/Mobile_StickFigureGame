@@ -7700,7 +7700,7 @@ function mioPlan(an, taps) {
     const nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b = run > 1 ? null : own.get(k); while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
     const i = free ? -1 : bi, quick = () => ({ t, i, pos: free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1, thin: 1 });
     let h = null;
-    if (run > 1 && !free && MIO.var !== 'norun') for (const kind of run === 4 ? ['midare', 'kaze'] : ['kaze', 'midare']) {   /* Midare always makes four cuts, so it is the first choice only for four taps; the line (one man a tap) has the longer wind-up and may not fit */
+    if (run > 1 && MIO.var !== 'norun') for (const kind of run === 4 ? ['midare', 'kaze'] : ['kaze', 'midare']) {   /* Midare always makes four cuts, so it is the first choice only for four taps; the line (one man a tap) has the longer wind-up and may not fit */
       const c = quick(), g = clamp((T2[k + run - 1] - t) / (run - 1), 0.07, 0.17); delete c.thin; c.kind = kind; c.lead0 = MUS_LEAD[kind]; c.n = run; c.sub = g; c.run = run;
       if (rel(c) > 0.9 && after(last, c)) { h = c; k += run - 1; break; } }
     if (b) { const c = Object.assign({}, b, { t, i, mio: 1, cine: Object.assign({}, b.cine) }); delete c.echo; delete c.ecT; delete c.rm; delete c.vs; delete c.drop;
