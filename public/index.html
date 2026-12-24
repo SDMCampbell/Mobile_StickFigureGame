@@ -6790,6 +6790,9 @@ function musFlinch(d) {   /* the men near a man who falls flinch, the nearest fi
 function musRoamU() { const p = MUS.an.period || 0.5; return p < 0.4 ? 2 * p : p; }   /* the unit of movement: a beat, two at a fast tempo */
 function musRoamH(i, k) { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }   /* the same roam every time the song is played */
 function musRoamLim() { const fr = VIEW / Math.max(0.3, cam.z / cam.bz) - 34 * R; return Math.max(40, Math.min(Math.max(150 * R, Math.min(200 * R, 0.55 * fr)), fr)); }   /* (v353) up to 200 where the picture is wide enough that 150 leaves him in its middle third */   /* (v344) and never more than 150 units: on a wide screen the frame would let him cross 700 units a beat, which is a flicker, not a movement */   /* how far from where he stands the frame still holds him */
+function musRoamPath(x, e0) {   /* (v356) is this place one a man is about to walk through on the way to his mark? */
+  for (const o of enemies) { if (o === e0 || o.dead || o.frozen || o.st !== 'walk' || !o.musWant) continue; const d = o.x - P.x, sd = sgn(d) || 1; if (Math.abs(d) < 320 * R && sgn(x) === sd && Math.abs(x) > o.musWant - 26 && Math.abs(x) < Math.abs(d) + 10) return true; } return false;
+}
 function musRoamSpots() {   /* where he could appear (offsets from where he truly stands): beyond a man, before a man, or on open ground toward an edge */
   const lim = musRoamLim(), out = [], live = enemies.filter(e => !e.dead && !e.frozen && !e.ent && e.y < 8 && Math.abs(e.x - P.x) < lim + 30);
   const half = VIEW / Math.max(0.3, cam.z / cam.bz) - 30 * R, seen = x => Math.abs(P.x + x - cam.x) <= half;   /* (v344) the picture is not always centred on him: the place must be inside it as it stands */
@@ -6871,7 +6874,17 @@ function musRoam(t) {
   if (ev) { if (t < ev.tb) { setPose('deep', 26); MUS.kataT = T.real + 80; return; } musRoamGo(RO, ev, t); RO.ev = null; return; }   /* he sinks, and on the beat he is there */
   const rm = musRoamAt(t + 0.1); if (!rm && !RO.x) return;
   const B = an.beats, u = musRoamU(), st = (an.period || 0.5) < 0.4 ? 2 : 1; let i = RO.bi || 0; if (i >= B.length || B[i] < t - 2) i = 0; while (i < B.length && (B[i] <= t - 0.005 || ((i - an.down) % st + st) % st)) i++; RO.bi = Math.max(0, i - 2);
-  const tb = B[i]; if (tb === undefined || tb - t > 0.09 || i === RO.ui) return; RO.ui = i;   /* decided a sink's length before the beat */
+  const tb = B[i];
+  /* THE SLIP (v356): after a leap he often stands where the next man to be cut must walk, and the man walked straight through him (a man on top of him for 0.3 to 0.6 s,
+     five times in Doog Goes Round's opening). Now, when a man walking in comes within 34 units of where he stands off his mark, he is gone on the next quarter of a unit
+     and stands behind that man, 42 units the other side - if that place is clear, in the picture, and there is time before the next unit's decision; and if another
+     man follows close behind the first, he goes home over their heads instead, landing on the next beat. */
+  if (rm && tb !== undefined && Math.abs(RO.x) > 20 && !RO.atk && !P.air && !P.hide && t - (RO.slT || -9) > 0.5) { const ax = P.x + RO.x; let w = null;
+    for (const e of enemies) if (!e.dead && !e.frozen && !e.ent && e.st === 'walk' && Math.abs(e.x - ax) < 34 && Math.abs(e.x - ax) > 8 && sgn(P.x - e.x) === sgn(ax - e.x) && (!w || Math.abs(e.x - ax) < Math.abs(w.x - ax))) w = e;
+    if (w) { const q4 = u / 4; let tg = tb; while (tg - q4 > t + 0.04) tg -= q4; const x1 = w.x - P.x - sgn(P.x - w.x) * 42, half = VIEW / Math.max(0.3, cam.z / cam.bz) - 30 * R;
+      if (tg <= tb - 0.12 && Math.abs(x1) <= musRoamLim() + 20 && Math.abs(P.x + x1 - cam.x) <= half && !enemies.some(e => !e.dead && !e.frozen && e !== w && Math.abs(e.x - P.x - x1) < 26)) { RO.slT = t; RO.ev = { k: 'slip', x1, e: w, tb: tg }; return; }
+      if (tb - t >= 0.38) { RO.slT = t; RO.ev = { k: 'jump', x0: RO.x, x1: 0, t0: tb - Math.min(0.62, tb - t - 0.03), tb, h: 80, flip: 1 }; return; } } }   /* no room behind him (another man follows): home over their heads, landing on the beat */
+  if (tb === undefined || tb - t > 0.09 || i === RO.ui) return; RO.ui = i;   /* decided a sink's length before the beat */
   const homeB = tq => rel - tq < 0.3 + 0.75 * u;
   if (!rm || homeB(tb)) { if (RO.x) { const a0 = RO.atk && Math.abs(RO.atk.tc - tb) < 0.03 && rm && rel - tb >= 0.62 ? RO.atk : null;
       if (a0) { a0.hi = 1; RO.ev = { k: 'duck', tb, f: sgn(a0.e.x - P.x - RO.x) || P.face, then: tb + 0.24 }; }   /* (v350) a man's cut that falls on this unit is ducked first, and he is home a quarter of a second after the beat */
@@ -6904,12 +6917,12 @@ function musRoam(t) {
   if (elig.length) {   /* the approach */
     const oth = elig.filter(q => q.e !== RO.lastE), pool = oth.length ? oth : elig, front = (RO.apN = (RO.apN || 0) + 1) % 3 !== 0, p2 = pool.filter(q => !q.beh === front), p3 = p2.length ? p2 : pool;
     const q = p3[Math.floor(musRoamH(i, 1) * p3.length)]; RO.lastE = q.e;
-    if (two && !end && Math.abs(q.x - RO.x) <= 170 && over(RO.x, q.x) && (RO.lpN = (RO.lpN || 0) + 1) % 2 === 0) { leap(q.x); return; }
+    if (two && !end && Math.abs(q.x - RO.x) <= 170 && over(RO.x, q.x) && !musRoamPath(q.x, q.e) && (RO.lpN = (RO.lpN || 0) + 1) % 2 === 0) { leap(q.x); return; }   /* a leap commits him to a place for a unit and more: not one in a walking man's road */
     if (flurry(q)) return;
     flash(q, true); return;
   }
   { let q = c[0]; for (const o of c) if (Math.abs(o.x - RO.x) > Math.abs(q.x - RO.x)) q = o;   /* the open field */
-    if (two && !end && Math.abs(q.x - RO.x) <= 170 && (RO.opN = (RO.opN || 0) + 1) % 2 === 0) { leap(q.x); return; }
+    if (two && !end && Math.abs(q.x - RO.x) <= 170 && !musRoamPath(q.x, null) && (RO.opN = (RO.opN || 0) + 1) % 2 === 0) { leap(q.x); return; }
     if (flurry(q)) return;
     flash(q, true); }
 }

@@ -1,5 +1,5 @@
 {
- "current_best": 355,
+ "current_best": 356,
  "versions": [
   {
    "version": 0,
@@ -4271,6 +4271,18 @@
    "featured": false,
    "note": "Filmed the same six seconds of Doog Goes Round's opening under reduced motion before and after (a frame every half second, set one above the other). Before: the bars slide in and out twice and the frame pushes in each time. After: the frame is drawn back and holds, no bars, no creep; he stands on his mark, the men come to him and the cuts fall on their beats. None of the movement, its sounds, the men's cuts at him, the ring's step or the wind: checked in the logs (0 movements, drawn offset 0 on every frame of three songs). The quiet part's cuts keep their three kinds. Played under reduced motion: Doog Goes Round at 390x844 and 844x390, Country Yeet, Chord's Prayer, Benjamin Button Disease: all planned cuts made, misses 0, largest distance from the beat 22 ms. Switching the setting on mid-movement still puts him home at once (pause12.js). Six songs at the normal setting: all planned cuts made, misses 0, largest distance from the beat 24 ms. This reverses a decision of mine from cycle 2 (reduced motion keeps v326's staging); the reason is the film above.",
    "path": "versions/v355/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 356,
+   "cycle": 59,
+   "title": "Cycle check: men no longer walk straight through him",
+   "direction": "core interaction",
+   "hypothesis": "The cycle check passes, but the frame count from v354 stood: a man on top of his drawn place on 18% of the frames he spends off his mark. If that is always the same situation it can be answered with a movement, which is more of what was asked for, not less.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Cycle check first: the ending's edge cases (edge.js: reduced motion, play again, quit during the ending, pause during it, a tap after the music), Doog Goes Round's ending in a quiet part filmed (leap, home, last cut, sheathing: clean), more sizes (Look It Up and Chord's Prayer at 844x390, Dani's Eyebrow at 1280x800), battle against v326 (89 situations the same, 15 differing only in the test-clock column): nothing to fix. Then the overlaps. Listed every one in Doog Goes Round: all five were the same thing, the next man to be cut walking to his mark straight through the place the samurai had just leapt to, on top of him for 0.3 to 0.6 s. Three attempts. (1) A sway aside: never fired, there is no spare time at that point of the cycle. (2) Never choosing a place in a walking man's road: overlaps gone but movement fell from 8.5 to 5.4 moves in 10 s (Country Yeet 7.3 to 3.0), which undoes the point of the run; dropped. (3) Kept: a leap, which commits him for a unit and more, is not made to a place in a walking man's road; and if a walking man still comes within 34 units he is gone on the next quarter-unit and stands behind that man (the slip), or, if another man follows close, he goes home over their heads, landing on the beat. Measured: a man within 26 units on 2% of those frames in Doog Goes Round (was 18%), 3% in Country Yeet (was 8%), 0 in the others; movement 8.9 moves in 10 s (was 8.5), Country Yeet 8.5 (was 7.3); 8 men's cuts at him, 6 dodged in place; never a landing followed by a take-off inside 0.3 s. Wide sizes, pause and seek rechecked. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v356/index.html",
    "date": "2026-12-24"
   }
  ]
