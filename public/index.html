@@ -1194,8 +1194,9 @@ cv.addEventListener('pointerdown', e => {
     PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
   if (G.music && mioBtnAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; if (MIO.play) mioBack(true); else mioMine(); return; }   /* My version / Back to tapping, on the box's row */
-  if (G.music && mioBoxAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioSet(!MIO.on); return; }   /* the tick box: Make It Your Own */
-  if (G.music && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
+  const flow = G.music && G.mode === 'play' && MIO.on && mioOK() && performance.now() - MIO.tapAt < 1200;   /* in the middle of tapping (a tap in the last 1.2 s) a press that lands on the box or on the song's line, where thumbs are, is one more tap: it must not untick the box or throw the song elsewhere */
+  if (G.music && !flow && mioBoxAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioSet(!MIO.on); return; }   /* the tick box: Make It Your Own */
+  if (G.music && !flow && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
   if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioTap(x, y, e); return; }   /* ticked: a press anywhere else is a tap along */
   MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
   if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; } }   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */

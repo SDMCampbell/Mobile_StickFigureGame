@@ -1,5 +1,5 @@
 {
- "current_best": 388,
+ "current_best": 389,
  "versions": [
   {
    "version": 0,
@@ -4655,6 +4655,18 @@
    "featured": false,
    "note": "The second line is 'Every tap becomes a cut' for the first 20 taps, then 'My version plays them back at the end' up to 60 taps, then nothing. When he stops for eight seconds: 'Tap along to make your own / 55 cuts so far, kept for My version'. In the last three and a half percent of the song the first line is 'My version is next'. Logged over a whole take of the 58 s song at 390x844 and 1280x800 (94 taps with an eleven second pause): That's it (tap 1), Keep it going (6), You've got it (20), This one is yours (50), Halfway there, the kept-so-far line during the pause, Nearly there (51 s), My version is next (56 s). No errors.",
    "path": "versions/v388/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 389,
+   "cycle": 64,
+   "title": "A stray press cannot break a take",
+   "direction": "core interaction",
+   "hypothesis": "The tick box and the song's line sit at the foot of a phone, where thumbs tap. One press landing on the line threw the song to another place, one on the box unticked it and his taps silently stopped counting. If a press there counts as a tap while he is in the middle of tapping, a take cannot be broken by where his thumb lands.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "While the box is ticked and his last tap is less than 1.2 s old, a press on the box or on the song's line is one more tap. Once he has paused his tapping for longer, the box unticks and the line skips as before. Tested at 390x844 and 844x390: 25 presses in rhythm, a third each on the open screen, the song's line and the box: 25 taps, box still ticked, song not moved; 2.5 s after the last tap a press on the line skipped the song (to 40.1 s) and a press on the box unticked it. What it cannot catch: the first tap after a pause, if it lands on the line. No errors.",
+   "path": "versions/v389/index.html",
    "date": "2026-12-24"
   }
  ]
