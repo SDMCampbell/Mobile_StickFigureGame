@@ -1,5 +1,5 @@
 {
- "current_best": 396,
+ "current_best": 397,
  "versions": [
   {
    "version": 0,
@@ -4751,6 +4751,18 @@
    "featured": false,
    "note": "Every example song played to the end at 390x844 with the box untouched, in v365 and in this build (the tenth song, which v365 does not have, against main): plan and cut times equal on all ten (167, 74, 121, 162, 174, 53, 54, 154, 124 and 54 cuts, no misses, largest distance from the beat 24 ms, as before). Frame by frame (samurai's place, pose, kills, dice) for two songs run one at a time: 0 of 5607 frames differ on Look It Up and 0 of 3689 on Maybe JFK's Head. Three play-throughs at once on this machine make the same build differ from itself frame by frame (v365 against v365: 4882 of 5607), so frames are compared only from runs made alone. No errors in 24 play-throughs. The README gains a paragraph on Make It Your Own. The game file is v395's.",
    "path": "versions/v396/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 397,
+   "cycle": 66,
+   "title": "The whole path on eight screens; the end card fits on tablets",
+   "direction": "layout",
+   "hypothesis": "The whole path (tick, tap a song through, pause, end card, My version, a press and Y while it plays, pause, its end card, Back to tapping) has been run at two or three sizes at a time. Run on every size at once it should show where the new rows and buttons do not fit.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Whole path at 390x844, 375x553, 320x568, 844x390, 667x375, 768x1024, 1280x800 and 412x915 at 3x: on all eight, 50 taps made 50 cuts in My version, each within 1 ms of its tap; a press and Y during My version changed nothing; both cards showed the right buttons with the first one focused; Back to tapping returned with the box ticked and 50 taps. No errors. It found one fault: on a 768x1024 tablet the end card with taps was 94 px too tall and the YOUR TAPS row sat under the buttons. Cause: the card was fitted to the screen before the poster was drawn, when the poster's canvas still had its empty size; and on tablets, where the card is drawn 1.22 times larger, the height allowed for the poster was not divided by that. Fixed both (the card is fitted again once the poster is drawn; the tablet rule divides). End card measured at twelve sizes, with taps and without, against v365: phones without taps are the same to the pixel as v365; with taps everything fits (the largest leftover is 1 px at 390x844). A tablet held sideways (1024x768, 1180x820) was already cut off in v365 without any taps (rows 32 to 92 px under the buttons); it fits now, with a smaller poster. Not on a real tablet.",
+   "path": "versions/v397/index.html",
    "date": "2026-12-24"
   }
  ]
