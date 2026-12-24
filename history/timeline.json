@@ -1,5 +1,5 @@
 {
- "current_best": 386,
+ "current_best": 387,
  "versions": [
   {
    "version": 0,
@@ -4631,6 +4631,18 @@
    "featured": false,
    "note": "Those marks are drawn 21 px tall in gold instead of 15 px in cream. Checked on the 58 s song with taps on the game's own moments: three great marks (a Kazekiri at 18.2 s, a Kasumi at 32.8 s, the Setsuna at 43.7 s); the first seen on the line a second before it lands. Also run this round, inside My version at 390x844: a press on the song's line forward (to 34.6 s: the 15 cuts due in the next 6 s all made) and back (to 7.3 s), pause in the middle and resume, the pause screen's whole-song row ('61 cuts of yours'), the end of the song (59 of 59 due cuts made, he is never hit), the end card and My version again. One fault found and fixed: after a skip the card said '59 of 61 taps cut' although nothing had been missed; taps passed over by a skip are no longer counted ('59 of 60', the sixtieth being a tap too close to the song's start to answer). Looked at and left alone: a slow tapper (every fourth beat of a 94 BPM song) gets 17 standoffs in 39 cuts; the letterbox comes for a second and a half before each and is not on continuously.",
    "path": "versions/v386/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 387,
+   "cycle": 64,
+   "title": "The phone answers his taps, not the game's cuts",
+   "direction": "core interaction",
+   "hypothesis": "While he taps along, the phone buzzed for the game's own cuts, which fall at other moments than his taps: the one thing he feels in his hand contradicted what he was doing. If it buzzes briefly for each tap instead and keeps quiet for the game's cuts, his hand gets his own rhythm back.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "With the box ticked each tap gives a 10 ms buzz and the game's kills give none; unticked, and in My version, the game buzzes as before (My version's cuts are his taps). It follows the existing Screen shake and buzz setting. Measured with the vibration call recorded, 390x844: 12 s unticked: 18 buzzes for 22 kills (14 and 30 ms, as before); 12 s ticked: 26 taps, 26 buzzes of 10 ms, none for the 32 kills meanwhile; unticked again: the game's buzzes return; setting off: none. No errors. Not verified: the feel on a real phone (iPhones do not buzz from a web page at all).",
+   "path": "versions/v387/index.html",
    "date": "2026-12-24"
   }
  ]

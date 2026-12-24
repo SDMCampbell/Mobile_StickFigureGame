@@ -667,7 +667,9 @@ function ambUpdate() {
   AMB.wind.g.gain.setTargetAtTime(windV, t, 0.4); AMB.wind.fl.frequency.setTargetAtTime([420, 300, 520, 650][pl] * (0.8 + 0.5 * gust), t, 0.6);
   AMB.rain.g.gain.setTargetAtTime(rainV, t, 0.6);
 }
-function buzz(ms) { if (SET && SET.shake && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+function buzz(ms, tap) {   /* Make It Your Own: while he taps along, the phone answers his taps and keeps quiet for the game's own cuts, which fall at other moments */
+  if (!tap) { let rec = false; try { rec = MIO.on && G.mode === 'play'; } catch (e) {} if (rec) return; }
+  if (SET && SET.shake && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
 function duck(to, ms) { if (!AC || !MASTER) return; const t = AC.currentTime; MASTER.gain.cancelScheduledValues(t); MASTER.gain.setValueAtTime(MASTER.gain.value, t); MASTER.gain.linearRampToValueAtTime(to * 1.13 * (G.music ? MUS.sfx : 1), t + ms / 1000); }
 const SFX = {
   // the draw: steel leaving the saya
@@ -7499,7 +7501,7 @@ function mioTap(x, y, ev) {
   if (P0 && t - P0.t1 < 0.05 && t >= P0.t1) return true;
   if (!P0 || t < P0.t1) { MIO.pass = { t0: t, t1: t }; for (let i = T.length - 1; i >= 0; i--) if (Math.abs(T[i] - t) < 0.05) T.splice(i, 1); }
   else { for (let i = T.length - 1; i >= 0; i--) if (T[i] > P0.t1 && T[i] <= t + 0.05) T.splice(i, 1); P0.t1 = t; }
-  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); if (T.length > MIO_MAX) T.length = MIO_MAX; MIO.dirty = true; MIO.cleared = false; MIO.sn++; MIO.tapAt = performance.now();
+  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); if (T.length > MIO_MAX) T.length = MIO_MAX; MIO.dirty = true; MIO.cleared = false; MIO.sn++; MIO.tapAt = performance.now(); buzz(10, true);
   MIO.fx.push({ x: x === null || x === undefined ? W / 2 : x, y: y === null || y === undefined ? (MIO.skyY || GY * 0.6) + 86 * DPR : y, t0: performance.now() }); if (MIO.fx.length > 12) MIO.fx.shift();
   return true;
 }
