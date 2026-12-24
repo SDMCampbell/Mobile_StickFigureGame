@@ -1,5 +1,5 @@
 {
- "current_best": 328,
+ "current_best": 329,
  "versions": [
   {
    "version": 0,
@@ -3947,6 +3947,18 @@
    "featured": true,
    "note": "The choice between a draw and its showpiece version (Tsumuji for Midare, Kuruma for Tsuiraku, Kagero for Kazekiri, Maikaze for Kamaitachi, the teleport for a step to a lone man) is no longer rolled as he draws in Music Play: the plan writes it. In a solo every draw takes it. Whole play-throughs at 390x844: in solos 17 of 49 cuts are showpieces in Doog Goes Round (5 with dice), 7 of 11 in Look It Up, 4 of 8 in Country Yeet, 6 of 14 in Chord's Prayer, 13 of 20 in Dani's Eyebrow; every Midare, Tsuiraku, Kazekiri and Kamaitachi in a solo took its showpiece. Sung parts: 0 to 4 a song where the song has solos. A song saves them for its solos only if it has solos: at 8% of its bars or more the sung parts are all plain, a song sung throughout keeps the old three in ten (Benjamin Button Disease: 13 of 52, as before), in between it is in between (Chord's Prayer 4 of 144). Because it is written once, a hook's return now copies the first statement's showpieces too, which v326 left to chance. Every cut on the same time as v326 on six songs (misses 0, largest 24 ms). Seen: steps in a solo almost never teleport (0 of 22 in Doog Goes Round), because the teleport needs a lone man and a solo's steps go through ranks.",
    "path": "versions/v328/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 329,
+   "cycle": 55,
+   "title": "The vanishing step: a solo's steps through a rank",
+   "direction": "visual-style",
+   "hypothesis": "A solo's steps need a showpiece of their own that does not depend on a man standing alone: if every other step in a solo is not seen to cross (Shukuchi's drawing on the plain step), the commonest cut of a solo also looks different from a sung part's.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The step is about half of all cuts and had no showpiece in a solo: the teleport behind a man needs him alone, and a solo's steps go through ranks. Every other step of a solo is now a vanishing step: he is at one end of the stroke, the air closes where he stood, the men are cut, and he is seen again at the other end (the drawing a long Shukuchi chain has in the battle, capped at 120 ms unseen). Only what is drawn differs; the sweep and its timing are the plain step's. A step to a lone man in a solo still puts him behind the man. Play-throughs at 390x844, showpieces in solos: Doog Goes Round 28 of 49 cuts (17 before), Look It Up 9 of 11, Country Yeet 5 of 8, Chord's Prayer 10 of 14, Dani's Eyebrow 14 of 20. Filmed at 22.5 s of Look It Up, frame by frame: gone at the release, the cut drawn on the man with nobody crossing, seen again past him seven frames later. Every cut on the same time as v326 on six songs (misses 0, largest 24 ms). Not under reduced motion.",
+   "path": "versions/v329/index.html",
    "date": "2026-12-24"
   }
  ]

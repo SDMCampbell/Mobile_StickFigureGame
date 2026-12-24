@@ -2059,12 +2059,12 @@ function mvSenko(dir) {
   if (um) vr = 'ura';
   return {
     id: 'senko', um, tg: um ? tgt : null, name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
-    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [],
+    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(G.music && !um && MUS.cur && MUS.cur.vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
       if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
-      else if (k < 1 && m.flow >= 3 && !SET.reduce && !G.music && shukuRoll(m) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
+      else if (k < 1 && !SET.reduce && (G.music ? m.vs : m.flow >= 3 && shukuRoll(m)) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
       else
       if (k < 1) { if (m.bl) P.hide = false; /* slow time caught him between places: he is seen after all, an eighth of a second at most unseen */ dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
@@ -6222,10 +6222,10 @@ function musPlan(an) {
      It is written here, not rolled as he draws, so a song plays the same way twice and a hook's return (which copies its first statement) shows what the first showed.
      He saves his showpieces for the solos only if the song has solos to save them for: with 8% of its bars or more in solos the sung parts are all plain; a song sung
      from end to end keeps the old three in ten in its sung parts (never the same draw's twice running), and in between it is in between. Own dice: the plan's are not touched. */
-  { const pt = musParts(an); if (pt) { const rnd3 = musRng(Math.round(an.dur * 613) + B.length * 17 + 5), share = pt.filter(c => c === 'L').length / pt.length, pS = 0.3 * clamp(1 - share / 0.08, 0, 1), was = {};
+  { const pt = musParts(an); if (pt) { const rnd3 = musRng(Math.round(an.dur * 613) + B.length * 17 + 5), share = pt.filter(c => c === 'L').length / pt.length, pS = 0.3 * clamp(1 - share / 0.08, 0, 1), was = {}; let nvs = 0;
     for (const h of out) { const k = clamp(h.i >= 0 ? barOf(h.i) : 0, 0, pt.length - 1); h.part = h.ec ? h.ec.part : pt[k];
-      if (h.ec) { if (h.ec.show !== undefined) h.show = h.ec.show; }
-      else if (h.part === 'L') h.show = 1;
+      if (h.ec) { if (h.ec.show !== undefined) h.show = h.ec.show; if (h.ec.vs) h.vs = 1; }
+      else if (h.part === 'L') { h.show = 1; if (h.kind === 'senko' && nvs++ % 2 === 0) h.vs = 1; }   /* THE VANISHING STEP: a solo's steps go through ranks, where there is nobody to appear behind; every other one of them is not seen to cross (he is at one end of the stroke, then at the other, as in a long Shukuchi chain). A step to a man alone still puts him behind the man */
       else if (h.part === 'S' || h.part === 'N') { const r = rnd3(); h.show = !was[h.kind] && r < pS ? 1 : 0; }
       if (h.show !== undefined) was[h.kind] = h.show; } } out.parts = pt; }
   out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
@@ -6307,7 +6307,7 @@ function musCut(h, t, e) {   // release now: the first cut lands on h.t
     execRelease({ side: MUS_BOTH[k] && k !== 'mugen' ? 'B' : h.side < 0 ? 'L' : 'R', ms: { midare: 250, meteor: 600, kaze: 900, kama: 60, kasumi: 300, senba: 700, mugen: 1300 }[k] });
     G.musSub = 0;
   }
-  MUS.pend = T.real + musDone(h) * 1000; if (P.act) { h.vr = P.act.vr || P.act.id; if (e) h.d0 = Math.round(Math.abs(e.x - P.act.x0 || 0)); }
+  MUS.pend = T.real + musDone(h) * 1000; if (P.act) { h.vr = P.act.vs ? 'shuku' : P.act.vr || P.act.id; if (e) h.d0 = Math.round(Math.abs(e.x - P.act.x0 || 0)); }
   T.slowUntil = T.real; T.slowF = 1; T.sm = 1;
   if (k === 'stop' && P.act && P.act.vr === 'stop') {   /* frame the whole line he is about to cross, and draw back until it fits (a phone held upright) */
     const m = P.act, half = Math.abs(m.x1 - m.x0) / 2 + 60 * R; m.camX = (m.x0 + m.x1) / 2;
