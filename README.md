@@ -23,14 +23,14 @@ python3 -m http.server 8000 --directory public
 
 Settings (O on the title or pause screen): reduced motion, screen shake, blood, sound, and kill-cam strength.
 
-The title is a close-up of the samurai smoking a pipe in the rain, with one line of controls. BEGIN drops the pipe and the camera draws back into the fight. In Music Play (bring a song and he fights to it on his own) the ring round the moon shows each cut before he makes it, riding round to the red mark at the top.
+The title is a close-up of the samurai smoking a pipe in the rain, with one line of controls. BEGIN drops the pipe and the camera draws back into the fight. In Music Play (bring a song and he fights to it on his own) the ring round the moon shows each cut before he makes it, riding round to the red mark at the top. The game reads the song first: its beat and bars, its drops, where it is sung, and the hook that comes back; when the hook returns, the fight returns to what it did the first time. The three kinds of passage are staged differently: where the song is sung his draws are plain; in a loud instrumental passage (a solo) they take their showpiece forms; and in a quiet instrumental passage the camera draws back, the cuts thin out, and he fills the time between them with movement: flash steps about the field, leaps over the men, and dodges of the cuts they aim at him, which never land.
 
 ## What's in the repo
 
 - `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v325), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow and Benjamin Button Disease, the owner's own).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v362), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow and Benjamin Button Disease, the owner's own).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v325.
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v362.
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
   - `history/reports/`: write-ups of individual iteration runs.
