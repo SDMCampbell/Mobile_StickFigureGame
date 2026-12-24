@@ -1,5 +1,5 @@
 {
- "current_best": 361,
+ "current_best": 362,
  "versions": [
   {
    "version": 0,
@@ -4343,6 +4343,18 @@
    "featured": true,
    "note": "Scanned everything added since v326 (about 40,000 characters): no debugging calls, no test hooks. Two leftovers removed: a helper nothing calls (musPartAt) and a counter nothing reads (the movement's n). Every other function and field the run added is used. Six songs replayed at 390x844 on the cleaned code: 167, 74, 121, 162, 174, 53 cuts all made, misses 0, largest distance from the beat 17.3, 24.0, 22.0, 20.0, 18.3, 8.7 ms; the movement counts are the same as before the cleaning (Doog: 22 flash steps, 10 leaps, 5 ducks, 1 sway, 8 swings by the men); the hook's 108 copied cuts match their sources. Filmed Doog Goes Round from 20 to 26 s (a quiet part) in v326 and in the candidate, 30 frames each, and read both sheets: in v326 he stands on his mark under the standoff's close frame, black bars and eye panel; in the candidate the frame is wider with no bars, he flash-steps to both sides of the men with afterimages, is home for the cut at 22.3 s, and is in the air on a leap by 23.9 s. The cut at 22.3 s lands on the same frame in both.",
    "path": "versions/v361/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 362,
+   "cycle": 60,
+   "title": "Run 12's report",
+   "direction": "report",
+   "hypothesis": "The run should end with one page that says what was asked, what was built, what was checked and what nobody has yet seen or heard.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "history/reports/run-12-report.md written: what the owner asked, the three kinds of passage as built, the experiments moved away from (the first two cures for men walking through him, the first reduced-motion rule, the first ring step), the older timing fault found with the camera setting off, what was protected and how it was checked on the final code, where in which song each kind of passage can be seen, and what could not be verified. No change to the game: the code of v362 is v361's, which replayed all six songs at 390x844 with every cut made, misses 0 and the same largest distances from the beat as v326 (17.3, 24.0, 22.0, 20.0, 18.3, 8.7 ms).",
+   "path": "versions/v362/index.html",
    "date": "2026-12-24"
   }
  ]
