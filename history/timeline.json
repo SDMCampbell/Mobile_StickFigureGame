@@ -1,5 +1,5 @@
 {
- "current_best": 380,
+ "current_best": 381,
  "versions": [
   {
    "version": 0,
@@ -4559,6 +4559,18 @@
    "featured": false,
    "note": "With taps kept and the box not ticked, the right end of the box's row is a button, '\u25b6 My version \u00b7 20 cuts' (shorter on a narrow phone: '\u25b6 My version'); V on a keyboard. It starts My version from the top of the song. While My version plays the row reads 'My version \u00b7 cut 7 of 20' and the button is 'Back to tapping' (V), which starts the game's version again with the box ticked and his taps kept. The button is not there while the box is ticked, because then every press is a tap. Tried first as a plate on the pause screen and dropped before building: six plates do not fit a landscape phone (300 px of plates in 296) and the menu's keyboard order is fixed. Tested at 390x844, 320x568, 844x390 (touch) and 1280x800 (V key): press areas 44 px tall and 107 to 175 px wide, clear of the box's own area; press starts My version with 20 cuts, Back returns with the box ticked and 20 taps; no errors.",
    "path": "versions/v380/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 381,
+   "cycle": 63,
+   "title": "The end card on a short phone",
+   "direction": "layout",
+   "hypothesis": "With the taps row and the My version button the end card had to be shrunk to 84% to fit a 375x553 screen (it was 94% in v365): buttons 43 px tall and 10 px text. If the card gives up poster height and two lines of the draws list on short phones, the buttons a thumb needs stay full size.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "On an upright screen 620 px tall or less, when the card has the taps row: the poster's floor drops from 180 to 150 px and the DRAWS list stays on one line with an ellipsis. Measured after a full song with 61 taps: 375x553: scale 0.84 -> 0.91, buttons 43 -> 47 px; 320x568: 0.84 -> 0.93, 48 px; 360x640: 0.93, 48 px. Nothing is hidden under a scroll at any of them. 390x844 is unchanged (0.98, buttons 50 px; it was 1.0 in v365, the card being 3 px taller than the room it has). The taps strip, the owner's whole-song line for a finished song, is kept at every size. The cost is a smaller poster on short phones (122x156 at 375x553, 177x226 before).",
+   "path": "versions/v381/index.html",
    "date": "2026-12-24"
   }
  ]
