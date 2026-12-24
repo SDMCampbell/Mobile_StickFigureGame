@@ -6154,7 +6154,7 @@ function musPlan(an) {
   const W8 = (pos, L, pb) => L === 0 ? { senko: 6, kama: 4 } : L === 1 ? (pos === 0 ? { senko: 5, midare: 3, kama: 2 } : { senko: 7, midare: 2, kama: 1 })
     : pos === 2 && pb === 1 ? { kasumi: 5, senko: 3, midare: 2 } : pos === 0 ? { senko: 4, midare: 3, kama: 2, meteor: 1 } : { senko: 6, midare: 3, kama: 1 };
   const pick2 = (w, avoid) => { let tot = 0; for (const k in w) tot += w[k] * (k === avoid ? 0.3 : 1); let r = rnd2() * tot; for (const k in w) { r -= w[k] * (k === avoid ? 0.3 : 1); if (r <= 0) return k; } return 'senko'; };
-  let prevK = '', run = 0, standN = 0;
+  let prevK = '', run = 0, standN = 0; const ptR = musParts(an);
   for (let i = 0; i < B.length; i++) {
     if (slot[i]) { prevK = slot[i].kind; continue; }
     const t = B[i]; if (t < 0.9 || t > an.dur - 0.3) continue;
@@ -6166,7 +6166,7 @@ function musPlan(an) {
     const e = an.energy[i] || 0;
     let kind = pick2(W8(pos, L, pb), run >= 1 ? prevK : '');
     const quiet = L === 0, o = { stand: quiet && t - (B[i - 8] || 0) > 2.5 * p, n: kind === 'midare' ? 2 + (e > 0.8 ? 1 : 0) : kind === 'kama' ? 1 + (e > 0.6 ? 1 : 0) : kind === 'kasumi' ? 2 + (e > 0.85 ? 1 : 0) : kind === 'meteor' ? 4 : 1 };
-    if (quiet) { kind = standN++ % 3 === 2 ? 'kama' : 'senko'; o.n = 1; }
+    if (quiet) { kind = standN++ % 3 === 2 && !(ptR && ptR[Math.min(ptR.length - 1, k)] === 'Q') ? 'kama' : 'senko'; o.n = 1; }   /* a roam's cuts are all steps to one man: the men he has been moving among stand close by, and Kamaitachi's two blades would take them too */
     if (!put(i, mk(i, kind, o)) && (kind === 'senko' || !put(i, mk(i, 'senko', { stand: o.stand })))) continue;
     run = slot[i].kind === prevK ? run + 1 : 0; prevK = slot[i].kind;
   }
@@ -6232,12 +6232,12 @@ function musPlan(an) {
      from end to end keeps the old three in ten in its sung parts (never the same draw's twice running), and in between it is in between. Own dice: the plan's are not touched.
      And a solo is a solo because the singer has stopped: in a song that is mostly instrumental nothing sets one loud part apart from the next, so there the showpieces
      go back to three in ten (in full up to 30% of the song's bars in solos, falling to three in ten at 60%). */
-  { const pt = musParts(an); if (pt) { const rnd3 = musRng(Math.round(an.dur * 613) + B.length * 17 + 5), share = pt.filter(c => c === 'L').length / pt.length, pS = 0.3 * clamp(1 - share / 0.08, 0, 1), pL = clamp(1 - 0.7 * (share - 0.3) / 0.3, 0.3, 1), was = {}; let nvs = 0;
+  { const pt = musParts(an); if (pt) { const rnd3 = musRng(Math.round(an.dur * 613) + B.length * 17 + 5), share = pt.filter(c => c === 'L').length / pt.length, pS = 0.3 * clamp(1 - share / 0.08, 0, 1), pL = clamp(1 - 0.7 * (share - 0.3) / 0.3, 0.3, 1), was = {}; let nvs = 0, nrm = 0;
     for (const h of out) { const k = clamp(h.i >= 0 ? barOf(h.i) : 0, 0, pt.length - 1); h.part = h.ec ? h.ec.part : pt[k];
       if (h.ec) { if (h.ec.show !== undefined) h.show = h.ec.show; if (h.ec.vs) h.vs = 1; }
       else if (h.part === 'L') { const r = rnd3(); h.show = pL >= 1 || (!was[h.kind] && r < pL) ? 1 : 0; if (h.show && h.kind === 'senko' && nvs++ % 2 === 0) h.vs = 1; }   /* THE VANISHING STEP: a solo's steps go through ranks, where there is nobody to appear behind; every other one of them is not seen to cross (he is at one end of the stroke, then at the other, as in a long Shukuchi chain). A step to a man alone still puts him behind the man */
       else if (h.part === 'S' || h.part === 'N') { const r = rnd3(); h.show = !was[h.kind] && r < pS ? 1 : 0; }
-      if (h.part === 'Q') h.rm = 1;   /* a cut of the roam: no letterbox and no creep (musStand), the frame is wide (musCam) */
+      if (h.part === 'Q') { h.rm = 1; if (!h.ec && h.kind === 'senko') h.show = nrm++ % 2 ? 1 : 0; }   /* a cut of the roam: no letterbox and no creep (musStand), the frame is wide (musCam); and every other one is the teleport behind the man, the roam's own kind of cut */
       if (h.show !== undefined) was[h.kind] = h.show; } } out.parts = pt; }
   out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
   out.forEach(h => { if (h.ec) { h.echo = 1; delete h.ec; } });
@@ -6358,7 +6358,7 @@ function musForm(h, s2) {   /* where the men of side s2 should stand (distances 
    passage, a march at full force), so the quiet opening brings one man at a time from far off, a build gathers its crowd bar by bar for the drop,
    and a peak keeps the ranks coming. They enter on beats (on the downbeat where it is quiet) and step on the beat as they walk. At run time an
    entrance only brings the men still owed (the draws up to the one it serves, less those already standing), so the field never runs ahead of the song. */
-function musCap(t, e) { return t < musOpen() ? 2 : Math.round(1.5 + 21.5 * e * e); }   /* the field holds no more men than the music has momentum for; the opening, one or two */
+function musCap(t, e) { const c = t < musOpen() ? 2 : Math.round(1.5 + 21.5 * e * e); return c < 4 && MUS.plan && musRoamAt(t) ? 4 : c; }   /* the field holds no more men than the music has momentum for; the opening, one or two */
 function musOpen() { const an = MUS.an; if (an.openT === undefined) { const b = an.bars.find(x => x.e >= 0.4); an.openT = b ? b.t : an.dur; } return an.openT; }   /* the opening lasts until the music has clearly built */
 function musEn(t) { const bs = MUS.an.bars; let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++; return bs.length ? bs[k].e : 0.5; }
 function musWalkV(t) { const e = musEn(t); return 30 + 125 * e * e; }   /* world units a second at the close-up scale */
@@ -6376,7 +6376,7 @@ function musScore(an, pl) {
     const r = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0 || 0), Rr = musSclP(h.t), v = musWalkV(h.t) * Rr, en = musEn(h.t);
     for (const s of [-1, 1]) {
       const n = musNeed(h, s); if (!n) continue;
-      const dist = Math.max(30, halfOf(Rr) - 40) * Rr, te = r - 0.4 - dist / v;   /* from the frame's edge, where he enters (musEnter), to his mark */
+      const dist = Math.max(30, halfOf(Rr) - 40) * Rr, pvh = pl[pl.indexOf(h) - 1], te0 = r - 0.4 - dist / v, te1 = te0 - (h.rm && !SET.reduce && pvh ? clamp(h.t - pvh.t, 0, 4.5) : 0), te = te1 < 0.25 && te0 >= 0.25 ? Math.max(0.3, te1) : te1;   /* from the frame's edge, where he enters (musEnter), to his mark. THE ROAM'S MEN (run 12): a roam's man comes in a whole cut early, so there is somebody on the field to move among while the man before him is still standing */
       if (te < 0.25) { if (h.t < 30 && (h.stand || an.energy[h.i] < 0.5)) h.drop = 1; else out.push({ t: 0.25, side: s, n, h, why: 'open' }); continue; }   /* nobody could walk in for it: a quiet opening waits for its first man */
       const big = h.kind === 'stop' || h.kind === 'mugen' || h.peak === 2;
       if (big && n >= 3) {   /* a crowd gathers bar by bar for the big draw */
@@ -6445,9 +6445,9 @@ function musDirTick(t) {   /* the entrances that are due: each brings only the m
   }
   const bi = Math.floor(MUS.bph || 0); if (bi === MUS.rbi) return; MUS.rbi = bi;   /* on each beat: a draw coming up short of men calls them in now, on the beat, at a run */
   for (const s of [-1, 1]) {
-    let nx = null, owed = 0; for (let k = MUS.hi; k < pl.length && k < MUS.hi + 8; k++) { const h = pl[k]; if (h.side !== s && !MUS_BOTH[h.kind]) continue; if (h.t - (h.lead0 || 0) - t > (MUS.ahead || 2.8 - 0.8 * clamp((musEn(t) - 0.6) / 0.3, 0, 1))) break;   /* at full force the men are called nearer their cue (2.0 s instead of 2.8): a thinner waiting crowd at the peaks, for ~0.02 of the men-vs-loudness match */ if (h.rel !== undefined) continue; owed += musNeed(h, s); nx = nx || h; }   /* every draw on this flank in the next bars, not just the first: two draws close together need both their men */
+    let nx = null, owed = 0; for (let k = MUS.hi; k < pl.length && k < MUS.hi + 8; k++) { const h = pl[k]; if (h.side !== s && !MUS_BOTH[h.kind]) continue; if (h.t - (h.lead0 || 0) - t > (MUS.ahead || (h.rm && !SET.reduce ? 6.5 : 2.8 - 0.8 * clamp((musEn(t) - 0.6) / 0.3, 0, 1)))) break;   /* at full force the men are called nearer their cue (2.0 s instead of 2.8): a thinner waiting crowd at the peaks, for ~0.02 of the men-vs-loudness match */ if (h.rel !== undefined) continue; owed += musNeed(h, s); nx = nx || h; }   /* every draw on this flank in the next bars, not just the first: two draws close together need both their men */
     if (!nx) continue; const rel = nx.t - (nx.lead0 || 0) - t; if (rel < 0.45 && owed === musNeed(nx, s)) continue;
-    const have = enemies.filter(e => !e.dead && !e.frozen && (sgn(e.x - P.x) || 1) === s && (!e.musFor || e.musFor === nx || e.musFor.ct !== undefined || e.musFor.t <= nx.t + 2.8)).length, k = Math.min(owed + (musEn(t) >= 0.5 ? 1 : 0) - have, 26 - enemies.length, t < musOpen() ? 2 - enemies.filter(e => !e.dead).length : 99);   /* one spare where the steps cut through ranks */
+    const have = enemies.filter(e => !e.dead && !e.frozen && (sgn(e.x - P.x) || 1) === s && (!e.musFor || e.musFor === nx || e.musFor.ct !== undefined || e.musFor.t <= nx.t + 2.8)).length, k = Math.min(owed + (musEn(t) >= 0.5 ? 1 : 0) - have, 26 - enemies.length, t < musOpen() ? (musRoamAt(t) ? 4 : 2) - enemies.filter(e => !e.dead).length : 99);   /* one spare where the steps cut through ranks */
     if (k <= 0) continue;
     const acc = musAccent(bi), why = acc || 'reinforce';   /* reinforcements come in on the music's accents — the downbeat, the backbeat, a hit — and wait a beat for one while there is time */
     if (!acc && rel > (MUS.accWait || 1.6) && !MUS.noAcc) continue;
@@ -6511,7 +6511,7 @@ function musQueue(t) {   // each side: the men stand where its next draw needs t
     q.forEach((e, i) => {
       const left = i < band && nx ? nx.t - t - (big ? (nx.stopMs || 0) / 1000 + 0.2 : 0.32) : 1.2;   /* the rank stands before the release (a step through a rank is released 0.17 s early) */
       const mk = i < band ? musRank(e, i, nx) : 0;
-      e.musJ = -1; e.musWant = i < band ? (nx ? musHold(e, mk, 44, left, t, nx) : Math.max(mk, musHoldD() + mk - 44)) : nx && nx.stand ? 300 + 30 * i : wOff(s2, i - band, musWait(e, i - band, 44 + 17 * band + 95, 40, nx), e);   /* a standoff clears the field: the rest fall back to its edges; with no draw coming on his flank a man keeps the standoff distance */
+      e.musJ = -1; e.musWant = i < band ? (nx ? musHold(e, mk, 44, left, t, nx) : Math.max(mk, musHoldD() + mk - 44)) : nx && nx.stand ? (nx.rm && !SET.reduce ? Math.max(132, musHoldD() + 36) + 30 * (i - band) : 300 + 30 * i) : wOff(s2, i - band, musWait(e, i - band, 44 + 17 * band + 95, 40, nx), e);   /* a standoff clears the field: the rest fall back to its edges; with no draw coming on his flank a man keeps the standoff distance */
       const dist = Math.abs(e.x - P.x) - e.musWant;
       e.spd = i < band && nx && e.musGo === nx ? (dist > 0 ? clamp(dist / Math.max(0.15, left), 22, 700) : e.d.spd) : musWalkV(t) * R * (0.9 + 0.2 * ((e.id * 0.618) % 1));
     });
@@ -6791,7 +6791,7 @@ function musRoamGo(RO, ev, t) {   /* the flash step: he is gone from one place a
   if (ev.atk) musRoamAtk(RO, ev.atk, t);
 }
 function musRoamAtk(RO, a, t) {   /* the man beside the place he has just arrived at will cut at him on the next beat */
-  const e = a.e; if (!e || e.dead || e.frozen || e.mw || e.ent || Math.abs(e.x - P.x - RO.x) > 50 || a.tc - t < 0.3) return;
+  const e = a.e, nx = MUS.plan[MUS.hi]; if (!e || e.dead || e.frozen || e.mw || e.ent || Math.abs(e.x - P.x - RO.x) > 50 || a.tc - t < 0.3 || (nx && e.musGo === nx)) return;   /* not the man already walking in to be cut: he would swing at one place and walk to another */
   RO.atk = { e, t0: a.tc - clamp(0.75 * (a.tc - t), 0.28, 0.45), tc: a.tc, x: P.x + RO.x }; e.rfW = sgn(P.x + RO.x - e.x) || e.face; e.rfT = T.real + 50;   /* he comes round at once */
 }
 function musRoamMen(RO, t) {   /* the men look where he seems to be (drawn only: e.rf), each a moment late */
@@ -6838,7 +6838,6 @@ function musRoam(t) {
   const homeB = tq => rel - tq < 0.3 + 0.75 * u;
   if (!rm || homeB(tb)) { if (RO.x) RO.ev = { k: 'home', x1: 0, tb }; return; }   /* the last unit before a release: home, and still */
   if (P.air || P.hide || G.ts || P.hurtT > 0 || t < 2.4) return;   /* the song's first seconds belong to the opening shot and its title */
-  if (!enemies.some(e => !e.dead && !e.frozen && !e.ent && Math.abs(e.x - P.x) < musRoamLim() + 20)) return;   /* nobody on the field yet: he waits */
   const c = musRoamSpots().filter(q => Math.abs(q.x - RO.x) >= 46); if (!c.length) return;
   const atkNow = RO.atk && Math.abs(RO.atk.tc - tb) < 0.03 ? RO.atk : null;
   if (atkNow && musRoamH(i, 4) < 0.4) { const ex = atkNow.e.x - P.x, aw = sgn(RO.x - ex) || 1, x1 = RO.x + aw * 24; if (Math.abs(x1) <= musRoamLim() + 10) { RO.ev = { k: 'sway', x0: RO.x, x1, tb, f: -aw }; return; } }

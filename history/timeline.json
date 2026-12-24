@@ -1,5 +1,5 @@
 {
- "current_best": 336,
+ "current_best": 337,
  "versions": [
   {
    "version": 0,
@@ -4043,6 +4043,18 @@
    "featured": true,
    "note": "When he arrives beside a man (a flash step or a landing within 50 units), two times in three that man comes round at once, turns red, rears up and cuts at him, the blade falling on the next beat: the drawing of the threat that precedes a planned cut, carried through to the end of the stroke, with the sound of a blade through air. It lands on nothing, because on that beat he does what the roam does anyway (a flash step elsewhere leaves his pale image under the blade; a leap takes off as it falls; or he is called home), or, four times in ten, a new move: the sway, the body thrown back off the line with the front foot left where it was (a new drawing). The swing is drawn only, like the threat: the man's place, state and walk are untouched. Play-throughs at 390x844: Doog Goes Round 4 swings and 1 sway among 17 flash steps and 4 leaps; Country Yeet 2 swings; Chord's Prayer 2 swings, 1 sway, 3 leaps. Never off his mark during a draw, home at least 0.43 s before every cut, every planned cut made on six songs, misses 0, largest distance from the beat 24 ms. Filmed 20.15 to 22.75 s of Chord's Prayer, every fifteenth of a second: he appears beside a man, the man reddens and cuts, he sways out from under it; he leaps over him, the man turns and cuts again, he leaps back over as the blade falls and lands home; the same man then raises his sword for the planned cut. Seen: a man walking in to his mark keeps walking toward where the samurai truly stands while he swings at where he seems to be.",
    "path": "versions/v336/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 337,
+   "cycle": 56,
+   "title": "The roam's men: somebody on the field to move among",
+   "direction": "content",
+   "hypothesis": "The roam's movements are aimed at men (beside one, over one, away from one's blade), but a quiet part brings one man at a time. If the next man comes in a whole cut early and waits in the wide frame, there is nearly always somebody to play against.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Measured first on v336: during the roams the frame held no man 25% of the time in Doog Goes Round and 47% in Country Yeet, and two or more only 31%. Changes, in a roam only: a man enters one cut earlier than he needs to; the field may hold four (the quiet-part limit was two); the men not yet due wait inside the wide frame, well clear of the step that takes the man in front, instead of falling back beyond it; a man already walking in to be cut does not stop to swing; he moves on an empty field too instead of waiting for company. And because men now stand near, a roam's cuts are all steps to a single man (Kamaitachi's two blades were taking four of them at once in the first trial: filmed, 16.7 s of Doog Goes Round), every other one the teleport behind the man, which is the roam's own kind of cut. Result at 390x844: Doog Goes Round, two or more men in frame 54% of the roam (31%), none 18% (25%); 8.1 movements per ten seconds of roam (4.4): 18 flash steps, 11 leaps, 11 returns home, 3 swings. Country Yeet 10.3 per ten seconds, Chord's Prayer 14.4. Never off his mark during a draw; home at least 0.43 s before every cut. Every planned cut made on six songs (167, 74, 121, 162, 174, 53), misses 0, largest distance from the beat 24 ms. Filmed 14 to 20 s of Doog Goes Round.",
+   "path": "versions/v337/index.html",
    "date": "2026-12-24"
   }
  ]
