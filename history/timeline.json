@@ -1,5 +1,5 @@
 {
- "current_best": 337,
+ "current_best": 338,
  "versions": [
   {
    "version": 0,
@@ -4055,6 +4055,18 @@
    "featured": false,
    "note": "Measured first on v336: during the roams the frame held no man 25% of the time in Doog Goes Round and 47% in Country Yeet, and two or more only 31%. Changes, in a roam only: a man enters one cut earlier than he needs to; the field may hold four (the quiet-part limit was two); the men not yet due wait inside the wide frame, well clear of the step that takes the man in front, instead of falling back beyond it; a man already walking in to be cut does not stop to swing; he moves on an empty field too instead of waiting for company. And because men now stand near, a roam's cuts are all steps to a single man (Kamaitachi's two blades were taking four of them at once in the first trial: filmed, 16.7 s of Doog Goes Round), every other one the teleport behind the man, which is the roam's own kind of cut. Result at 390x844: Doog Goes Round, two or more men in frame 54% of the roam (31%), none 18% (25%); 8.1 movements per ten seconds of roam (4.4): 18 flash steps, 11 leaps, 11 returns home, 3 swings. Country Yeet 10.3 per ten seconds, Chord's Prayer 14.4. Never off his mark during a draw; home at least 0.43 s before every cut. Every planned cut made on six songs (167, 74, 121, 162, 174, 53), misses 0, largest distance from the beat 24 ms. Filmed 14 to 20 s of Doog Goes Round.",
    "path": "versions/v337/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 338,
+   "cycle": 56,
+   "title": "Cycle check: the roam at every size, interrupted, and under reduced motion",
+   "direction": "verification",
+   "hypothesis": "The roam was built at 390x844 on one song. It must hold on a wide screen, when the song is skipped or left in the middle of a movement, and must not exist under reduced motion; the battle must not know it is there.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "No game change; v338 is v337's code. Doog Goes Round at 1280x800 and 844x390: 20 and 22 flash steps, 11 and 10 leaps, 4 and 2 swings; two or more men in frame 80% and 84% of the roam (a wider frame holds more of them); never off his mark during a draw; all planned cuts made, misses 0, largest distance from the beat 17 ms. Country Yeet at 1280x800 and Chord's Prayer at 844x390: the same pattern, all cuts made. Under reduced motion (Doog Goes Round, Chord's Prayer): no roam movement at all, the frame does not draw back, every cut on time. Filmed at 844x390 (14 to 17 s) and 1280x800: he stays inside the frame through every flash step and at the top of the leap, and the frame travels with him where he nears its edge. Interrupted, drawing every frame: a skip to another part of the song from the middle of a movement clears the offset; a skip back into a roam starts it again; leaving for the title from the top of a leap and starting a battle leaves him standing on the ground where the battle puts him; no script errors. Battle: 13 situations, each at two sizes, match v326 frame by frame except the test clock's known last-column difference.",
+   "path": "versions/v338/index.html",
    "date": "2026-12-24"
   }
  ]
