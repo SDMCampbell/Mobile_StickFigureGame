@@ -7762,6 +7762,7 @@ function musPoster(c) {
   let y = 110 + fs * 0.8; for (const l of L) { x.fillText(l, 60, y); y += fs * 1.04; }
   if (tg.artist) { x.font = `700 40px ${FONT}`; x.fillStyle = '#4a3c33'; x.fillText('— ' + tg.artist, 64, y + 4); y += 44; }
   x.fillStyle = RED; x.fillRect(60, y + 14, 120, 5);
+  if (MIO.play) { x.font = `800 26px ${FONT}`; x.fillStyle = RED; x.fillText('MY VERSION', 196, y + 26); }   /* Make It Your Own: the poster of his version says so, beside the red rule */
   /* the song's momentum as hills, the kills above them */
   const gx = 60, gw = Wp - 120, gy = 700, gh = Math.min(200, 700 - 50 - Math.max(440, y + 30)), dur = an.dur || 1, X = t => gx + gw * clamp(t / dur, 0, 1), bs = an.bars || [];
   x.save(); x.beginPath(); x.moveTo(gx, gy);
@@ -7776,21 +7777,21 @@ function musPoster(c) {
   /* the count */
   x.textAlign = 'left'; x.fillStyle = INK; x.font = `800 150px ${FONT}`; const kn = String(s.kills || 0); x.fillText(kn, 56, 945); const kw = x.measureText(kn).width;
   x.fillStyle = RED; x.font = `800 84px ${FONT}`; x.fillText('斬', 70 + kw, 940);
-  const pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0, cols = [[pct + '%', an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'], [(s.swath || 0) + ' 人', 'BEST SINGLE DRAW'], an.free ? ['—', 'NO STEADY BEAT'] : [Math.round(an.bpm || 0) + '', 'BPM']];
+  const pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0, cols = [[pct + '%', an.live ? 'ON PREDICTED BEAT' : MIO.play ? 'ON MY TAPS' : 'ON THE BEAT'], [(s.swath || 0) + ' 人', 'BEST SINGLE DRAW'], an.free ? ['—', 'NO STEADY BEAT'] : [Math.round(an.bpm || 0) + '', 'BPM']];
   cols.forEach(([v, k], i) => { const cx = 60 + i * (gw / 3); x.fillStyle = INK; x.font = `800 46px ${FONT}`; x.textAlign = 'left'; x.fillText(v, cx, 1016); x.fillStyle = '#6b5a4c'; x.font = `700 18px ${FONT}`; x.fillText(k, cx, 1042); });
-  x.fillStyle = '#6b5a4c'; x.font = `700 20px ${FONT}`; x.textAlign = 'left'; x.fillText('居合 IAI · MUSIC PLAY', 60, 1080);
+  x.fillStyle = '#6b5a4c'; x.font = `700 20px ${FONT}`; x.textAlign = 'left'; x.fillText(MIO.play ? '居合 IAI · MUSIC PLAY · MY VERSION' : '居合 IAI · MUSIC PLAY', 60, 1080);
   x.save(); x.translate(Wp - 112, 960); x.rotate(-0.06); x.fillStyle = RED; x.fillRect(0, 0, 64, 92); x.fillStyle = PAPER; x.font = `800 38px ${FONT}`; x.textAlign = 'center'; x.fillText('居', 32, 42); x.fillText('合', 32, 84); x.restore();   /* the seal */
   return c;
 }
 /* inside a claude.ai artifact a page cannot download directly: there the poster goes through the viewer's 'downloads' capability; on its own site the plain link is used */
 let MUS_DL = null;
 try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { MUS_DL = d; }, () => {}); } catch (e) {}
-function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.poster'); if (!c) return; const tg = MUS.tag || { title: MUS.name }, name = 'IAI - ' + String(tg.title || 'song').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60) + '.png';
+function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.poster'); if (!c) return; const tg = MUS.tag || { title: MUS.name }, name = 'IAI - ' + String(tg.title || 'song').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60) + (MIO.play ? ' (my version)' : '') + '.png';
   if (MUS_DL) { c.toBlob(b => { if (b) MUS_DL.save({ filename: name, data: b }).catch(() => {}); }, 'image/png'); return; }
   const a = document.createElement('a'); a.download = name; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
 function musResults() {
   const s = MUS.stats, pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0;
-  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : MIO.play ? 'ON YOUR TAPS' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} ${MIO.play ? 'cuts' : 'draws'}</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span>${mioCardRows()}</div>
+  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${MIO.play ? 'My version, ' : ''}${s.kills} cut down, ${pct}% on ${MIO.play ? 'your taps' : 'the ' + (MUS.an && MUS.an.live ? 'predicted ' : '') + 'beat'}"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : MIO.play ? 'ON YOUR TAPS' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} ${MIO.play ? 'cuts' : 'draws'}</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span>${mioCardRows()}</div>
 <div class="foot">${mioFoot()}</div>`, '.foot button');
   const pc = MUS.el.querySelector('canvas.poster'); if (pc) try { musPoster(pc); } catch (e) { pc.remove(); }
   const sc = MUS.el.querySelector('canvas.strip'); if (sc) try { mioStrip(sc); } catch (e) { sc.remove(); }

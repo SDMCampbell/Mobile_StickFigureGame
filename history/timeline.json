@@ -1,5 +1,5 @@
 {
- "current_best": 381,
+ "current_best": 382,
  "versions": [
   {
    "version": 0,
@@ -4571,6 +4571,18 @@
    "featured": false,
    "note": "On an upright screen 620 px tall or less, when the card has the taps row: the poster's floor drops from 180 to 150 px and the DRAWS list stays on one line with an ellipsis. Measured after a full song with 61 taps: 375x553: scale 0.84 -> 0.91, buttons 43 -> 47 px; 320x568: 0.84 -> 0.93, 48 px; 360x640: 0.93, 48 px. Nothing is hidden under a scroll at any of them. 390x844 is unchanged (0.98, buttons 50 px; it was 1.0 in v365, the card being 3 px taller than the room it has). The taps strip, the owner's whole-song line for a finished song, is kept at every size. The cost is a smaller poster on short phones (122x156 at 375x553, 177x226 before).",
    "path": "versions/v381/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 382,
+   "cycle": 63,
+   "title": "The poster of My version says whose it is",
+   "direction": "visual style",
+   "hypothesis": "A player who saves the poster of his own version (the card's Save poster) should have a picture that says it is his version, not one that reads as the game's reading of the song.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "After My version the poster carries MY VERSION in red beside the rule under the artist, its first figure reads '100% ON MY TAPS' instead of ON THE BEAT, the foot line reads '\u5c45\u5408 IAI \u00b7 MUSIC PLAY \u00b7 MY VERSION', the saved file is named 'IAI - <song> (my version).png', and the picture's description for a screen reader says 'My version, 217 cut down, 100% on your taps'. The red ticks under the song's hills were already his cuts. Rendered and looked at after a full My version of the 58 s song at 1280x800; the game's own poster is unchanged (its code path has no MIO.play).",
+   "path": "versions/v382/index.html",
    "date": "2026-12-24"
   }
  ]
