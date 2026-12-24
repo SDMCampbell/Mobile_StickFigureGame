@@ -6977,7 +6977,9 @@ function musTick(rdt) {
     const h = pl[MUS.hi]; if (h.t - t > 0.4 + Math.max(h.lead0 || 0, (h.stopMs || 0) / 1000)) break;
     MUS.stopMs = h.stopMs || 0;
     if (h.kind === 'senko' && T.real < (G.flowT || 0)) G.flowT = Math.max(G.flowT, T.real + 250);   /* steps on the beat are in rhythm: the chain cannot lapse while his next step is being timed */
-    MUS.tNow = t; const lat = musLead(h, fdt), pc = t + (lat === null ? 0 : lat);   // where the first cut would land if released now
+    MUS.tNow = t; let lat = musLead(h, fdt);
+    if (lat === null && h.mio && h.kind !== 'senko' && h.kind !== 'stop' && t + (h.lead0 || 0.3) + fdt * 0.5 >= h.t) { h.kind = 'senko'; h.lead0 = MUS_LEAD.senko; h.n = 1; h.thin = 1; h.show = 0; h.cine = {}; h.fell = 1; lat = musLead(h, fdt); }   /* My version: the moment to begin a great draw has come and the men are not where it needs them (his last step carried him too far from them): the tap gets a quick cut instead of nothing */
+    const pc = t + (lat === null ? 0 : lat);   // where the first cut would land if released now
     if (pc + fdt * 0.5 < h.t) break;   // the next frame lands closer
     MUS.hi++;
     if (lat === null || pc - h.t > 0.1) { h.miss = lat === null ? 'none' : 'late'; continue; }

@@ -1,5 +1,5 @@
 {
- "current_best": 397,
+ "current_best": 398,
  "versions": [
   {
    "version": 0,
@@ -4763,6 +4763,18 @@
    "featured": false,
    "note": "Whole path at 390x844, 375x553, 320x568, 844x390, 667x375, 768x1024, 1280x800 and 412x915 at 3x: on all eight, 50 taps made 50 cuts in My version, each within 1 ms of its tap; a press and Y during My version changed nothing; both cards showed the right buttons with the first one focused; Back to tapping returned with the box ticked and 50 taps. No errors. It found one fault: on a 768x1024 tablet the end card with taps was 94 px too tall and the YOUR TAPS row sat under the buttons. Cause: the card was fitted to the screen before the poster was drawn, when the poster's canvas still had its empty size; and on tablets, where the card is drawn 1.22 times larger, the height allowed for the poster was not divided by that. Fixed both (the card is fitted again once the poster is drawn; the tablet rule divides). End card measured at twelve sizes, with taps and without, against v365: phones without taps are the same to the pixel as v365; with taps everything fits (the largest leftover is 1 px at 390x844). A tablet held sideways (1024x768, 1180x820) was already cut off in v365 without any taps (rows 32 to 92 px under the buttons); it fits now, with a smaller poster. Not on a real tablet.",
    "path": "versions/v397/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 398,
+   "cycle": 66,
+   "title": "My version on all ten songs: no tap left without a cut",
+   "direction": "core interaction",
+   "hypothesis": "My version has been measured on four songs. On all ten, with taps like a person's (irregular, 0.2 to 3.7 s apart), it should show whether any tap can still go unanswered, and why.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Ten songs, 1837 human-like taps: 1836 cut, one not (Look It Up, 59.8 s). Cause: a quick step had carried him to the far edge of the field, the tap after it had been given a Meteor, and when the moment came to begin it there was no knot of men within its reach on that side, so nothing was released until too late. Fix, for My version's draws only: when the moment to begin a great draw comes and the men are not where it needs them, the tap gets a quick cut instead. After it: 1837 of 1837 cut, every one within 8.3 ms (half a frame) of its tap; the fallback was used twice (Look It Up, Benjamin Button Disease). Other patterns on the songs not tried before: a tap on every beat on Country Yeet, Dani's Eyebrow, both Athena Beans and Chordy's Got a Kid: 378, 430, 447, 334 and 192 taps, all cut, except that in one of four runs of Dani's Eyebrow one tap of 430 was dropped as more than 0.1 s late; three further runs did not repeat it (the test machine was running three play-throughs at once; the game lowers its picture quality by the clock, so runs under load differ). Bursts of four fast taps on Chord's Prayer, Athena Bean (Piano Brass) and Chordy's: every burst became one four-cut draw, 150, 89 and 51 of them, on time. No errors.",
+   "path": "versions/v398/index.html",
    "date": "2026-12-24"
   }
  ]
