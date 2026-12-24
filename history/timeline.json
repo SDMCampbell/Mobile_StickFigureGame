@@ -1,5 +1,5 @@
 {
- "current_best": 349,
+ "current_best": 350,
  "versions": [
   {
    "version": 0,
@@ -4199,6 +4199,18 @@
    "featured": false,
    "note": "Checked first what a song with no singer becomes (the six older test songs, analysed): quiet openings and closings are quiet parts (8% to 25% of the bars), the loud body is solos, and none is one long roam, so nothing needed changing there. The round's change: when a quiet part's frame begins to draw back (not when the song opens in one), the game's wind gust crosses the field, reeds, scarf and a handful of leaves with it, and the pull-back's swell of air sounds under it (measured 13 dB under a cut). Both existed; neither was tied to this moment. Filmed on Chord's Prayer (19.2 to 21.4 s): the leaves cross as the frame widens, behind the first flash step and leap. Small on a phone: the leaves are specks. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms. Not verified: the sound, by ear; and no older test song was played through with the movement, only analysed.",
    "path": "versions/v349/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 350,
+   "cycle": 58,
+   "title": "Cycle check: most of the men's cuts are now dodged in place",
+   "direction": "core interaction",
+   "hypothesis": "Samuel named dodges and the songs still showed one or two each. Changing the order of the answers will not help if most cuts fall on the last unit before he must be home, where the answer was simply to leave.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The cycle check (landscape and desktop play-throughs, reduced motion, skipping about, quitting mid-leap, 52 battle situations at two sizes against v326) found nothing to fix: all cuts made, swings from standing men 34 to 40 units away at every size, he stays 257 px or more from the edge of a wide screen, battle state the same. So the round went to the dodges. First try: the round of answers made five long with three dodges in it. Counted: no more dodges than before (6 in six songs), because a quiet part's cut cycle leaves room for one answer and most men's cuts fall on the unit where he has to go home. Second try, kept with the first: a cut that falls on that last unit is ducked first, and he is home a quarter of a second after the beat, provided the release is 0.62 s or more away. Counted: Doog Goes Round goes from 2 dodges to 7 (6 ducks, 1 sway) out of 8 cuts at him; the other songs are unchanged at 1 or 2. He is still home 0.43 s or more before every release and never off his mark in a draw. Filmed (9.55 to 10.75 s): flurry, the man rears, he folds under the stroke, and he is home before the cut. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v350/index.html",
    "date": "2026-12-24"
   }
  ]
