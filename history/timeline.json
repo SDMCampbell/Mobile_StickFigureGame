@@ -1,5 +1,5 @@
 {
- "current_best": 327,
+ "current_best": 328,
  "versions": [
   {
    "version": 0,
@@ -3935,6 +3935,18 @@
    "featured": true,
    "note": "Run 12 opens, on the owner's choice for the instrumental parts. A new map, once per song (musParts): each bar is sung (the voice is heard, v326), a solo (no voice, the music at middle or full force), a roam (no voice and quiet, for at least two bars and three and a half seconds) or a short quiet gap left as it was. On the six example songs: Doog Goes Round 100 sung cuts, 49 in solos, 15 in roams; Look It Up 63 and 11; Country Yeet 110, 8 and 3; Chord's Prayer 144, 14, 2 and 2; Dani's Eyebrow 154 and 20; Benjamin Button Disease 52 sung and 1. Each planned cut now carries its part, and a cut in a sung bar never takes a chance variation: whole play-throughs at 390x844 show 0 showpieces in sung bars on all six songs (they were about a quarter of the eligible draws everywhere). Solos and roams still roll the dice, for the next rounds. Every cut is on the same time as v326 on all six songs (cuts 164, 74, 121, 162, 174, 53; misses 0; largest distance from the beat 24 ms). The battle does not use the map: 12 battle situations, each at two sizes, match v326 frame by frame except the known last-column clock difference. Seen: a song sung from end to end (Benjamin Button Disease) now has no showpieces at all, which the next round must answer.",
    "path": "versions/v327/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 328,
+   "cycle": 55,
+   "title": "The solo: every draw that has a showpiece takes it, written in the plan",
+   "direction": "core-interaction",
+   "hypothesis": "If the plan itself marks the cuts of a loud instrumental part as showpieces, the solos will visibly differ from the sung parts on every play, and a song with no solo can keep a few so it does not go plain throughout.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The choice between a draw and its showpiece version (Tsumuji for Midare, Kuruma for Tsuiraku, Kagero for Kazekiri, Maikaze for Kamaitachi, the teleport for a step to a lone man) is no longer rolled as he draws in Music Play: the plan writes it. In a solo every draw takes it. Whole play-throughs at 390x844: in solos 17 of 49 cuts are showpieces in Doog Goes Round (5 with dice), 7 of 11 in Look It Up, 4 of 8 in Country Yeet, 6 of 14 in Chord's Prayer, 13 of 20 in Dani's Eyebrow; every Midare, Tsuiraku, Kazekiri and Kamaitachi in a solo took its showpiece. Sung parts: 0 to 4 a song where the song has solos. A song saves them for its solos only if it has solos: at 8% of its bars or more the sung parts are all plain, a song sung throughout keeps the old three in ten (Benjamin Button Disease: 13 of 52, as before), in between it is in between (Chord's Prayer 4 of 144). Because it is written once, a hook's return now copies the first statement's showpieces too, which v326 left to chance. Every cut on the same time as v326 on six songs (misses 0, largest 24 ms). Seen: steps in a solo almost never teleport (0 of 22 in Doog Goes Round), because the teleport needs a lone man and a solo's steps go through ranks.",
+   "path": "versions/v328/index.html",
    "date": "2026-12-24"
   }
  ]

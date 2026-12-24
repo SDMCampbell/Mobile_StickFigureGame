@@ -1065,6 +1065,7 @@ let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS <
 function varGo(k, last) {   /* is this draw's chance variation taken? In the battle: the dice, never twice running. In Music Play the part of the song has decided (h.show, see THE PARTS): the tests' 0 and 1 in VAR still silence and force */
   const h = G.music ? MUS.cur : null, sh = h ? h.show : undefined;
   if (sh === 0 && VAR[k] < 1) return false;
+  if (sh === 1 && VAR[k] > 0) return true;
   return !last && vrnd() < VAR[k];
 }
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
@@ -6217,8 +6218,16 @@ function musPlan(an) {
     if (h.peak === 2) c.imp = c.cut = c.inh = 1; else if (h.peak === 1) c.imp = 1;
     if (h.kind === 'senko' && !h.off && !h.stand && (h.p8 === 6 && h.pos % 2 === 0 || h.p8 === 2 && h.pos === 0)) c.whip = 1;   /* the build's strong beats, and the cut to the reverse shot */
   }
-  /* 6. the parts: where it is sung he keeps to the plain cut (h.show 0: no chance variation); elsewhere the dice, as before */
-  { const pt = musParts(an); if (pt) for (const h of out) { const k = clamp(h.i >= 0 ? barOf(h.i) : 0, 0, pt.length - 1); h.part = h.ec ? h.ec.part : pt[k]; if (h.part === 'S') h.show = 0; } out.parts = pt; }
+  /* 6. the parts: THE SOLO — in a loud instrumental part every draw that has a showpiece version takes it (h.show 1); where it is sung he keeps to the plain cut (h.show 0).
+     It is written here, not rolled as he draws, so a song plays the same way twice and a hook's return (which copies its first statement) shows what the first showed.
+     He saves his showpieces for the solos only if the song has solos to save them for: with 8% of its bars or more in solos the sung parts are all plain; a song sung
+     from end to end keeps the old three in ten in its sung parts (never the same draw's twice running), and in between it is in between. Own dice: the plan's are not touched. */
+  { const pt = musParts(an); if (pt) { const rnd3 = musRng(Math.round(an.dur * 613) + B.length * 17 + 5), share = pt.filter(c => c === 'L').length / pt.length, pS = 0.3 * clamp(1 - share / 0.08, 0, 1), was = {};
+    for (const h of out) { const k = clamp(h.i >= 0 ? barOf(h.i) : 0, 0, pt.length - 1); h.part = h.ec ? h.ec.part : pt[k];
+      if (h.ec) { if (h.ec.show !== undefined) h.show = h.ec.show; }
+      else if (h.part === 'L') h.show = 1;
+      else if (h.part === 'S' || h.part === 'N') { const r = rnd3(); h.show = !was[h.kind] && r < pS ? 1 : 0; }
+      if (h.show !== undefined) was[h.kind] = h.show; } } out.parts = pt; }
   out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
   out.forEach(h => { if (h.ec) { h.echo = 1; delete h.ec; } });
   return out;
