@@ -1,5 +1,5 @@
 {
- "current_best": 375,
+ "current_best": 376,
  "versions": [
   {
    "version": 0,
@@ -4499,6 +4499,18 @@
    "featured": true,
    "note": "mioPlan writes one quick step (Senk\u014d, one man) for each tap at the tap's time, sides alternating; the score then walks a man in for each, and the release is timed so the blade arrives on the tap. Not yet reachable by a player (the button is next round); driven from the test. On the 58 s song at 390x844: taps on every second beat: 61 of 61 plan entries cut, each within 8.3 ms of its tap (half a frame); on every beat (0.45 s apart): 123 of 123, within 8.3 ms; an uneven, human-like pattern (gaps 0.22 to 3.7 s): 70 of 70, within 8.3 ms; no misses, he is never hit, no errors. Tried two stagings and filmed both: every cut as a standoff (letterbox and his eyes before each) and plain steps. Standoffs before every cut crowd the picture when taps are close, so plain steps are the default; standoffs are kept in mind for taps after a long silence. A tap closer than 0.19 s to the one before is left out for now (he has not got his blade back); fast runs become flurries in a later round.",
    "path": "versions/v375/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 376,
+   "cycle": 62,
+   "title": "The My version button",
+   "direction": "navigation",
+   "hypothesis": "The owner: 'Once they've done the full song, they can press a button at the end for \"My version\" that will play through using their taps as the key for attacking.' A player who has tapped a song can start his version with one press on the end card, can tell at every moment that it is his version playing, and can get back to tapping.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The end card has 'My version \u00b7 50 cuts' as its main button, full width above Again, as soon as the song has a tap. It plays the song again from his taps: the sky says 'My version / 50 cuts, each on your tap' for the first seconds, the tick box row becomes 'My version' with 'cut 18 of 50', and his line shows the cuts coming toward the playhead (bright ahead, dim behind). A press or Y does nothing while it plays (taps stayed 50, box off); pause shows the whole-song row; the song's line still skips. Its own end card says ON YOUR TAPS 50 / 50 cuts and offers 'My version again', 'Back to tapping' (the game's version with the box ticked and his taps kept), Another song, Save poster, Title. Whole path run at 390x844 (touch) and 1280x800 (keys) on the 58 s song: 50 taps, 50 cuts, none missed, no errors. The poster gives up another 58 px for the button row so the card still fits 390x844 and 1280x800. It does not need the full song (the owner left that to me): one tap is enough, and the song plays through with cuts only where he tapped.",
+   "path": "versions/v376/index.html",
    "date": "2026-12-24"
   }
  ]
