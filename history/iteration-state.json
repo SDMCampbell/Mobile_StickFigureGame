@@ -8,14 +8,14 @@
  "run_number": 12,
  "run_start_version": 326,
  "target_version": 362,
- "last_completed_version": 352,
- "strongest_version": 352,
+ "last_completed_version": 353,
+ "strongest_version": 353,
  "in_progress_round": {
-  "version": 353,
-  "started": "2026-12-24T02:26:14-05:00",
+  "version": 354,
+  "started": "2026-12-24T02:29:55-05:00",
   "step": 1
  },
- "next_round_brief": "v352 is strongest. Next (v353): a song chosen from a file, the way a player brings their own: play one of the older test songs through with the movement on and measure it like the six.",
+ "next_round_brief": "v353 is strongest. Next (v354): the upright phone by eye over a whole quiet part at full size, looking for anything ugly: overlaps with men, the scarf, afterimages piling up, the HUD.",
  "last_cycle_review": "Cycle 4 (v345 to v350), the quiet part as a passage. Biggest difference: the flurry (v348) and the duck before going home (v350): together they are what turns 'he moves between cuts' into 'a lot of flash steps around, dodges', which is what was asked for; movements in Doog Goes Round's quiet parts went from 7.9 to 8.7 in 10 s with 7 of 8 men's cuts dodged in place. Directions tried: content (three kinds of cut), men's reactions (the ring's step), layout (short passages' frame), movement vocabulary (flurry), visual style and sound (the wind), core interaction (dodges). Smallest results: the ring's step and the wind, both real but hard to see on a phone; said so in their notes. What checking taught: the joins in and out of a quiet part needed nothing; counting before and after exposed that reordering the answers did nothing by itself. Becoming repetitive: adding to the roam. More ambitious next: stop adding and try to break it: slow devices, quality levels, pausing, a player's own file, the wide screens by eye.",
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -46,6 +46,6 @@
   "run 11: whether the pivot reads on a quick battle tap (190 ms, usually covered by the cut) cannot be judged from stills"
  ],
  "next_run_starting_brief": "Starting brief for a future run (after run 11, v290-v325, smoothing Music Play). Strongest: v325 (release candidate; game code is v322's). Protect: Music Play sync (mp.js + sb.py: cuts, misses, mean/max offset identical to v289 on six songs: 168, 74, 131, 160, 177, 53 cuts), battle state (same.js against /v289/; the last column differs by test clock only), the blade rule (blade.js 23.0 of 46), reduced motion (no drawing offsets), the game's dice (drawing-only changes use crnd()), the run measures (bornOn 0, bob, menlife in sb.py). How the run's features hang together: men's drawing offsets e.eo/e.fo/e.ro/e.bo/e.so are summed in draw() in Music Play only and never touch e.x; his low rest is MUS.lowT / P.lowT; the gathering is tameB/tameTick; the ending is MUS.fin stages via musFinTick and musOutTick. Open questions, most promising first: (1) men's reactions (recoil, brace, marked men) exist only in Music Play; bringing them to the battle would need them to stay drawing-only so the battle's dice and hit timing do not move. (2) Facing flips inside Kasumi and Midare still mirror in one frame; the pivot only covers turns on the spot. (3) The ending in Listen Along is untested. (4) The owner's taste decides strengths: gesture frequency, gathering depth, how far men step back, the ending's length (2.0 to 3.0 s after the audio). (5) Ideas measured and dropped: a limit on simultaneous large gestures, spreading clumps in the drawing, a kneeling wait (longest upright stretch is 4.0 s). Tools: project files 'Test scripts run 11' (serve.js on port 8765 with /vN/ snapshots; mp.js, sb.py, film2.js, film3.js, sheet.py, same.js, blade.js, edge.js, kb.js, perf.js, dbg1.js).",
- "updated": "2026-12-24T02:26:14-05:00",
+ "updated": "2026-12-24T02:29:55-05:00",
  "run_focus": "Run 12 (6 x 6), owner 2026-12-24, after v326 taught Music Play to hear where the song is sung. He was offered three ways to treat the instrumental parts and chose: 'Let's do 1, but then when there are quiet instrumental parts we'll do a hybrid 2/3/4 where he does still do some attacks, but he does a lot more movement during the instrumental parts while the camera pans out - so he's doing a lot of flash steps around, dodges, jumps all around, etc.' and 'the 4 was just my idea about using a ton of movement to supplement the times when there are less cuts'. Scope: (1) SHOWPIECE SOLOS: sung parts keep the plainer cuts so the voice leads; where the singing stops and the music is loud he takes the solo with the flashier versions of his draws (the teleport behind a man, the spins, the vanishing step), which until now came by chance. (2) THE QUIET INSTRUMENTAL PARTS: the camera draws back, he still cuts now and then, and between the cuts he moves a great deal: flash steps about the field, dodges, jumps. Protect: every planned cut on its beat (misses 0, the largest distance from the beat no worse than v326), the battle (untouched: this run is Music Play only), the echo of the hook (v326), the iai blade rule, reduced motion (nothing new moves), the flash guard, frame cost. v326 was a post-run addition between runs 11 and 12; this run starts from v326."
 }

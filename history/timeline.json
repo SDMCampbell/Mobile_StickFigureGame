@@ -1,5 +1,5 @@
 {
- "current_best": 352,
+ "current_best": 353,
  "versions": [
   {
    "version": 0,
@@ -4235,6 +4235,18 @@
    "featured": false,
    "note": "New test pause12.js: pause for three seconds mid-leap, during a man's swing and mid-duck, then resume; switch reduced motion on while he is 81 units from his mark and off again; play into the loud part and seek back into the quiet opening. Pause and seek were clean: the movement holds exactly where it was (it runs on the song's clock), carries on, he is home for the next cut, no cut missed, no script errors. One fault: with reduced motion switched on mid-movement he stayed where he had flashed to for up to a unit (0.5 s measured), then flash-stepped home, afterimages and all, under a setting that promises none of that. Now he is on his mark in the same frame with no effect, a leap or duck in progress is dropped and a man's raised cut is lowered. Also noticed: two runs of the same build are not identical late in a song (men stand 2 units differently at 272 s, so one flash step differs); the test harness, not the roam's choices. Six songs at 390x844 and one under reduced motion: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v352/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 353,
+   "cycle": 59,
+   "title": "A player's own file plays through; a little more reach on wide screens",
+   "direction": "layout",
+   "hypothesis": "Everything so far was measured on the six built-in songs. A song brought as a file takes the same path but nobody had played one through with the movement on; and the wide screens had been measured, not looked at.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Played three of the older test songs from their files, start to finish, with the usual log (Bait Shop Rag 92 BPM, Neon Tide 128, Ink and Thunder 126): all planned cuts made (92, 95, 73), misses 0, largest distance from the beat 18 ms, no script errors; their quiet openings and closings get the wide frame and the movement (Bait Shop Rag: 23 flash steps, 12 leaps, 2 dodges, 7 cuts in its quiet parts), swings from standing men 35 to 40 units away, he stays 35 px or more inside the screen. While doing it I found my own edge-of-screen measure was wrong when a man is running in (it took his run-in offset for camera scale) and fixed the tool; the earlier figures for the six songs stand (32 and 31 px). Then filmed Doog Goes Round's opening at 1280x800, a frame every 0.35 s: it reads as a wide, scenic shot, figures small, but the movement sat in the middle third of the picture, since v344 held it within 150 units. The change: where the picture is wide enough he may go up to 200 units from his mark (55% of the half-picture at most); the upright phone is unchanged at its frame's width. Measured on wide screens: farthest from his mark 160 to 180 units, median move 122, longest 264, 254 px or more from a screen edge. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v353/index.html",
    "date": "2026-12-24"
   }
  ]
