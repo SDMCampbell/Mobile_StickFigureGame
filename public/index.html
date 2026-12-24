@@ -7623,9 +7623,10 @@ function mioWords() {
   if (MIO.play) { const pm = MUS.plan && MUS.plan.mio, m = pm ? pm.ts.length : MUS.plan ? MUS.plan.length : 0; return ['My version', (m === 1 ? '1 cut' : m + ' cuts') + ', each on your tap']; }
   const n = MIO.sn, idle = performance.now() - MIO.tapAt > 8000, k = clamp(musClock() / Math.max(1, MUS.an.dur), 0, 1);
   if (!n && MIO.taps.length) return ['Tap along to make your own', (MIO.taps.length === 1 ? 'Your 1 cut is kept.' : 'Your ' + MIO.taps.length + ' cuts are kept.') + ' Tap over a part to change it'];   /* ticked again with taps from before */
+  if (idle && MIO.taps.length) return ['Tap along to make your own', (MIO.taps.length === 1 ? '1 cut' : MIO.taps.length + ' cuts') + ' so far, kept for My version'];   /* he has stopped: what he has is safe, and what it is for */
   if (!n || idle) return ['Tap along to make your own', touchUI() ? 'Tap anywhere, in time with the song' : 'Click anywhere or press Space, in time with the song'];
-  const l1 = k >= 0.88 && n >= 12 ? 'Nearly there' : k >= 0.5 && k < 0.56 && n >= 12 ? 'Halfway there' : n < 6 ? 'That\u2019s it' : n < 20 ? 'Keep it going' : n < 50 ? 'You\u2019ve got it' : n < 100 ? 'This one is yours' : ['Don\u2019t stop now', 'Keep it going', 'This one is yours'][Math.floor((n - 100) / 60) % 3];
-  return [l1, n < 20 ? 'Every tap becomes a cut' : ''];
+  const l1 = k >= 0.965 && n >= 12 ? 'My version is next' : k >= 0.88 && n >= 12 ? 'Nearly there' : k >= 0.5 && k < 0.56 && n >= 12 ? 'Halfway there' : n < 6 ? 'That\u2019s it' : n < 20 ? 'Keep it going' : n < 50 ? 'You\u2019ve got it' : n < 100 ? 'This one is yours' : ['Don\u2019t stop now', 'Keep it going', 'This one is yours'][Math.floor((n - 100) / 60) % 3];
+  return [l1, n < 20 ? 'Every tap becomes a cut' : n < 60 && k < 0.88 ? 'My version plays them back at the end' : ''];   /* first what a tap is, then what the taps are for, then nothing over the fight */
 }
 function mioSky() {
   const now = T.real, dtm = Math.min(100, Math.max(0, now - (MIO.skyAt || now))); MIO.skyAt = now;
