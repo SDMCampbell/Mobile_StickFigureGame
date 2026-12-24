@@ -1,5 +1,5 @@
 {
- "current_best": 398,
+ "current_best": 399,
  "versions": [
   {
    "version": 0,
@@ -4775,6 +4775,18 @@
    "featured": false,
    "note": "Ten songs, 1837 human-like taps: 1836 cut, one not (Look It Up, 59.8 s). Cause: a quick step had carried him to the far edge of the field, the tap after it had been given a Meteor, and when the moment came to begin it there was no knot of men within its reach on that side, so nothing was released until too late. Fix, for My version's draws only: when the moment to begin a great draw comes and the men are not where it needs them, the tap gets a quick cut instead. After it: 1837 of 1837 cut, every one within 8.3 ms (half a frame) of its tap; the fallback was used twice (Look It Up, Benjamin Button Disease). Other patterns on the songs not tried before: a tap on every beat on Country Yeet, Dani's Eyebrow, both Athena Beans and Chordy's Got a Kid: 378, 430, 447, 334 and 192 taps, all cut, except that in one of four runs of Dani's Eyebrow one tap of 430 was dropped as more than 0.1 s late; three further runs did not repeat it (the test machine was running three play-throughs at once; the game lowers its picture quality by the clock, so runs under load differ). Bursts of four fast taps on Chord's Prayer, Athena Bean (Piano Brass) and Chordy's: every burst became one four-cut draw, 150, 89 and 51 of them, on time. No errors.",
    "path": "versions/v398/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 399,
+   "cycle": 66,
+   "title": "Turning the phone, leaving the tab",
+   "direction": "layout",
+   "hypothesis": "A take lasts as long as the song. In that time a phone gets turned and a tab gets left. Neither should cost a tap, and the row, line and words should be in the right place afterwards.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "One take on Maybe JFK's Head at 390x844: tapped to 14 s, turned sideways (844x390), tapped to 24 s, turned back, tapped to 30 s, tab hidden (the game pauses; the 29 taps were already written to the device), back and resumed, tapped to 40 s: 40 taps from 40 presses, no gap in them, box ticked throughout, row and line inside the frame at every step, a press on the box after the turn unticks it. Then My version, turned at 10 s and hidden at 20 s: 40 of 40 taps cut, each within 0.2 ms. One fault found and fixed: after a turn the sky words started from their old height, which on the sideways frame is below the bottom edge (405 px of 390), and glided up across the fight for about a second; they now take their new place at once (147 px three frames after the turn). No errors. Turning was done by resizing the window; not on a real phone.",
+   "path": "versions/v399/index.html",
    "date": "2026-12-24"
   }
  ]

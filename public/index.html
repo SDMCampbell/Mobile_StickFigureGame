@@ -7492,6 +7492,7 @@ function mioLoad() {
   MIO.taps = out.slice(0, MIO_MAX); MIO.kept = MIO.taps.length;
 }
 function mioKeep() { if (MIO.dirty && (G.mode !== 'play' || MUS.ended || performance.now() - MIO.savedAt > 3000)) mioSave(); }
+addEventListener('resize', () => { MIO.skyY = undefined; MIO.box = null; MIO.btn = null; });   /* the phone is turned: the sky words take their new place at once (they used to glide there across the fight), and the row's old press areas are forgotten */
 function mioTopOK() { return MIO.on && !MIO.play && !MIO.taps.length && mioOK() && MUS.an.dur > 12 && !MUS.ended && musClock() > 6; }
 function mioTop() { if (!mioTopOK()) return; MIO.sn = 0; MIO.msg = null; musSeek(0); }
 function mioBtnAt(x, y) { const b = MIO.btn; return !!(b && G.mode === 'play' && mioOK() && T.real - b.at < 250 && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); }
