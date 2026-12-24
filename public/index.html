@@ -7481,12 +7481,31 @@ function mioFx() {   /* each tap is felt where it landed: a ring that opens and 
     ctx.globalAlpha = a * 0.5; ctx.strokeStyle = 'rgba(11,9,9,1)'; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.arc(f.x, f.y, r * 1.55, 0, TAU); ctx.stroke(); }
   ctx.restore(); ctx.globalAlpha = HUDA;
 }
+/* HIS LINE, CLOSE UP — while the song plays his taps are shown on a line of their own above the song's: the last six seconds and the next two, the present fixed three
+   quarters of the way across, a brushed slash where each tap fell, sliding left as the song goes on (the newest in red). The song's beats are ticked faintly along its
+   foot, the bar lines a little taller, so he can see how his taps sit on them. The song's own line under it still shows the whole song. */
+function mioLane(x0, x1, y, lf) {
+  const d = DPR, an = MUS.an, t = musClock(), base = y - 9 * d, w = x1 - x0, span = 8, at = 0.75, xn = x0 + w * at, pps = w / span, tL = t - span * at, tR = t + span * (1 - at), A = HUDA * lf;
+  const xa = tt => xn + (tt - t) * pps, edge = x => clamp((x - x0) / (w * 0.1), 0, 1) * clamp((x1 - x) / (w * 0.04), 0, 1);
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.globalAlpha = A * 0.4; ctx.fillStyle = '#efe6d2'; ctx.fillRect(x0, base, w, d);
+  if (!an.free && an.beats) { const B = an.beats; let lo = 0, hi = B.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (B[m] < tL) lo = m + 1; else hi = m; }
+    for (let i = lo; i < B.length && B[i] <= tR; i++) { const x = xa(B[i]), dn = ((i - an.down) % 4 + 4) % 4 === 0; ctx.globalAlpha = A * (dn ? 0.5 : 0.3) * edge(x); ctx.fillRect(x - d / 2, base + d, d, (dn ? 5 : 3) * d); } }
+  const T2 = MIO.taps, P0 = MIO.pass, last = P0 ? P0.t1 : -1; let lo = 0, hi = T2.length; while (lo < hi) { const m = (lo + hi) >> 1; if (T2[m] < tL) lo = m + 1; else hi = m; }
+  for (let i = lo; i < T2.length && T2[i] <= tR; i++) { const tt = T2[i], x = xa(tt), nw = tt === last, age = t - tt, pop = nw && !SET.reduce ? 1 + 0.35 * clamp(1 - age / 0.15, 0, 1) : 1, h = (nw ? 19 : 15) * d * pop;
+    ctx.globalAlpha = A * (tt > t ? 0.5 : 0.92) * edge(x); ctx.strokeStyle = nw ? '#f0604c' : '#efe6d2'; ctx.lineWidth = (nw ? 3.4 : 2.8) * d;
+    ctx.beginPath(); ctx.moveTo(x - h * 0.16, base - 2 * d); ctx.lineTo(x + h * 0.16, base - 2 * d - h); ctx.stroke(); }
+  ctx.globalAlpha = A * 0.95; ctx.fillStyle = '#efe6d2'; ctx.fillRect(xn - 0.75 * d, base - 23 * d, 1.5 * d, 27 * d);   /* now */
+  ctx.restore(); ctx.globalAlpha = HUDA;
+}
 function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
   if (!mioOK() || G.mode !== 'play') { MIO.box = null; return; }
-  const d = DPR, s = 18 * d, cy = y - 36 * d, bx = x0, by = cy - s / 2, lab = 'Make It Your Own' + (touchUI() ? '' : ' (Y)'), px = H > W ? 14 : 15;
+  const d = DPR, s = 18 * d; { const now = T.real, dtm = Math.min(100, Math.max(0, now - (MIO.liftAt || now))); MIO.liftAt = now; MIO.lift = SET.reduce ? +MIO.on : clamp((MIO.lift || 0) + (MIO.on ? dtm : -dtm) / 160, 0, 1); }   /* ticked, the row steps up 16 px to make room for his line under it (its press area still covers where it was) */
+  const lf = easeOut(MIO.lift || 0), cy = y - (36 + 16 * lf) * d, bx = x0, by = cy - s / 2, lab = 'Make It Your Own' + (touchUI() ? '' : ' (Y)'), px = H > W ? 14 : 15;
   ctx.save(); ctx.globalAlpha = HUDA;
   ctx.font = `700 ${Math.round(px * d)}px ${FONT}`; const tw = ctx.measureText(lab).width;
-  MIO.box = { x: bx - 10 * d, y: cy - 22 * d, w: s + 9 * d + tw + 20 * d, h: 44 * d, at: T.real };
+  MIO.box = { x: bx - 10 * d, y: cy - 22 * d, w: s + 9 * d + tw + 20 * d, h: (44 + 16 * lf) * d, at: T.real };
+  if (lf > 0.02) mioLane(x0, x1, y, lf);
   const mp = MENU.mp, hov = !!(mp && mioBoxAt(mp[0], mp[1]));
   ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d;
   ctx.lineWidth = 1.5 * d; ctx.strokeStyle = hov ? '#d9b45c' : 'rgba(239,230,210,.92)'; ctx.fillStyle = MIO.on ? '#efe6d2' : 'rgba(11,9,9,.35)';

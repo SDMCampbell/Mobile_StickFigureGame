@@ -1,5 +1,5 @@
 {
- "current_best": 368,
+ "current_best": 369,
  "versions": [
   {
    "version": 0,
@@ -4415,6 +4415,18 @@
    "featured": true,
    "note": "Ticked, a press anywhere except the pause seal, the box and the song's line is a tap; on a keyboard Space, Enter and the direction keys are. Each is kept as a second of the song, read from the song's clock as it is heard and taken back by the time the press waited to be handled. Two presses within a twentieth of a second are one. A ring opens where the finger landed and is gone in a third of a second (under reduced motion it only fades), and the right end of the box's row counts them ('27 cuts'). The samurai goes on fighting the game's own version meanwhile. A press on the song's line still skips, and tapping after a skip replaces the old taps from the first new tap to the latest, so a part can be done again; taps outside that stretch stay. Unticking keeps the taps and stops listening for more. Tested at 390x844 by touch and 1280x800 by keys: 27 taps on a half-second grid from 6.5 s all kept, each within one frame (17 ms, the test's own step) of where it was made; two presses together counted once; the seal paused and a press while paused was no tap; after a skip back to 9.8 s, ten new taps replaced the six old ones in their stretch and left the rest. Nothing is done with the taps yet.",
    "path": "versions/v368/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 369,
+   "cycle": 61,
+   "title": "His taps on a line of their own, close up",
+   "direction": "layout",
+   "hypothesis": "A player tapping along can see each tap land as a slash on a line above the song's, close enough up that single taps can be told apart (the owner chose a close-up over a whole-song line, where on a phone a second of a long song is about one pixel).",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Ticked, the box's row steps up 16 px (its press area still covers where it was) and a line appears between it and the song's line: the last six seconds of the song and the next two, the present fixed three quarters of the way across, a brushed slash where each tap fell, sliding left as the song plays. The newest slash is red and a little taller, and pops as it lands. The song's beats are ticked faintly along the line's foot, the bar lines taller, so the empty line is already moving when he first sees it and his slashes can be read against the beat. The song's own line under it still shows the whole song and still skips. Filmed at 390x844, 375x553, 844x390 and 1280x800 with twenty taps on and between the beats of Doog Goes Round from 20 to 31 s: at 174 beats a minute the slashes stand 15 px apart on a phone and a pair 0.17 s apart is still two strokes. Unticking folds the line away and puts the row back.",
+   "path": "versions/v369/index.html",
    "date": "2026-12-24"
   }
  ]
