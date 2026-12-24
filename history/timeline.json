@@ -1,5 +1,5 @@
 {
- "current_best": 347,
+ "current_best": 348,
  "versions": [
   {
    "version": 0,
@@ -4175,6 +4175,18 @@
    "featured": false,
    "note": "Looked at the four short quiet passages (Country Yeet 10.6 to 14.1 s, Doog Goes Round 49.8 to 54 s, Chord's Prayer 19.3 to 26.9 s, Benjamin Button Disease's last 5 s) in the logs: each has movement (4, 3, 9 and 3 moves) and one or two cuts, so a two-bar passage is long enough to be worth treating. What was thin was the frame: in Country Yeet's it reached its widest 1.5 s in and began closing for the next verse 0.8 s later. The opening now takes 22% of the passage's length (never under 0.7 s, never over the old 1.6 s). Measured: Country Yeet's short passage is within a hair of its widest for 1.78 s instead of 1.17 s; passages of 7 s and more are unchanged. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v347/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 348,
+   "cycle": 58,
+   "title": "The flurry: three flash steps inside one unit",
+   "direction": "movement vocabulary",
+   "hypothesis": "Samuel asked for 'a lot of flash steps around'. One flash step a unit is a measured pace; a burst of three, there, across and beside the man, is what flash steps around looks like.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Filmed the way out of Doog Goes Round's quiet opening first (33 to 38.6 s): his leap among the gathering ranks, the step home, the darkening and the big cut on the band's entrance hand over cleanly, so nothing was changed there. The round's change is a new figure. Every other time he goes to a man or crosses open ground (and is not leaping), he goes by way of two other places: the far side of his own place, then across, then beside the man, the first on the beat, the second half a unit later, the last on the next beat, where the man's cut is armed as before. Each place is 46 units or more from the one before. Filmed (2.8 to 3.75 s): three positions in 0.7 s, each leaving its white figure and dark afterimages, the last beside the man. Flash steps in Doog Goes Round's quiet parts go from 14 to 21 (9.1 moves in 10 s, was 7.9), Country Yeet's 4 to 6. Swings still from 34 to 40 units, never nearer than 31 px to the screen's edge, never off his mark in a draw. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v348/index.html",
    "date": "2026-12-24"
   }
  ]
