@@ -1,5 +1,5 @@
 {
- "current_best": 362,
+ "current_best": 363,
  "versions": [
   {
    "version": 0,
@@ -4355,6 +4355,18 @@
    "featured": false,
    "note": "history/reports/run-12-report.md written: what the owner asked, the three kinds of passage as built, the experiments moved away from (the first two cures for men walking through him, the first reduced-motion rule, the first ring step), the older timing fault found with the camera setting off, what was protected and how it was checked on the final code, where in which song each kind of passage can be seen, and what could not be verified. No change to the game: the code of v362 is v361's, which replayed all six songs at 390x844 with every cut made, misses 0 and the same largest distances from the beat as v326 (17.3, 24.0, 22.0, 20.0, 18.3, 8.7 ms).",
    "path": "versions/v362/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 363,
+   "cycle": 60,
+   "title": "Three more example songs, checked against their stems; the song list scrolls; a drop lands on the bar it arrives on",
+   "direction": "content",
+   "hypothesis": "Samuel sent three more of his songs with their stems and asked for them to be added, using the stems if it would help. If the stems are read as the answer key before the songs go in, anything the game hears wrongly in them can be put right for every song.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition, on Samuel's ask. THE SONGS: Maybe JFK's Head (0:58), Athena Bean (Brass) (3:04) and Athena Bean (Piano Brass) (2:26), his own, credited as their tags have it (dooged), are rows seven to nine of Music Play's picker: MP3s in public/music/ (re-encoded LAME VBR quality 5, 0.9, 3.2 and 2.4 MB; cover art, lyrics and the generator's comment tag removed, title and artist kept), fetched only when picked. AGAINST THE STEMS (none of which are in the repo; these three sets sit 23 ms from their releases with no drift): tempo 131.95, 147.20 and 140.01 by the game against 131.98, 147.22 and 139.86 by the drum stems; all three are counted at that tempo and felt at half of it (kick on 1, snare on 3), and the half-time rule of v326 put the bar line on the kick in each; 77 to 93% of kicks and 85 to 100% of snares fall on a beat. The voice: by the vocal stems the three songs are sung nearly from end to end (29, 105 and 79 clearly sung bars), and the game calls 29, 101 and 79 of those sung; of the five bars with no voice it takes two for singing (a brass pick-up and a bar of piano, one bar each, too short to be a part of their own). So there is no long brass or piano solo in these for the voice detector to mistake. WHAT THE STEMS DID SHOW: two drops a bar off. In Maybe JFK's Head the music stops for six beats and comes back with drums, bass and keys together at bar 25 (43.7 s); the game marked bar 26, because two bars side by side both passed for the drop and the later scored a hair higher. In Athena Bean (Brass) the chorus is stop-start (a hit on bars 28, 30, 32, nothing between) and the drums pound every beat from bar 33; the game marked bar 32 the first time and bar 65, the pounding, the second time. New rule in musAnalyze (THE BAR A DROP ARRIVES ON): of two candidates side by side the drop is the first whose own level is within 0.15 of the three bars after it; a pick that is one hit of a stop-start pattern moves to the next bar. Drops now 43.7 s; 53.8 and 106.0 s; Piano Brass 103.1 s as before. A first, looser form of the rule also moved a drop on a steady climb in Doog Goes Round and in two of the older test songs, one of them off an even 36-bar spacing, so it was narrowed to stop-start only: the drops and the whole plan of the six earlier example songs and of the six older test songs are now identical to v362. THE PICKER: nine songs are taller than a short phone even at the panel's smallest zoom (the Back button was under the fold at 375x553). When the card would overflow, the list of songs alone scrolls (panelFit): Choose a song stays above it and Back below it, and the foot of the list fades while there is more underneath. At 390x844, 768x1024 and 1280x800 all nine fit without scrolling; in landscape (844x390) they lie three to a row and fit. Checked in headless Chromium: the list scrolls to its end at 375x553 and the ninth song starts from a tap. PLAYED in stepped time to the end: the three new songs at 390x844 make 54, 154 and 124 cuts and at 1280x800 54, 153 and 123, every cut made, misses 0, largest distance from the beat 19.7, 23.0 and 8.3 ms; the six earlier songs at 390x844 make 167, 74, 121, 162, 174, 53 cuts with the same largest distances as v362 (17.3, 24.0, 22.0, 20.0, 18.3, 8.7 ms); no console errors. Not verified: how any of it sounds or looks to a person, and nothing on a real phone.",
+   "path": "versions/v363/index.html",
    "date": "2026-12-24"
   }
  ]
