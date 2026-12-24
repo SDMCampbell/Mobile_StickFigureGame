@@ -6246,7 +6246,7 @@ function musPlan(an) {
       if (h.part === 'Q') { h.rm = 1; if (!h.ec && h.kind === 'senko') { const c4 = nrm++ % 4; h.show = c4 % 2 ? 1 : 0; if (c4 === 2) h.vs = 1; } }   /* a cut of the roam: no letterbox and no creep (musStand), the frame is wide (musCam). Its cuts go in a round of four (v345): the plain step, the teleport behind the man, the step that is not seen to cross, the teleport again */
       if (h.show !== undefined) was[h.kind] = h.show; } } out.parts = pt; }
   out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
-  out.forEach(h => { if (h.ec) { h.echo = 1; delete h.ec; } });
+  out.forEach(h => { if (h.ec) { h.echo = 1; h.ecT = h.ec.t; delete h.ec; } });   /* (v360) the copy keeps the time of the cut it was copied from, so a play-through can be checked against it */
   return out;
 }
 function musCine(k) {   /* may this device fire now? once per draw, for the draw the music marked */

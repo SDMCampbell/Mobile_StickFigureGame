@@ -1,5 +1,5 @@
 {
- "current_best": 359,
+ "current_best": 360,
  "versions": [
   {
    "version": 0,
@@ -4319,6 +4319,18 @@
    "featured": false,
    "note": "README: the Music Play paragraph now says, in three clauses, how sung, loud instrumental and quiet instrumental passages are staged. In the game file: the head of the movement block gains a map of its parts as they stand (the frame, where he may go, how he goes, what the men do, the order, the sounds, the plan's side) with the names of the functions that hold each, and the choreography note is corrected (the answers are a round of five, with the duck before going home). No change to what the game does: Doog Goes Round and Country Yeet replayed at 390x844, all planned cuts made, misses 0, the same 17 and 22 ms.",
    "path": "versions/v359/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 360,
+   "cycle": 60,
+   "title": "The full matrix on the release candidate, and a copied cut remembers where it came from",
+   "direction": "verification",
+   "hypothesis": "Thirty-three rounds were each checked on the phone's six songs and a rotating sample of the rest; before a candidate is named, everything should be run once on the same code, including the hook's repeats, which nothing has checked since cycle 1.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "One change to the game: a cut copied onto a hook's return now keeps the time of the cut it was copied from (ecT), so a play-through can be checked against its source directly (new tool echo.py; my first version of it guessed the source from bar numbers and paired the wrong cuts). Nothing a player sees changes. The matrix, all on this code. Six songs at 390x844, 844x390 and 1280x800: every planned cut made (167/165/165, 74/73/73, 121/119/120, 162/160/161, 174/173/174, 53/53/53), misses 0, largest distance from the beat 17.3, 24.0, 22.0, 20.0, 18.3, 8.7 ms at every size, 0 script errors. Reduced motion, six songs: the same cuts and times, 0 movements, drawn offset 0 in every frame. Camera setting light, cinematic and off (Doog upright, Yeet upright and landscape, Dani desktop): all cuts made on the same times. Six older songs from files: 96, 92, 260, 73, 95, 96 cuts all made, misses 0, largest 21.7 ms. The hook's repeats: 108 copied cuts on five songs, every one the same draw drawn the same way as its source (Look It Up has no hook). The men's swings: all from 40 to 46 units; never nearer a screen edge than 32 px upright, 198 px landscape, 279 px desktop. In two of the file songs a man began to walk during his swing and drifted 4.0 and 4.8 units (the swing is called off past 6); left as it is. The blade rule: worst 23 of 23 over every move, and over Doog 0 to 60 s and Yeet 0 to 168 s with the quiet parts. The battle against v326: 91 of 104 scenario runs identical, 13 differ only in the last column (the test clock, as for a build against itself). Skip away mid-movement, skip back, quit mid-leap and start a battle, pause mid-leap, reduced motion switched on mid-move, the ending's edge cases: 0 errors.",
+   "path": "versions/v360/index.html",
    "date": "2026-12-24"
   }
  ]
