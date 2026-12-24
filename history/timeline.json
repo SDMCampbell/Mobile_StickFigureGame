@@ -1,5 +1,5 @@
 {
- "current_best": 382,
+ "current_best": 383,
  "versions": [
   {
    "version": 0,
@@ -4583,6 +4583,18 @@
    "featured": false,
    "note": "After My version the poster carries MY VERSION in red beside the rule under the artist, its first figure reads '100% ON MY TAPS' instead of ON THE BEAT, the foot line reads '\u5c45\u5408 IAI \u00b7 MUSIC PLAY \u00b7 MY VERSION', the saved file is named 'IAI - <song> (my version).png', and the picture's description for a screen reader says 'My version, 217 cut down, 100% on your taps'. The red ticks under the song's hills were already his cuts. Rendered and looked at after a full My version of the 58 s song at 1280x800; the game's own poster is unchanged (its code path has no MIO.play).",
    "path": "versions/v382/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 383,
+   "cycle": 63,
+   "title": "A constant delay in his tapping is taken out",
+   "direction": "core interaction",
+   "hypothesis": "Every tap made on a touch screen to music from a speaker arrives late by about the same amount, and people also tap habitually a little early or late. Played back as tapped, every cut of My version would be that much off the music. If the taps gather tightly around the beats at one offset, moving the whole plan by that offset puts his version on the music while keeping his rhythm exactly.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "mioBias measures each tap's distance from the nearest beat (or half beat in songs of 166 BPM or slower). If three taps in five lie within 35 ms of the median distance, the plan is written with every tap moved by that median (never more than 120 ms; under 12 ms nothing is done; the kept taps are untouched). Measured at 390x844 with taps made late on purpose: 60 ms late with 20 ms of scatter: cuts land a median 56 ms after the beat without the correction, 3 ms with it; 90 ms late on Look It Up: 1 ms; 35 ms early with off-beat taps mixed in: 5 ms; taps only 5 ms off: left alone; taps in free time (no relation to the beat): not moved at all. All planned cuts made in each run, no errors. Not verified: the real delay on a phone. This is my own addition, not asked for; it only ever moves all taps together.",
+   "path": "versions/v383/index.html",
    "date": "2026-12-24"
   }
  ]

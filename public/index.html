@@ -7664,7 +7664,21 @@ function mioFoot() {   /* the end card's buttons */
    - where the song is up and a tap has room before and after, every other one takes a draw that lands in one moment: Kamaitachi to both
      sides, or the falling star (never a draw that goes on cutting after the tap: his rhythm is the point);
    - any other tap is a step: through the rank where the field is wide and the next tap leaves time, else a quick single cut. */
+/* A CONSTANT DELAY — between what he hears and where his finger lands there is a delay that is the same for every tap (the touch screen,
+   the speakers or headphones, his own habit of tapping a little late or early). Played back as tapped, every cut of his version would be
+   that much off the music. So: measure how far each tap lies from the nearest beat (or half beat, in slower songs). If at least three
+   taps in five lie within 35 ms of the median distance, that median is the delay, and the plan is written with every tap moved by it
+   (at most 120 ms; the kept taps are not changed). If his taps do not gather like that (free time, a rhythm across the beat) nothing is moved. */
+function mioBias(an, taps) {
+  const B = an.beats || []; if (an.free || B.length < 8 || taps.length < 12) return 0;
+  const p = an.period || 0.5, halfG = p >= 0.36, off = []; let bi = 0;
+  for (const t of taps) { while (bi + 1 < B.length && B[bi + 1] <= t) bi++; const b0 = B[bi], b1 = B[bi + 1] !== undefined ? B[bi + 1] : b0 + p; if (t < b0 - p || t > b1 + p) continue;
+    const g = halfG ? [b0, (b0 + b1) / 2, b1] : [b0, b1]; let o = 9; for (const x of g) if (Math.abs(t - x) < Math.abs(o)) o = t - x; off.push(o); }
+  if (off.length < 12) return 0; const s = off.slice().sort((a, b) => a - b), m = s[s.length >> 1], near = off.filter(o => Math.abs(o - m) <= 0.035).length;
+  return near >= 0.6 * off.length && Math.abs(m) >= 0.012 ? clamp(m, -0.12, 0.12) : 0;
+}
 function mioPlan(an, taps) {
+  const bias = MIO.var === 'nobias' ? 0 : mioBias(an, taps); if (bias) taps = taps.map(t => t - bias);
   const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0);
   const T2 = taps.filter(t => t >= 0.95 && t <= an.dur - 0.2), free = an.free || !B.length, own = new Map(), tol = clamp(p * 0.5, 0.1, 0.22);
   const after = (a, h) => !a || rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h);
@@ -7690,7 +7704,7 @@ function mioPlan(an, taps) {
     if (!h) { skipped++; continue; }
     out.push(h); last = h; side = -(h.side || side);
   }
-  out.ph = base.ph; out.skipped = skipped; return out;
+  out.ph = base.ph; out.skipped = skipped; out.bias = bias; return out;
 }
 /*}MUSMIO*/
 /*MUSSONG{*/

@@ -8,24 +8,25 @@
  "run_number": 13,
  "run_start_version": 365,
  "target_version": 401,
- "last_completed_version": 382,
- "strongest_version": 382,
+ "last_completed_version": 383,
+ "strongest_version": 383,
  "in_progress_round": null,
- "next_round_brief": "Last round of the cycle, an experiment that may be discarded: a constant delay between what he hears and where his taps land (touch screen, speakers, his own habit) would put every cut of My version the same few hundredths late. If his taps cluster tightly around the song's beats with a constant offset, shift the whole plan by that offset; leave it alone when they do not cluster. Measure with taps made late on purpose.",
+ "next_round_brief": "Cycle 3 closed. Cycle 4: My version as something to watch: a mark on its line for every tap of a fast run (a run shows one mark now), what happens after his last tap when the song goes on, the screen-reader and reduced-motion passes of the new screens, Again and skip inside My version, and one more look at standoffs.",
  "last_cycle_review": {
-  "cycle": 62,
-  "versions": "v372-v377",
-  "strongest": 377,
+  "cycle": 63,
+  "versions": "v378-v383",
+  "strongest": 383,
   "directions_tried": [
-   "core interaction: taps kept per song on the device (v372), guarded start over (v374), a plan written from the taps (v375)",
-   "layout: his taps on the end card (v373)",
-   "navigation: the My version button, its screen and its end card, back to tapping (v376)",
-   "content: which draw a tap gets (v377)"
+   "core interaction: fast runs as one draw (v378), constant-delay correction (v383)",
+   "content: one-moment draws where a tap has room (v379)",
+   "navigation: My version and Back to tapping on the box's row (v380)",
+   "layout: end card on short phones (v381)",
+   "visual style: My version's poster (v382)"
   ],
-  "what_worked": "Writing the director's plan from the taps and leaving everything else to the game: every tap is answered by a cut within a frame, with no special timing code. Taking the game's own draw where a tap falls on one of its moments gives variety for free.",
-  "what_did_not": "Standoffs before every cut (tried in v375) crowd the picture; kept only after a silence. Taps closer than 0.19 s are dropped. The end card is taller than a 375x553 screen.",
-  "next_cycle": "Flurries for fast taps; variety for other taps; My version from the pause screen; short-phone end card; poster words.",
-  "plan_change": "Playback was pulled forward from cycle 3 into cycle 2 because it was the riskiest part; cycles 3 and 4 now refine it."
+  "what_worked": "Every rule added to mioPlan was measurable as 'taps answered within N ms' and kept the miss count at zero. The button on the box's row removed the wait for the end of the song.",
+  "what_did_not": "A My version plate on the pause screen was dropped before building (no room on a landscape phone, fixed keyboard order). Midare for two or three fast taps makes four cuts, so Kazekiri is used there.",
+  "next_cycle": "Watching My version: marks for runs, the end of his taps, reduced motion and screen reader, skip and Again inside it.",
+  "plan_change": "None."
  },
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -61,6 +62,6 @@
   "Run 13: Make It Your Own was tested with scripted presses in headless Chromium only; tap timing on a real touch screen (latency, feel) and the look on a real phone are not verified"
  ],
  "next_run_starting_brief": null,
- "updated": "2026-12-24T10:52:32-05:00",
+ "updated": "2026-12-24T10:53:22-05:00",
  "run_focus": "Run 13 (6 x 6), owner 2026-12-24: 'New mechanic/feature will be a checkbox on the bottom, just above the progression bar, that says \"Make It Your Own\" - when you click the checkbox, text is going to appear in the sky below the moon above the samurai/men that says \"Tap along to make your own\" + encouraging the user to tap. These taps are going to ultimately be used to make a version of the song/playthrough where the samurai slashes/attacks/moves along to the beat that the user tapped out. When the user checks the checkbox, a new (initially blank) timeline will appear above the current one at the bottom of the screen. As the user taps, symbols will appear on the timeline for the song showing where the slashes are going to be. Once they've done the full song, they can press a button at the end for \"My version\" that will play through using their taps as the key for attacking.' He approved a mockup of the states with three answers: the tap line is a close-up of the last few seconds while the song plays and becomes the whole-song line when the game is paused or the song is over; his taps are kept on the device; whether My version needs the whole song first is left to me. My assumptions, shown to him with the mockup and not objected to: while he taps the samurai keeps fighting the game's own version; a tap anywhere counts except the pause seal, the tick box and the lines; a press on the song's line still jumps there, and taps made after a jump replace the old ones in that stretch; unticking hides his line and keeps his taps; in My version each tap is a cut at that moment and the game still picks which attack and walks the men in. Protect: with the box not ticked Music Play is exactly v365 (the nine songs' cuts, misses 0, distances from the beat), the battle (untouched), the blade rule, reduced motion, the flash guard, frame cost. v363 to v365 were post-run additions (songs); this run starts from v365."
 }
