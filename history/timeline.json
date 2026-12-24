@@ -1,5 +1,5 @@
 {
- "current_best": 395,
+ "current_best": 396,
  "versions": [
   {
    "version": 0,
@@ -4739,6 +4739,18 @@
    "featured": false,
    "note": "Ticked with the song more than 6 s in and no taps yet for it, the row shows a button, From the top (T on a keyboard), where the cut count will be. One press starts the song again from the first bar with the box still ticked; after the first tap the count takes its place. Tested at 390x844, 320x568, 844x390 (press) and 1280x800 (T): not shown when ticked at 3 s; shown at 9.5 s, 44 px tall, inside the frame; pressed: clock at 0.0 s, box ticked, playing, the press itself not counted as a tap; after one tap the button is gone. Also checked this round, no change needed: two thumbs tapping in turn with each held until its next turn (52 presses, 52 taps), both thumbs landing together (one tap), a press dragged across the frame for 0.8 s (one tap), and the sky words fading out on the pause screen (gone within 30 frames; earlier films showed them only because the film skipped frames). No errors.",
    "path": "versions/v395/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 396,
+   "cycle": 66,
+   "title": "All ten songs, box untouched: the same fight as before",
+   "direction": "content",
+   "hypothesis": "The run's standing rule is that a player who never ticks the box gets exactly the game they had. Thirty rounds of changes touch the song's start, the HUD, the pointer and key handlers and the end card; the rule needs proving on every example song, not the two used along the way. The README should also say what the feature is.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Every example song played to the end at 390x844 with the box untouched, in v365 and in this build (the tenth song, which v365 does not have, against main): plan and cut times equal on all ten (167, 74, 121, 162, 174, 53, 54, 154, 124 and 54 cuts, no misses, largest distance from the beat 24 ms, as before). Frame by frame (samurai's place, pose, kills, dice) for two songs run one at a time: 0 of 5607 frames differ on Look It Up and 0 of 3689 on Maybe JFK's Head. Three play-throughs at once on this machine make the same build differ from itself frame by frame (v365 against v365: 4882 of 5607), so frames are compared only from runs made alone. No errors in 24 play-throughs. The README gains a paragraph on Make It Your Own. The game file is v395's.",
+   "path": "versions/v396/index.html",
    "date": "2026-12-24"
   }
  ]

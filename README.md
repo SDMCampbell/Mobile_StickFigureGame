@@ -25,12 +25,14 @@ Settings (O on the title or pause screen): reduced motion, screen shake, blood, 
 
 The title is a close-up of the samurai smoking a pipe in the rain, with one line of controls. BEGIN drops the pipe and the camera draws back into the fight. In Music Play (bring a song and he fights to it on his own) the ring round the moon shows each cut before he makes it, riding round to the red mark at the top. The game reads the song first: its beat and bars, its drops, where it is sung, and the hook that comes back; when the hook returns, the fight returns to what it did the first time. The three kinds of passage are staged differently: where the song is sung his draws are plain; in a loud instrumental passage (a solo) they take their showpiece forms; and in a quiet instrumental passage the camera draws back, the cuts thin out, and he fills the time between them with movement: flash steps about the field, leaps over the men, and dodges of the cuts they aim at him, which never land.
 
+Make It Your Own: in Music Play a tick box just above the song's line lets the player tap out their own version of the fight. Ticked, the sky says "Tap along to make your own", and every press anywhere on the screen (or Space, an arrow key, A or D) is a tap, marked on a line of its own above the song's line: a close-up of the last few seconds while the song plays, the whole song when it is paused or over. The taps are kept on the device, per song; tapping over a stretch again replaces what was there. My version, on the end card and on the box's row, then plays the song with a cut on every tap: a fast run of taps becomes one many-cut draw, a tap after a long silence a standoff, and a tap that falls where the game had a draw of its own takes that draw. With the box never ticked, Music Play is exactly what it was.
+
 ## What's in the repo
 
 - `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v395), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow, Benjamin Button Disease, Maybe JFK's Head and the two versions of Athena Bean, the owner's own).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v396), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow, Benjamin Button Disease, Maybe JFK's Head and the two versions of Athena Bean, the owner's own).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v395 (v363 was a testing build that was not released and has no snapshot).
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v396 (v363 was a testing build that was not released and has no snapshot).
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
   - `history/reports/`: write-ups of individual iteration runs.
