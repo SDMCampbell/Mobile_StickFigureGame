@@ -1,5 +1,5 @@
 {
- "current_best": 341,
+ "current_best": 342,
  "versions": [
   {
    "version": 0,
@@ -4103,6 +4103,18 @@
    "featured": false,
    "note": "Measured first: the footstep the leap used is 60 dB down, which is to say silent, and the flash step made no sound at all. Four new voices: flit (air snapping shut, then a foot) for the flash step, hop for the take-off, thud for the landing, cloth for the sway. Rendered offline and measured over their loudest twentieth of a second: flit -30 dB, hop -30, thud -32, cloth -37, against a cut at -13 and a man's swing at -22, so the loudest of them is 16 dB under a cut and 8 under the swing it answers. Flit cannot sound twice within 60 ms. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms, no script errors. Not verified: I measured these sounds, I did not hear them; whether they sit well in the mix of each song is for a listener.",
    "path": "versions/v341/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 342,
+   "cycle": 57,
+   "title": "The man he leaps over ducks and looks up",
+   "direction": "men's reactions",
+   "hypothesis": "A leap over a man's head only reads as daring if the man below reacts; standing as he stood, he is scenery.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filmed the leap at full size first (11.75 to 13.45 s of Doog Goes Round): crouch, spring, a full turn in the tuck with the sword sheathed, a deep landing, then the man reddens and cuts and he is gone. That read well; the man underneath did not move at all. Now a man with the samurai in the air within 44 units of him drops at the knees and shoulders, throws his head back and brings his sword up between them, in about a tenth of a second, and straightens over a quarter of a second after the landing. Drawn only (his place and his timing do not change); nothing of it under reduced motion, for a man who is entering, frozen or swinging. Filmed again enlarged: the knees bend and the sword stands upright over his hat while the samurai turns above it. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v342/index.html",
    "date": "2026-12-24"
   }
  ]
