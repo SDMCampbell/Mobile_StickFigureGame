@@ -5519,7 +5519,7 @@ function pauseMenuLayout(items, coarse) {
   if (wide) { const r = Math.min(H * 0.17, W * 0.12); return { out, r, ecx: W * 0.29, ecy: top + (H - top - mb) * 0.45 - 14 * FS, lift: 0 }; }
   /* upright: the painting lifts until the samurai's feet clear the first plate, and the ensō takes the sky between the HUD and his hat */
   const ly = cam.ly || 0, feet = screenOf(P.x, Math.max(0, P.y || 0))[1] + ly, hat = screenOf(P.x, Math.max(0, P.y || 0) + 100)[1] + ly;
-  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; G.pSongC = !!G.music && room < 84 * FS + 2.15 * 34 * d; const lab = (G.music && !G.pSongC ? 84 : 46) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
+  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; const mioR = 18 * mioRow(); G.pSongC = !!G.music && room < (84 + mioR) * FS + 2.15 * 34 * d; const lab = (G.music && !G.pSongC ? 84 + mioR : 46) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
   const r = clamp((room - lab) / 2.15, (G.pSongC ? 24 : 34) * d, Math.min(W * 0.2, 190 * d)), ecy = top + Math.max(0, (room - lab - 2 * r) * 0.5) + r;
   return { out, r, ecx: W / 2, ecy, lift };
 }
@@ -5529,11 +5529,12 @@ function pauseSongLine(cx, y, a) {   /* Music Play pause: which song, and where 
   ctx.font = `700 ${Math.round(sz * FS)}px ${FONT}`; while (name.length > 6 && ctx.measureText(name).width > maxW) name = name.slice(0, -2) + '…';
   const y1 = y + 28 * FS * menuK(); txt(name, cx, y1, sz, 'rgba(239,230,210,.86)', 'center', 700, a);
   if (an.live || !an.dur) return;
-  const bw = Math.min(maxW, 220 * DPR * menuK()), y2 = y1 + 16 * FS * menuK(), k = clamp(t / an.dur, 0, 1);
-  MUS.pbar = { x0: cx - bw / 2, x1: cx + bw / 2, y: y2, at: T.real };
+  const mio = mioRow(), bw = Math.min(maxW, (mio ? 300 : 220) * DPR * menuK()), y2 = y1 + (16 + 18 * mio) * FS * menuK(), k = clamp(t / an.dur, 0, 1);   /* Make It Your Own: his whole-song line stands on the bar, which is wider for it */
+  MUS.pbar = { x0: cx - bw / 2, x1: cx + bw / 2, y: y2, at: T.real, up: mio ? 16 * FS * menuK() : 0 };
+  if (mio) mioWhole(cx - bw / 2, cx + bw / 2, y2 - 5 * DPR, a, 9);
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(239,230,210,.28)'; ctx.fillRect(cx - bw / 2, y2, bw, Math.max(1, DPR));
   ctx.fillStyle = '#c8302a'; ctx.fillRect(cx - bw / 2, y2 - DPR * 0.5, bw * k, 2 * DPR); ctx.fillStyle = COL.gold; for (const dr of an.drops || []) ctx.fillRect(cx - bw / 2 + bw * clamp(dr / an.dur, 0, 1) - DPR * 0.5, y2 - 3 * DPR, DPR, 7 * DPR); ctx.restore();
-  txt(f(t) + ' / ' + f(an.dur), cx, y2 + 14 * FS * menuK(), labSz(11, 12) * menuK(), 'rgba(239,230,210,.72)', 'center', 700, a);
+  txt(f(t) + ' / ' + f(an.dur) + (mio && MIO.taps.length ? '  ·  ' + (MIO.taps.length === 1 ? '1 cut of yours' : MIO.taps.length + ' cuts of yours') : ''), cx, y2 + 14 * FS * menuK(), labSz(11, 12) * menuK(), 'rgba(239,230,210,.72)', 'center', 700, a);
 }
 const PLIFT = { v: 0, from: 0, tg: 0, ts: 0 };
 function pauseLiftStep() {
@@ -7059,7 +7060,7 @@ function musSeek(ts) {
 }
 function musSeekAt(x, y) {   /* the second of the song under a press, or null: the line at the foot in play (a finger gets a taller strip than a mouse), the bar of the pause screen */
   const an = MUS.an, b = G.mode === 'pause' ? MUS.pbar : G.mode === 'play' ? MUS.fbar : null; if (!G.music || !an || an.live || !b || MUS.ended || T.real - b.at > 250) return null;
-  const pad = (touchSeen ? 18 : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
+  const pad = (touchSeen ? 18 : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad - (b.up || 0) || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
   return clamp((x - b.x0) / Math.max(1, b.x1 - b.x0), 0, 1) * an.dur;
 }
 function musToTitle() {
@@ -7484,6 +7485,19 @@ function mioFx() {   /* each tap is felt where it landed: a ring that opens and 
 /* HIS LINE, CLOSE UP — while the song plays his taps are shown on a line of their own above the song's: the last six seconds and the next two, the present fixed three
    quarters of the way across, a brushed slash where each tap fell, sliding left as the song goes on (the newest in red). The song's beats are ticked faintly along its
    foot, the bar lines a little taller, so he can see how his taps sit on them. The song's own line under it still shows the whole song. */
+/* THE WHOLE SONG — paused (and, later, with the song over) his line is no longer the last few seconds but the song from end to end,
+   on the same left and right ends as the song's own bar, so a slash stands over its place in the song. At under a pixel a second
+   close taps run together into a band, which is the point here: where he has tapped and where he has not. */
+function mioRow() { const an = MUS.an; return G.music && an && !an.live && an.dur && (MIO.on || MIO.taps.length) ? 1 : 0; }
+function mioWhole(x0, x1, y, a, hh) {
+  const d = DPR, an = MUS.an, w = x1 - x0, T2 = MIO.taps, h = (hh || 9) * d, last = MIO.pass ? MIO.pass.t1 : -1;
+  ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = a * 0.32; ctx.fillStyle = '#efe6d2'; ctx.fillRect(x0, y, w, Math.max(1, d));
+  ctx.lineWidth = 1.6 * d; ctx.strokeStyle = '#efe6d2'; ctx.globalAlpha = a * 0.9; ctx.beginPath();
+  for (let i = 0; i < T2.length; i++) { if (T2[i] === last) continue; const x = x0 + w * clamp(T2[i] / an.dur, 0, 1); ctx.moveTo(x - h * 0.14, y - 2 * d); ctx.lineTo(x + h * 0.14, y - 2 * d - h); }
+  ctx.stroke();
+  if (last >= 0 && T2.length) { const x = x0 + w * clamp(last / an.dur, 0, 1); ctx.strokeStyle = '#f0604c'; ctx.lineWidth = 2 * d; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x - h * 0.16, y - 2 * d); ctx.lineTo(x + h * 0.16, y - 2 * d - h * 1.15); ctx.stroke(); }
+  ctx.restore();
+}
 function mioLane(x0, x1, y, lf) {
   const d = DPR, an = MUS.an, t = musClock(), base = y - 9 * d, w = x1 - x0, span = 8, at = 0.75, xn = x0 + w * at, pps = w / span, tL = t - span * at, tR = t + span * (1 - at), A = HUDA * lf;
   const xa = tt => xn + (tt - t) * pps, edge = x => clamp((x - x0) / (w * 0.1), 0, 1) * clamp((x1 - x) / (w * 0.04), 0, 1);

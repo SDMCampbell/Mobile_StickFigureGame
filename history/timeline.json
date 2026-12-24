@@ -1,5 +1,5 @@
 {
- "current_best": 370,
+ "current_best": 371,
  "versions": [
   {
    "version": 0,
@@ -4439,6 +4439,18 @@
    "featured": false,
    "note": "At the first tap 'Tap along to make your own' gives way to 'That's it', with 'Every tap becomes a cut' under it; at 6 taps 'Keep it going', at 20 'You've got it' (and the second line is dropped from then on, so one line stands over the fight instead of two), at 50 'This one is yours', from 100 a round of three that turns every 60 taps. Past the middle of the song it says 'Halfway there' for a few seconds and in the last eighth 'Nearly there'. If he stops for eight seconds the instruction comes back. One line gives way to the next in a quarter of a second (at once under reduced motion). Logged over 118 taps at 390x844: the lines changed at taps 1, 6, 20, 50 and 100 and the instruction returned after the pause.",
    "path": "versions/v370/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 371,
+   "cycle": 61,
+   "title": "Paused, his line becomes the whole song",
+   "direction": "layout",
+   "hypothesis": "The owner's answer: 'Close-up but when paused or song is over, it goes to the whole-song line'. A player who pauses sees at a glance which stretches of the song he has tapped and which he has not, and can press there to go back and tap them.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "On the pause screen his taps stand as a row of small slashes on the song's own bar, under the song's name, from the first second of the song to the last; the bar is wider for it (300 px instead of 220) and the time line counts them ('0:50 / 4:40 \u00b7 35 cuts of yours'). The newest tap is red. Close taps run into a band at under a pixel a second, which is what this view is for: tapped and not tapped (a five second gap left in the test shows as a gap). A press on his row skips the song there, as a press on the bar does (pressed a tenth of the way along: the song went to 27.7 s, the taps were kept). Shown at 390x844, 844x390 and 1280x800. Not shown at 375x553: that screen is too short for the song's bar on the pause screen at all (the song's name and time go onto RESUME there), so his whole-song line waits for the end card on such a phone. Found on the way: the test's idle step drew only its last frame, so the pause screen never faded in on film; fixed in the test tool, not the game.",
+   "path": "versions/v371/index.html",
    "date": "2026-12-24"
   }
  ]
