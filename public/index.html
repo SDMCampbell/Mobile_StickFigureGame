@@ -6243,7 +6243,7 @@ function musPlan(an) {
       if (h.ec) { if (h.ec.show !== undefined) h.show = h.ec.show; if (h.ec.vs) h.vs = 1; }
       else if (h.part === 'L') { const r = rnd3(); h.show = pL >= 1 || (!was[h.kind] && r < pL) ? 1 : 0; if (h.show && h.kind === 'senko' && nvs++ % 2 === 0) h.vs = 1; }   /* THE VANISHING STEP: a solo's steps go through ranks, where there is nobody to appear behind; every other one of them is not seen to cross (he is at one end of the stroke, then at the other, as in a long Shukuchi chain). A step to a man alone still puts him behind the man */
       else if (h.part === 'S' || h.part === 'N') { const r = rnd3(); h.show = !was[h.kind] && r < pS ? 1 : 0; }
-      if (h.part === 'Q') { h.rm = 1; if (!h.ec && h.kind === 'senko') h.show = nrm++ % 2 ? 1 : 0; }   /* a cut of the roam: no letterbox and no creep (musStand), the frame is wide (musCam); and every other one is the teleport behind the man, the roam's own kind of cut */
+      if (h.part === 'Q') { h.rm = 1; if (!h.ec && h.kind === 'senko') { const c4 = nrm++ % 4; h.show = c4 % 2 ? 1 : 0; if (c4 === 2) h.vs = 1; } }   /* a cut of the roam: no letterbox and no creep (musStand), the frame is wide (musCam). Its cuts go in a round of four (v345): the plain step, the teleport behind the man, the step that is not seen to cross, the teleport again */
       if (h.show !== undefined) was[h.kind] = h.show; } } out.parts = pt; }
   out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
   out.forEach(h => { if (h.ec) { h.echo = 1; delete h.ec; } });

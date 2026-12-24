@@ -1,5 +1,5 @@
 {
- "current_best": 344,
+ "current_best": 345,
  "versions": [
   {
    "version": 0,
@@ -4139,6 +4139,18 @@
    "featured": true,
    "note": "The cycle check played three songs at 844x390 and 1280x800 and measured every man's swing and the samurai's drawn place frame by frame (new tool sw.py). Found at the wide sizes, not at phone size: he crossed 400 to 500 units every beat (0, -147, 276, -207, 226, -297, -343 within three seconds), went 17 px off the edge of a desktop screen, and men cut at him while still walking (drifting 13 to 28 units during the swing), so swings came from 1 to 65 units away, through him or nowhere near. Three causes, three fixes: the roam's reach followed the picture's width (now never more than 150 units from his place); the picture was taken to be centred on him (now a place must be inside the picture as it stands); and he went to, and was cut at by, men still walking (now only men who are standing, and a man the director sets walking mid-swing drops the cut). After: every swing at every size comes from a standing man 33 to 40 units away; he is never nearer than 31 px to a phone screen's edge (was 16) or 270 px on the wide screens; longest move on a wide screen 196 units. Phone-size movement counts drop a little (Doog Goes Round 8.3 to 7.9 moves in 10 s). Also checked: reduced motion (no movement, cuts on time), skipping about and quitting mid-leap (no errors, offset cleared, same as v338), battle state against v326 over 52 situations at two sizes (same, bar the known test-clock column). All planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v344/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 345,
+   "cycle": 58,
+   "title": "The quiet part's cuts come in three kinds",
+   "direction": "content",
+   "hypothesis": "A quiet part has few cuts, so each is looked at; eleven in a row alternating between two looks (Doog Goes Round's opening) is a pattern the eye learns by the third.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Listed every quiet passage in the six songs first: Doog Goes Round opens with 26 quiet bars (36 s, 11 cuts, 28 movements), and has two short ones later; Country Yeet has two (the second its last 7 s); Chord's Prayer one of 7.6 s; Benjamin Button Disease its last two bars; Look It Up and Dani's Eyebrow none. Filmed Country Yeet's solo into its closing quiet part (157 to 168 s, a frame every quarter second): the join reads, with the wide frame arriving as the solo's last cut ends and four men standing round him to play against. The change: the quiet part's steps now go in a round of four kinds instead of two: the plain step, the teleport behind the man, the step that is not seen to cross (the solos' vanishing step), the teleport again. Doog Goes Round's opening now plays teleport, vanishing, plain, plain, teleport, vanishing, teleport, plain, teleport, vanishing, teleport. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v345/index.html",
    "date": "2026-12-24"
   }
  ]
