@@ -1,5 +1,5 @@
 {
- "current_best": 394,
+ "current_best": 395,
  "versions": [
   {
    "version": 0,
@@ -4727,6 +4727,18 @@
    "featured": false,
    "note": "Short upright phones: the whole-song row now stands on the song's own line at the foot of the frame, under the plates, with the played part in red (shown only; it is 5 px from END SONG, so it takes no press). Seen at 375x553, 320x568 and 360x640: 35 marks in place, plates unmoved. Landscape: the bar is 300 px wide only where there is room beside the plates, otherwise it narrows to as little as the 220 px it had before the feature: 256 px at 667x375, 220 px at 568x320, 300 px at 844x390, 390x844 and 1280x800. A press on the row still skips there (27.7 s, 35 taps kept) at all five sizes. Found, older than this run and left alone: at 568x320 the END SONG plate runs off the bottom of the frame (the same in v365).",
    "path": "versions/v394/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 395,
+   "cycle": 65,
+   "title": "From the top, with the box still ticked",
+   "direction": "navigation",
+   "hypothesis": "A song starts as soon as it is picked, so by the time the box is found and ticked the first bars are gone, and the only way back to them was a press on the left end of the song's line. A button for it on the row, shown only at that moment, lets the whole song be his.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Ticked with the song more than 6 s in and no taps yet for it, the row shows a button, From the top (T on a keyboard), where the cut count will be. One press starts the song again from the first bar with the box still ticked; after the first tap the count takes its place. Tested at 390x844, 320x568, 844x390 (press) and 1280x800 (T): not shown when ticked at 3 s; shown at 9.5 s, 44 px tall, inside the frame; pressed: clock at 0.0 s, box ticked, playing, the press itself not counted as a tap; after one tap the button is gone. Also checked this round, no change needed: two thumbs tapping in turn with each held until its next turn (52 presses, 52 taps), both thumbs landing together (one tap), a press dragged across the frame for 0.8 s (one tap), and the sky words fading out on the pause screen (gone within 30 frames; earlier films showed them only because the film skipped frames). No errors.",
+   "path": "versions/v395/index.html",
    "date": "2026-12-24"
   }
  ]
