@@ -7647,6 +7647,8 @@ function mioFoot() {   /* the end card's buttons */
    - a tap after a silence (four beats or more with no tap) is a standoff: letterbox, his eyes, one man, one cut;
    - a fast run of taps (each under 0.19 s after the one before, too close for separate draws) is one draw whose hits fall on the taps:
      a line cut down one man a tap (Kazekiri, two to ten taps), or for exactly four taps the flurry (Midare), spaced at the run's own pace;
+   - where the song is up and a tap has room before and after, every other one takes a draw that lands in one moment: Kamaitachi to both
+     sides, or the falling star (never a draw that goes on cutting after the tap: his rhythm is the point);
    - any other tap is a step: through the rank where the field is wide and the next tap leaves time, else a quick single cut. */
 function mioPlan(an, taps) {
   const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0);
@@ -7654,7 +7656,7 @@ function mioPlan(an, taps) {
   const after = (a, h) => !a || rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h);
   if (!free && MIO.var !== 'plain') { let j = 0; for (const b of base) { while (j + 1 < T2.length && Math.abs(T2[j + 1] - b.t) <= Math.abs(T2[j] - b.t)) j++;
     if (T2.length && Math.abs(T2[j] - b.t) <= tol) { const o = own.get(j); if (!o || Math.abs(o.t - T2[j]) > Math.abs(b.t - T2[j])) own.set(j, b); } } }
-  let bi = 0, last = null, side = 1, skipped = T2.length - taps.length;
+  let bi = 0, last = null, side = 1, voc = 0, skipped = taps.length - T2.length;
   for (let k = 0; k < T2.length; k++) {
     const t = T2[k]; let run = 1; while (k + run < T2.length && run < 10 && T2[k + run] - T2[k + run - 1] < 0.19) run++;
     const nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b = run > 1 ? null : own.get(k); while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
@@ -7666,6 +7668,9 @@ function mioPlan(an, taps) {
     if (b) { const c = Object.assign({}, b, { t, i, mio: 1, cine: Object.assign({}, b.cine) }); delete c.echo; delete c.ecT; delete c.rm; delete c.vs; delete c.drop;
       if (rel(c) > 0.9 && after(last, c) && (nx > 90 || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) h = c; }
     if (!h && !free && (!last || t - last.t >= Math.max(1.6, 4 * p))) { const c = quick(); delete c.thin; c.stand = true; if (after(last, c)) h = c; }   /* after a silence: a standoff */
+    if (!h && !free && MIO.var !== 'novoc' && last && t - last.t >= 0.5 && nx >= 0.55 && (an.energy[bi] || 0) >= 0.45) {   /* room on both sides, and the song is up: every other such tap takes a draw that lands in one moment */
+      const kind = [null, 'kama', null, 'meteor'][voc++ % 4]; if (kind) { const c = quick(); delete c.thin; c.kind = kind; c.lead0 = MUS_LEAD[kind]; c.n = kind === 'meteor' ? 2 : 1; c.show = 1;
+        if (rel(c) > 0.9 && after(last, c) && rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko) h = c; } }
     if (!h && !free && nx >= 0.45 && musScl(t) >= 1.25) { const c = quick(); delete c.thin; c.lead0 = 0.167; if (after(last, c)) h = c; }   /* room for a step through the rank */
     if (!h) { const c = quick(); if (after(last, c)) h = c; }
     if (!h) { skipped++; continue; }

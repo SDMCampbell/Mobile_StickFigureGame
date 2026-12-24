@@ -1,5 +1,5 @@
 {
- "current_best": 378,
+ "current_best": 379,
  "versions": [
   {
    "version": 0,
@@ -4535,6 +4535,18 @@
    "featured": false,
    "note": "A run of two to ten taps, each under 0.19 s after the one before, is now one draw: Kazekiri, which cuts down a line one man a tap at the run's pace (0.07 to 0.17 s), or for exactly four taps the Midare flurry (it always makes four cuts, so it is first choice only there; it is the fallback when Kazekiri's longer wind-up does not fit after the tap before). Measured on Look It Up at 390x844 with 36 runs of 2 to 10 taps at 0.09 to 0.17 s plus single taps between (211 taps): 206 taps have a kill within 25 ms; before this round 131. The five without one are in two runs that started too soon after the draw before. All 76 planned draws were made, none missed, no errors. The human-like pattern of last round is unchanged (70 of 70).",
    "path": "versions/v378/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 379,
+   "cycle": 63,
+   "title": "Variety where a tap has room",
+   "direction": "content",
+   "hypothesis": "A player who taps steadily on the beat got the same quick step for nearly every tap that is not one of the game's own moments. If every other tap with room around it takes a draw that lands in one moment, his version looks composed without any cut falling where he did not tap.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Where the song's energy is up and a tap has half a second before it and 0.55 s after it, every other such tap takes Kamaitachi (both sides at once) or the falling star, in turn; the taps between stay steps. Draws that go on cutting after the tap (the flurry, Kasumi) are not used here, so the rhythm seen is the rhythm tapped. Measured at 390x844: taps on every second beat of the 58 s song, with the game's own draws switched off to see the rule alone: 61 cuts = 30 steps, 15 Kamaitachi, 15 falling stars, 1 standoff; every beat of Benjamin Button Disease (94 BPM): 154 of 154 cut, 23 Kamaitachi and 27 falling stars among 97 steps; the human-like pattern: 70 of 70 with 8 of them. All within 8.3 ms of the tap, no misses, no errors. Filmed: the falling star's leap and landing read well on an upright phone.",
+   "path": "versions/v379/index.html",
    "date": "2026-12-24"
   }
  ]
