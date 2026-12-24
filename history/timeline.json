@@ -1,5 +1,5 @@
 {
- "current_best": 354,
+ "current_best": 355,
  "versions": [
   {
    "version": 0,
@@ -4259,6 +4259,18 @@
    "featured": false,
    "note": "Filmed 6.6 s of Doog Goes Round's opening on a phone at a frame every sixth of a second (13.0 to 19.6 s): duck, home, cut, leap over a man, home, the next man's threat and the teleport cut, a flurry, a duck, the next cut. It reads as one continuous exchange. What was ugly: where he lands beside a man the two figures overlap, and once a third man stood at his back through a whole duck. The change: he appears 42 units beyond a man or 46 before him (was 34 and 40), no other man may stand within 30 units of the place (was 20), the men's reach for a cut at him goes from 50 to 56 to match, and the drawn stroke is moved out with it. Measured: the men's cuts now come from 42 to 49 units; the median distance to the nearest man while he stands off his mark goes from 40 to 46 units in Doog Goes Round. What it does not cure: men walking in pass through his drawn place (a man within 26 units on 18% of those frames, 15% before); the rule can only pick a clear place at the moment he goes, and he moves on within a unit. Movement counts fall slightly (8.5 to 8.3 moves in 10 s). Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v354/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 355,
+   "cycle": 59,
+   "title": "Reduced motion gets the quiet part's wide, still frame",
+   "direction": "accessibility",
+   "hypothesis": "Under reduced motion a quiet part was staged as before this run: close, with the letterbox closing and opening and the camera creeping in before every cut, for 36 s on end in Doog Goes Round. That is more camera motion than the new staging, not less, and it leaves that setting with nothing of what Samuel asked for.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Filmed the same six seconds of Doog Goes Round's opening under reduced motion before and after (a frame every half second, set one above the other). Before: the bars slide in and out twice and the frame pushes in each time. After: the frame is drawn back and holds, no bars, no creep; he stands on his mark, the men come to him and the cuts fall on their beats. None of the movement, its sounds, the men's cuts at him, the ring's step or the wind: checked in the logs (0 movements, drawn offset 0 on every frame of three songs). The quiet part's cuts keep their three kinds. Played under reduced motion: Doog Goes Round at 390x844 and 844x390, Country Yeet, Chord's Prayer, Benjamin Button Disease: all planned cuts made, misses 0, largest distance from the beat 22 ms. Switching the setting on mid-movement still puts him home at once (pause12.js). Six songs at the normal setting: all planned cuts made, misses 0, largest distance from the beat 24 ms. This reverses a decision of mine from cycle 2 (reduced motion keeps v326's staging); the reason is the film above.",
+   "path": "versions/v355/index.html",
    "date": "2026-12-24"
   }
  ]

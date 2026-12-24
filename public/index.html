@@ -6258,10 +6258,10 @@ function musCine(k) {   /* may this device fire now? once per draw, for the draw
 /* THE ROAM'S FRAME (run 12) — a quiet instrumental part used to be shot like every quiet passage: close, letterboxed, a standoff creeping in on two men. The owner asked for
    the opposite there: the camera draws back and he has the whole field to move in. Over the first bar (1.6 s at most) of a roam the frame pulls out to seven tenths
    (eight tenths on an upright phone, where the strip is narrow and he must stay readable) and holds; a song that opens in a roam opens wide. No letterbox, no creep.
-   When the part ends the next part's own setup takes over on its bar line (a cut, if the music comes in loud). Not under reduced motion: there a roam is staged as before. */
+   When the part ends the next part's own setup takes over on its bar line (a cut, if the music comes in loud). Under reduced motion the frame is all a roam has (v355): wide and still, no letterbox, no creep, and none of the movement. */
 const MUS_ROAM_Z = 0.7, MUS_ROAM_ZP = 0.8;
-function musRoamAt(t) {   /* the roam that holds second t: { t0, t1, k (0..1: how far the wide frame is in) }, or null */
-  const an = MUS.an, pt = an ? musParts(an) : null; if (!pt || SET.reduce) return null;
+function musRoamAt(t, frame) {   /* the roam that holds second t: { t0, t1, k (0..1: how far the wide frame is in) }, or null. (v355) Under reduced motion there is no roam, except for the camera, which asks with frame set: the wide, still picture is that setting's version of a quiet part */
+  const an = MUS.an, pt = an ? musParts(an) : null; if (!pt || (SET.reduce && !frame)) return null;
   const bs = an.bars; let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++; if (pt[k] !== 'Q') return null;
   let a = k, b = k; while (a > 0 && pt[a - 1] === 'Q') a--; while (b + 1 < bs.length && pt[b + 1] === 'Q') b++;
   const t0 = a === 0 ? 0 : bs[a].t, t1 = b + 1 < bs.length ? bs[b + 1].t : an.dur + 9, u = a === 0 ? 1 : clamp((t - t0) / clamp(0.22 * (t1 - t0), 0.7, Math.min(1.6, 4 * (an.period || 0.5))), 0, 1);   /* (v347) a short roam opens faster: a 3.5 s passage spent 1.6 s getting to its frame */
@@ -6269,7 +6269,7 @@ function musRoamAt(t) {   /* the roam that holds second t: { t0, t1, k (0..1: ho
 }
 const MUS_SETUP = [[0.96, 0], [1.1, 1], [1.1, -1], [1.1, -1], [0.92, 0], [0.92, 0], null, [1.13, 0]];   /* per bar of the phrase: zoom, lean (1 toward the call's flank, -1 the response's) */
 function musCam(t) {
-  const an = MUS.an, pl = MUS.plan, rm = an && !an.free ? musRoamAt(t) : null;
+  const an = MUS.an, pl = MUS.plan, rm = an && !an.free ? musRoamAt(t, 1) : null;
   if (rm) { cam.mz = lerp(1, H > W ? MUS_ROAM_ZP : MUS_ROAM_Z, rm.k); cam.mx = 0; MUS.camKey = 'roam'; if (MUS.brk) { MUS.brk = 0; if (!MUS.stand && !P.act) G.letterT = 0; } return; }
   if (!an || an.free || !KMAX() || !pl || !pl.ph) { cam.mz = 1; cam.mx = 0; return; }
   const bs = an.bars, mv = musMoves(an); let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++;
@@ -6555,7 +6555,7 @@ function musLead(h, fdt) {   /* seconds from a release now to the draw's first k
 }
 function musStand(t) {   /* a quiet passage is a standoff: letterbox, his eyes under the brim, the frame creeping in on the two of them until the downbeat */
   const h = MUS.plan[MUS.hi], sd = MUS.stand;
-  if (!sd && h && h.stand && !(h.rm && !SET.reduce) && !h.stood && !P.act && h.t - t < 4 * MUS.an.period * 0.95 && h.t - t > 0.5) {   /* it begins when he is free: the last flurry ends, then the stillness */
+  if (!sd && h && h.stand && !h.rm && !h.stood && !P.act && h.t - t < 4 * MUS.an.period * 0.95 && h.t - t > 0.5) {   /* it begins when he is free: the last flurry ends, then the stillness */
     h.stood = 1; MUS.stand = { h, t0: t }; G.letterT = 1;
     if (h.peak || t - (MUS.eyesT || -99) > 7.5) { h.eyes = 1; MUS.eyesT = t; cutIn('eyes', { face: h.side, dur: Math.min(1100, (h.t - t) * 600) }); }   /* his eyes under the brim: before a phrase's peak, and in a quiet passage no more than once in 7.5 s */
   }
