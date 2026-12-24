@@ -1,5 +1,5 @@
 {
- "current_best": 332,
+ "current_best": 333,
  "versions": [
   {
    "version": 0,
@@ -3995,6 +3995,18 @@
    "featured": false,
    "note": "One fix: under reduced motion a solo's vanishing step was drawn as the plain step (as intended) but still recorded as a showpiece; it is now not marked at all. Checked on the result. Six songs at 390x844: all planned cuts made (167, 74, 121, 162, 174, 53), misses 0, largest distance from the beat 24 ms, no script errors; sung bars hold 0 to 4 showpieces where the song has solos, solos 5 of 8 to 33 of 52. Doog Goes Round and Dani's Eyebrow at 1280x800, Look It Up at 844x390: the same, with the teleport rarer on a wide screen, where fewer men stand alone. Country Yeet and Chord's Prayer under reduced motion: all cuts on time; no teleport, wheel, vanishing step or vanished Kazekiri is drawn (Tsumuji's spin still is, as before this run). The hook: of the 108 cuts that a return copies from its first statement (five songs), all 108 are now the same draw in the same drawing; before this run the drawing was left to the dice. Battle: 14 situations that use the chance variations, each at two sizes, match v326 frame by frame (7 differ only in the last column, the test clock's known difference). Filmed: the opening of the long solo in Doog Goes Round (168.0 to 171.6 s), read frame by frame: standoff, the leap in its wheel, the struck frame, the men down, he settles low.",
    "path": "versions/v332/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 333,
+   "cycle": 56,
+   "title": "The roam's frame: the camera draws back in a quiet instrumental part",
+   "direction": "layout",
+   "hypothesis": "If a quiet instrumental part is shot wide instead of as a close, letterboxed standoff, there is a field for him to move in, and the part looks different from a quiet sung verse before he has moved at all.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "A quiet part without the voice (a roam: the long opening and the close of Doog Goes Round, the opening and close of Country Yeet, an early passage of Chord's Prayer) was shot like any quiet passage: close, under a letterbox, the frame creeping in on him and one man, his eyes cut in under the brim. Now the frame pulls out over the first bar (1.6 s at most) to seven tenths, eight tenths on an upright phone, and holds; a song that opens in a roam opens wide. No letterbox, no creep, no cut-in; the cuts of the roam still fall on their beats as lone-man cuts. When the next part comes in loud, its own setup cuts in on the bar line. Filmed at 390x844 (2 to 12 s of Doog Goes Round, every half second) and 844x390: the wide frame holds, two men now stand in view where one did, both early cuts land. Also in the map: one or two half-heard bars (under 0.7) with two unsung bars on either side are an instrument taken for a voice, not a verse (the piano in Doog Goes Round's opening no longer splits its roam in two; one bar of Dani's Eyebrow moves from sung to solo). All six songs: every planned cut made, misses 0, largest distance from the beat 24 ms. Not under reduced motion, where a roam is staged as before.",
+   "path": "versions/v333/index.html",
    "date": "2026-12-24"
   }
  ]
