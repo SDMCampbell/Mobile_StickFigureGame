@@ -1,5 +1,5 @@
 {
- "current_best": 334,
+ "current_best": 335,
  "versions": [
   {
    "version": 0,
@@ -4019,6 +4019,18 @@
    "featured": true,
    "note": "The first of the movement the owner asked for. In a roam the cuts are two bars apart; between them he now flash-steps on the beat (every other beat at a fast tempo): he sinks, is gone from one place (a pale image and the closing air where he stood, dark images along the way) and stands in another in the same frame: beyond a man, in front of a man, or on open ground toward the frame's edge. The men he appears beside turn to face him a moment late. The last unit before each cut he is home and still, then the cut falls as planned. All of it is drawn only: where he truly stands, the men's marks, the camera and every release are untouched (as the men's own offsets of run 11). Play-throughs at 390x844: Doog Goes Round 23 flash steps (15.8 s of its roams spent away from his mark), Country Yeet 13, Chord's Prayer 9, Benjamin Button Disease 3; never away during a draw; home at least 0.43 s before every cut. Every planned cut made on all six songs, misses 0, largest distance from the beat 24 ms, exactly as before. He waits for the first man to be on the field and for the opening shot to finish (2.4 s). The blood-flick flourish that follows a lull is not taken in a roam (it would call him home to stand). Filmed 1 to 9 s of Doog Goes Round at 390x844, every fifth of a second: each step reads as gone-and-there, the images fade in a quarter second. Not under reduced motion.",
    "path": "versions/v334/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 335,
+   "cycle": 56,
+   "title": "The leap: over a man's head, landing on the beat",
+   "direction": "core-interaction",
+   "hypothesis": "A second movement with a different shape in time (a beat in the air, where the flash step has none) breaks the roam's single rhythm and gives it height.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "In a roam he now also leaps: he sinks, springs off the ground one beat (0.4 to 0.62 s) before the beat he will land on, tucks with both hands on the sheathed sword, turns over once in the air and lands low in a burst of wet ground, facing the nearest man. A leap is taken where a man stands between him and the place he is going (80 units high: clear of the hat) or as the way home before a cut (lower, and without the turn if it is short). A new sheathed tuck was drawn for it, so no steel shows. Still drawn only: the offset now has height and a turn, and his shadow shrinks under him. Play-throughs at 390x844: Doog Goes Round 5 leaps among 17 flash steps, Country Yeet 2 and 11, Chord's Prayer 2 and 6, Benjamin Button Disease 1 and 2; never off his mark during a draw; home at least 0.43 s before every cut; all planned cuts made on six songs, misses 0, largest distance from the beat 24 ms. Filmed at 20.1 to 21.1 s of Doog Goes Round, every twentieth of a second: the crouch, the spring, the turn directly above the man's hat, the landing behind him on the beat.",
+   "path": "versions/v335/index.html",
    "date": "2026-12-24"
   }
  ]
