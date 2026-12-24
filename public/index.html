@@ -6780,12 +6780,13 @@ function musFlinch(d) {   /* the men near a man who falls flinch, the nearest fi
    The men he appears beside turn to face him, in the drawing (e.rf), a moment late. Not under reduced motion, not when listening along. */
 function musRoamU() { const p = MUS.an.period || 0.5; return p < 0.4 ? 2 * p : p; }   /* the unit of movement: a beat, two at a fast tempo */
 function musRoamH(i, k) { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }   /* the same roam every time the song is played */
-function musRoamLim() { return Math.max(40, VIEW / Math.max(0.3, cam.z / cam.bz) - 34 * R); }   /* how far from where he stands the frame still holds him */
+function musRoamLim() { return Math.max(40, Math.min(150 * R, VIEW / Math.max(0.3, cam.z / cam.bz) - 34 * R)); }   /* (v344) and never more than 150 units: on a wide screen the frame would let him cross 700 units a beat, which is a flicker, not a movement */   /* how far from where he stands the frame still holds him */
 function musRoamSpots() {   /* where he could appear (offsets from where he truly stands): beyond a man, before a man, or on open ground toward an edge */
   const lim = musRoamLim(), out = [], live = enemies.filter(e => !e.dead && !e.frozen && !e.ent && e.y < 8 && Math.abs(e.x - P.x) < lim + 30);
-  const free = (x, e0) => Math.abs(x) <= lim && Math.abs(x) > 26 && !live.some(o => o !== e0 && Math.abs(o.x - P.x - x) < 20);
-  for (const e of live) { const d = e.x - P.x, sd = sgn(d) || 1; for (const o of [34, -40]) { const x = d + sd * o; if (free(x, e)) out.push({ x, e, beh: o > 0 }); } }
-  for (const sd of [-1, 1]) { const x = sd * lim * 0.62; if (!live.some(o => Math.abs(o.x - P.x - x) < 34)) out.push({ x, e: null }); }
+  const half = VIEW / Math.max(0.3, cam.z / cam.bz) - 30 * R, seen = x => Math.abs(P.x + x - cam.x) <= half;   /* (v344) the picture is not always centred on him: the place must be inside it as it stands */
+  const free = (x, e0) => Math.abs(x) <= lim && seen(x) && Math.abs(x) > 26 && !live.some(o => o !== e0 && Math.abs(o.x - P.x - x) < 20);
+  for (const e of live) { if (e.st !== 'wait') continue;   /* (v344) only beside a man who is standing: a man still walking will not be there a beat later */ const d = e.x - P.x, sd = sgn(d) || 1; for (const o of [34, -40]) { const x = d + sd * o; if (free(x, e)) out.push({ x, e, beh: o > 0 }); } }
+  for (const sd of [-1, 1]) { const x = sd * lim * 0.62; if (seen(x) && !live.some(o => Math.abs(o.x - P.x - x) < 34)) out.push({ x, e: null }); }
   return out;
 }
 function musRoamGo(RO, ev, t) {   /* the flash step: he is gone from one place and stands in the other, in one frame, on the beat */
@@ -6803,13 +6804,13 @@ function musRoamGo(RO, ev, t) {   /* the flash step: he is gone from one place a
   if (ev.atk) musRoamAtk(RO, ev.atk, t);
 }
 function musRoamAtk(RO, a, t) {   /* the man beside the place he has just arrived at will cut at him on the next beat */
-  const e = a.e, nx = MUS.plan[MUS.hi]; if (!e || e.dead || e.frozen || e.mw || e.ent || Math.abs(e.x - P.x - RO.x) > 50 || a.tc - t < 0.3 || (nx && e.musGo === nx)) return;   /* not the man already walking in to be cut: he would swing at one place and walk to another */
-  RO.atk = { e, t0: a.tc - clamp(0.75 * (a.tc - t), 0.28, 0.45), tc: a.tc, x: P.x + RO.x }; e.rfW = sgn(P.x + RO.x - e.x) || e.face; e.rfT = T.real + 50;   /* he comes round at once */
+  const e = a.e, nx = MUS.plan[MUS.hi]; if (!e || e.dead || e.frozen || e.mw || e.ent || e.st !== 'wait' || Math.abs(e.x - P.x - RO.x) > 50 || Math.abs(e.x - P.x - RO.x) < 22 || a.tc - t < 0.3 || (nx && e.musGo === nx)) return;   /* not the man already walking in to be cut: he would swing at one place and walk to another */
+  RO.atk = { e, t0: a.tc - clamp(0.75 * (a.tc - t), 0.28, 0.45), tc: a.tc, x: P.x + RO.x, ex: e.x }; e.rfW = sgn(P.x + RO.x - e.x) || e.face; e.rfT = T.real + 50;   /* he comes round at once */
 }
 function musRoamMen(RO, t) {   /* the men look where he seems to be (drawn only: e.rf), each a moment late */
   const ax = P.x + RO.x, on = Math.abs(RO.x) > 1, a = RO.atk;
   if (a) { const e = a.e;   /* THE SWING: the man he has appeared beside rears up and cuts at him, the blade falling on the beat: the threat's own drawing (and its red), carried through. It lands on nothing */
-    if (e.dead || e.frozen || e.mw || t > a.tc + 0.13) { if (!e.mw) e.mwK = 0; RO.atk = null; }
+    if (e.dead || e.frozen || e.mw || t > a.tc + 0.13 || (!a.hit && Math.abs(e.x - a.ex) > 6)) {   /* (v344) a man the director has set walking drops the cut: he would be swinging at one place while walking to another */ if (!e.mw) e.mwK = 0; RO.atk = null; }
     else if (t >= a.t0) { e.mwK = Math.max(0.01, 1.22 * clamp((t - a.t0) / (a.tc - a.t0), 0, 1)); if (t >= a.tc && !a.hit) { a.hit = 1; SFX.swish(e.x); slashArc(e.x + (e.rf || e.face) * (a.hi ? 37 : 30) * e.d.sc, a.hi ? 47 : 34, e.rf || e.face, a.hi ? 26 : 22, 0.55, 4);   /* the stroke is drawn at the reach of his own blade, short of where the samurai now is */ RO.log.push([+t.toFixed(3), 'swing', Math.round(e.x - P.x), Math.round(a.x - P.x)]); } } }
   for (const e of enemies) { if (e.dead) continue;
     const ok = on && !e.frozen && !e.ent && !e.mw && (e.st === 'walk' || e.st === 'wait' || e.st === 'back'), want = ok ? (sgn(ax - e.x) || e.face) : 0;

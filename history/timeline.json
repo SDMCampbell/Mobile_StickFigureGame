@@ -1,5 +1,5 @@
 {
- "current_best": 343,
+ "current_best": 344,
  "versions": [
   {
    "version": 0,
@@ -4127,6 +4127,18 @@
    "featured": true,
    "note": "New pose (folded low, hand on the hilt, hat 21 units lower than standing) and a new answer to a man's cut: he does not give ground, he drops under it a tenth of a second before the beat, the man's stroke is drawn high and long so that it passes over his hat, and he comes up again a fifth of a second after. The answers now go in a round of four: gone to the man's far side, the sway (the duck where there is no room to sway), over the man's head, the duck. Filmed at full size (17.75 to 18.45 s of Doog Goes Round): the man reddens and rears, the samurai folds, the white arc passes above him, he is still under it two frames later. Counts over the six songs: ducks 0 to 3 a song, sways 1; dodges were 4 in six songs and are 7. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v343/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 344,
+   "cycle": 57,
+   "title": "Cycle check: the roam holds its shape on wide screens",
+   "direction": "layout",
+   "hypothesis": "The movement was built and read at phone size; on a landscape phone or a desktop the picture is three times as wide, and rules sized from the picture will misbehave there.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The cycle check played three songs at 844x390 and 1280x800 and measured every man's swing and the samurai's drawn place frame by frame (new tool sw.py). Found at the wide sizes, not at phone size: he crossed 400 to 500 units every beat (0, -147, 276, -207, 226, -297, -343 within three seconds), went 17 px off the edge of a desktop screen, and men cut at him while still walking (drifting 13 to 28 units during the swing), so swings came from 1 to 65 units away, through him or nowhere near. Three causes, three fixes: the roam's reach followed the picture's width (now never more than 150 units from his place); the picture was taken to be centred on him (now a place must be inside the picture as it stands); and he went to, and was cut at by, men still walking (now only men who are standing, and a man the director sets walking mid-swing drops the cut). After: every swing at every size comes from a standing man 33 to 40 units away; he is never nearer than 31 px to a phone screen's edge (was 16) or 270 px on the wide screens; longest move on a wide screen 196 units. Phone-size movement counts drop a little (Doog Goes Round 8.3 to 7.9 moves in 10 s). Also checked: reduced motion (no movement, cuts on time), skipping about and quitting mid-leap (no errors, offset cleared, same as v338), battle state against v326 over 52 situations at two sizes (same, bar the known test-clock column). All planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v344/index.html",
    "date": "2026-12-24"
   }
  ]
