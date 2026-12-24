@@ -5653,6 +5653,10 @@ function frame() {
 /*MUSAN{*/
 /* MUSIC ANALYSIS — offline, on load: onsets (low/mid/high spectral flux), tempo (autocorrelation + comb refine), beats (dynamic programming), bars, energy, sections and drops. Yields to the page while it works. */
 const an_dbg = {};
+/* THE VOICE'S WEIGHTS — a small net (82 numbers in, 12 hidden, one out: sung or not) fitted to the owner's own stems: five songs, each mixed with and without its voice
+   and with the voice laid over the other songs' instruments, so it learns the voice and not the arrangement. What goes in is described where it is used (musAnalyze, THE VOICE). */
+const MUS_VOC = { A: [-0.01098,0.006372,-0.01085,0.007265,0.01719,0.005407,0.009443,-0.0002062,0.004274,0.003858,0.01597,0.0111,-0.002939,-0.00389,-0.01536,-0.02313,0.009331,0.0163,-0.01177,-0.01039,-0.003282,-0.0245,0.001769,-0.0008176,-0.01017,-0.02336,0.00804,-0.03225,0.003672,-0.02378,-0.007569,-0.01787,-0.0092,-0.007329,0.008753,0.005871,-0.0195,-0.007416,0.003154,0.001928,-0.005627,-0.01405,-0.0003207,0.001048,-0.002632,0.0112,-0.01556,0.01264,0.001441,-0.01545,-0.0286,0.01793,0.01515,-0.003508,-0.005653,-0.006482,-0.001748,0.04477,-0.03485,-0.005753,0.009402,0.04065,-0.00637,-0.008749,-0.002054,-0.04699,0.01534,0.001957,0.006893,-0.02366,-0.02246,-0.0308,-0.08565,0.06372,0.0154,0.03366,-0.01527,0.01507,-0.01187,0.01306,0.007153,-0.03179,0.001347,-0.01432,-0.06666,-0.02374,0.001693,0.01944,0.002044,0.02439,0.01673,-0.01253,-0.02885,-0.04688,-0.01945,0.01471,0.0534,0.05039,0.03444,0.06753,0.01659,0.02771,0.05832,0.01651,0.02135,0.06973,-0.01603,-0.01539,0.0127,-0.02546,0.02409,-0.06565,-0.02712,-0.05295,-0.02795,0.001518,-0.02911,0.0449,-0.0105,-0.02457,0.0266,-0.03226,-0.01244,-0.0002835,0.01041,-0.03476,0.03695,0.0422,0.06191,-0.03796,-0.01011,-0.01387,-0.01171,0.0005477,0.02855,-0.0216,0.006131,0.0001171,-0.03108,-0.01017,-0.01467,-0.02771,0.04651,-0.01798,0.04622,-0.1039,0.0163,-0.03274,0.01417,0.01078,-0.0201,-0.008214,-0.01959,-0.04853,-0.05689,-0.03242,0.0164,-0.02146,0.00252,0.005449,-0.02522,-0.03263,0.07005,0.01537,-0.04445,0.04689,0.07492,0.08732,0.008558,0.08536,-0.02326,0.0518,0.08984,0.01183,-0.01559,0.008768,-0.1008,0.03997,0.1248,0.01728,0.03461,0.06889,-0.03184,0.01333,0.02128,-0.01865,-0.05443,0.00612,0.003661,-0.000696,-0.0008106,-0.03212,-0.0008569,-0.0056,0.01994,-0.04013,-0.004428,-0.007855,-0.07277,0.009318,0.005394,-0.006283,-0.04664,-0.007228,-0.01071,0.09523,0.03722,-0.05006,-0.01782,0.01197,-0.02396,0.02363,0.09707,-0.02701,-0.1322,-0.006559,-0.02954,-0.01515,0.004618,0.04533,-0.02298,0.01317,-0.00269,0.03816,0.009065,0.008238,-0.01943,0.03226,0.01553,-0.1005,0.03008,-0.01605,-0.04418,0.05047,-0.02103,-0.06438,0.05156,-0.03353,0.03063,0.01006,-0.02547,-0.02929,0.01393,0.001887,-0.03189,0.03113,-0.05572,-0.04192,-0.07766,-0.02563,0.08033,0.01706,-0.01224,-0.01217,-0.006291,-0.01636,-0.02585,0.009453,0.09974,-0.006891,0.06646,0.07429,0.007904,0.0262,0.03851,0.01911,-0.06935,-0.01301,-0.01242,0.0003951,0.1043,0.0159,0.01268,0.02799,-0.009002,-0.03159,0.02305,-0.01061,-0.03562,0.05445,0.02905,0.006967,-0.04839,-0.0145,-0.01545,-0.03032,0.001073,-0.001096,-0.05326,0.01208,-0.02759,0.00597,0.004346,0.02073,0.02052,0.01833,-0.02161,0.007732,0.01051,-0.0123,-0.02429,0.02389,0.01381,0.02604,0.009765,0.009552,-0.0384,0.02331,0.007981,0.01412,-0.004404,0.00909,0.03014,-0.01157,-0.008808,-0.003507,-0.04006,0.004827,0.004926,0.04988,0.01999,-0.00632,0.01011,0.008944,0.02013,-0.01059,0.02071,-0.01994,0.01578,-0.003593,-0.001029,0.03761,0.01361,0.02493,-0.02356,0.02797,0.03743,-0.01889,-0.01891,-0.03314,0.01431,-0.02587,0.005057,0.008603,0.0006574,-0.005409,-0.0082,-0.02057,-0.006788,0.0548,-0.00988,0.05848,0.008618,-0.0406,-0.01478,0.01746,0.02264,0.003758,-0.0248,-0.03211,0.03108,-0.01297,-0.002224,0.04675,-0.03389,-0.004658,0.03124,0.01018,-0.02916,-0.007367,0.01964,-0.03984,-0.03508,-0.01953,0.03595,0.004017,-0.008104,-0.03404,0.00992,0.03119,-0.012,0.01395,-0.04819,-0.05063,0.0611,0.03185,0.01076,-0.01815,-0.0443,-0.04398,-0.02727,0.01002,0.002506,0.02825,0.001071,-0.04955,0.04445,-0.01725,0.01705,0.05236,-0.01194,-0.02383,-0.01323,0.0248,0.008189,-0.007109,-0.008131,-0.02327,-0.03511,-0.01238,-0.03081,-0.02409,0.01917,-0.01116,0.03607,0.007729,0.01809,0.005398,-0.008291,-0.04272,-0.01386,0.001543,-0.03242,-0.02005,0.02515,-0.01293,0.02275,0.009378,-0.02193,0.001463,0.03138,-0.02776,0.0009609,-0.04322,-0.03372,-0.05337,-0.001028,0.05557,0.04654,0.01429,-0.0097,-0.04762,0.0228,-0.03104,-0.03002,-0.03676,-0.01753,-0.01748,0.02939,0.01376,0.02249,0.001601,0.0009649,-0.01637,0.009616,-0.03958,-0.03191,-0.01128,-0.05919,-0.01249,0.02762,-0.02792,-0.01689,0.003314,-0.000823,-0.009517,-0.0284,-0.05954,-0.009892,0.06438,-0.05204,-0.02654,0.001305,-0.0211,-0.05907,0.01915,-0.07719,0.01099,0.04392,-0.05589,0.01748,0.0733,-0.05646,0.0133,0.04895,-0.02608,-0.01002,0.04092,-0.05877,-0.01305,-0.004984,-0.1185,0.0205,0.04965,-0.0432,-0.02613,0.02464,0.01322,0.003041,0.01464,-0.03256,-0.03281,-0.02781,-0.06021,0.01138,0.0184,-0.009904,0.002254,-0.006823,-0.03372,-0.004183,0.01679,-0.005927,0.04405,-0.004812,-0.05099,-0.01036,0.009868,-0.005118,0.009625,0.03423,0.007273,0.02168,0.00309,0.04088,0.04911,0.0004514,0.01412,-0.02452,-0.002657,0.003483,-0.005057,0.01812,-0.0132,-0.0004239,-0.001385,0.02515,0.01946,0.008741,-0.01167,0.0002144,-0.06301,0.02549,0.02288,-0.02023,-0.0171,-0.03741,-0.008149,0.008112,0.0209,0.0446,0.01249,-0.009685,0.01388,0.00499,0.00599,0.009824,-0.01031,0.006845,0.01001,0.01876,-0.01116,-0.0122,-0.008507,0.001022,0.02521,0.02107,-0.004496,-0.03729,-0.03328,0.03463,0.0314,-0.01438,-0.01716,-0.01318,-0.006526,-0.0708,0.02264,0.0468,0.01312,0.03442,0.02977,0.02964,-0.06897,-0.01494,0.0002873,-0.004778,0.05192,0.02207,-0.06887,0.02987,-0.1078,-0.04509,-0.01949,-0.01972,0.02784,-0.01313,0.008356,0.05404,-0.07258,-0.04796,-0.03204,0.1527,-0.06263,-0.08596,-0.009741,0.08395,0.09772,0.05195,0.1811,-0.05982,0.08091,0.03824,0.02264,0.0312,0.05274,0.01408,0.103,0.0002719,0.02711,-0.02218,0.1208,-0.07445,0.01972,0.0728,-0.06173,0.03248,-0.02165,0.1429,-0.0296,0.007258,-0.1297,-0.075,0.08491,0.07159,-0.05943,0.07615,-0.00549,-0.1357,-0.1401,0.001797,0.03915,0.046,-0.1109,0.03784,0.06231,-0.08701,-0.0005716,0.06953,0.04546,-0.1372,-0.04294,0.1306,0.005374,0.05505,-0.005199,-0.03346,0.1211,0.001926,-0.02336,-0.1016,0.06665,-0.02313,-0.01224,0.04565,0.005632,-0.01673,0.01691,-0.08167,0.1132,0.1196,0.01627,0.04521,-0.02603,-0.1674,-0.1045,-0.0049,0.02351,-0.09169,-0.1259,0.06813,-0.06008,0.1434,0.0199,-0.004243,0.05027,-0.0984,0.02907,-0.05359,-0.08249,-0.04395,0.04521,0.007961,-0.1642,0.1074,0.0658,-0.0802,0.0674,-0.0209,-0.00959,0.06889,-0.05108,0.001322,-0.1782,0.06624,-0.06201,-0.02969,0.1189,0.07401,0.001546,-0.1208,0.03113,-0.01302,-0.04637,-0.03799,-0.1079,0.1212,-0.01968,0.009202,0.1686,0.03196,0.02541,0.02779,0.08762,-0.02498,0.05196,-0.1119,-0.05495,0.05988,-0.0539,-0.06087,0.07411,-0.04752,-0.0007148,0.03637,0.05209,0.05955,0.07385,-0.06796,-0.0824,0.157,-0.1035,-0.08667,0.06253,0.06451,-0.04024,-0.04163,-0.06617,-0.04205,0.03251,-0.02311,-0.09652,-0.02339,-0.08545,-0.1184,-0.02245,-0.03208,-0.1003,-0.009167,0.01896,-0.0654,-0.01784,0.07573,-0.03458,-0.1319,-0.04857,0.0879,0.09065,0.03204,-0.06867,-0.0009816,0.07569,-0.04073,-0.01351,-0.007265,-0.08664,-0.03983,-0.02458,0.1202,-0.001651,0.07503,-0.1776,0.1075,0.09095,0.08652,0.04847,0.1566,-0.09018,0.01495,-0.02566,0.02099,0.07645,-0.01324,-0.04,0.08597,-0.0162,-0.07084,0.04151,0.06691,-0.139,0.1167,-0.01959,0.02413,0.08576,-0.1559,0.08183,0.1216,-0.02034,-0.01786,-0.04948,0.02141,-0.04493,0.02152,-0.02143,-0.07804,0.1129,-0.1035,0.1337,0.119,-0.08822,-0.02006,0.02765,0.09966,0.03322,0.02507,-0.05431,-0.1429,-0.03678,-0.0572,-0.09335,0.1537,-0.04074,-0.04381,0.02575,-0.186,-0.08241,0.02895,-0.0006298,0.07813,0.1189,-0.008573,0.08877,0.02507,-0.007469,0.04485,0.02035,-0.04359,-0.02307,-0.04233,-0.08873,0.0164,-0.01785,-0.06,0.0122,0.09154,0.01891,0.008248,-0.06747,-0.04936,0.02139,-0.009319,0.01414,0.08267,0.05725,-1.554,1.746,-0.1604,-0.05496,-0.192,1.176,1.867,-2.686,-0.2067,0.5874,-2.819,1.468,-3.187,0.6989,-1.107,-0.005539,-1.538,2.009,-0.6948,-1.746,-0.8921,-1.235,0.3547,-1.205,0.7072,1.139,-2.448,-2.517,-5.072,3.775,1.738,0.3623,-0.408,-4.081,-1.789,0.1934,-0.1571,-1.381,-0.1158,-2.439,-4.345,-0.2776,2.356,2.833,-2.373,-0.9257,0.6155,-1.097,2.392,-1.078,-0.06667,-2.191,-2.17,-1.076,1.214,0.3329,-7.726,-2.633,2.275,-1.478,0.1189,3.824,1.373,-0.9765,0.7161,-1.606,-2.064,-0.1698,-3.124,-0.3903,0.1343,-2.428,0.3743,3.436,3.349,-0.5499,1.044,-0.5069,-1.844,-0.0717,2.502,-0.7695,-4.625,-2.8,-1.843,1.207,2.739,-0.116,-0.4856,1.346,-1.148,-1.933,0.3668,-1.061,-1.492,-0.938,-1.959,0.4577,2.267,-1.315,-0.437,1.785,1.788,-1.505,0.8151,-0.0188,-0.8349,-0.5485,-0.9521,0.5647,0.954,1.123,2.078,1.147,0.6008,-0.3186,-2.133,-0.5343,-0.2772,-0.6158],
+  c: [2.996,-5.577,-3.422,4.998,0.382,1.987,-2.06,3.016,6.594,3.689,4.543,4.852], w: [1.391,1.933,-1.441,-1.498,-1.62,1.502,2.187,1.283,-2.142,-1.637,-2.058,-1.624], b: 2.432 };
 async function musAnalyze(x, sr, prog, yieldFn) {
   const N = 1024, HOP = 256, fps = sr / HOP, nF = Math.max(8, Math.floor((x.length - N) / HOP) + 1), nb = N / 2 + 1, LN = Math.log;
   const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
@@ -5665,13 +5669,24 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   const NK = 20, kb = new Float32Array(nF * NK), kEdge = [], kw = new Float32Array(nb); for (let i = 0; i <= NK; i++) kEdge.push(Math.min(k3 + 1, Math.max(1, Math.round(40 * Math.pow(9000 / 40, i / NK) / bw))));
   for (let k = 1; k < nb; k++) { const f = k * bw, a = Math.pow(f / 60, 4), c = (f / 1700) * (f / 1700); kw[k] = a / (1 + a) * (1 + 1.512 * c / (1 + c)); }   /* K-weighting (loudness): the lows count less, the presence band a little more */
   const NBND = 12, bnd = new Float32Array(nF * NBND), bEdge = []; for (let i = 0; i <= NBND; i++) bEdge.push(Math.min(k3, Math.round(40 * Math.pow(9000 / 40, i / NBND) / bw)));
+  /* what the voice and the echo are read from, kept per frame: the level in 24 quarter-octave bands (110 Hz to 7 kHz), how much each of ten half-octave bands moves against itself
+     between frames (a sung note bends and its partials slide past each other; a drum moves its whole band at once and a held chord does not move), and a rough pitch-class profile */
+  const VB = 24, VH = 10, vOK = Math.abs(sr - 22050) < 1, vE = [], vHe = [], vb = new Float32Array(vOK ? nF * VB : 0), vfl = new Float32Array(vOK ? nF * VH : 0), vch = new Float32Array(vOK ? nF * 12 : 0), dd = new Float32Array(nb), pcK = new Int8Array(nb).fill(-1), pcN = new Float32Array(12);
+  for (let i = 0; i <= VB; i++) vE.push(Math.max(1, Math.round(110 * Math.pow(2, i / 4) / bw)));
+  for (let i = 0; i <= VH; i++) vHe.push(Math.max(1, Math.round(220 * Math.pow(2, i / 2) / bw)));
+  for (let k = 1; k < nb; k++) { const f = k * bw; if (f >= 250 && f <= 3000) { pcK[k] = ((Math.round(12 * Math.log2(f / 440)) % 12) + 12) % 12; pcN[pcK[k]]++; } }
   const frame = (t, mg) => {   /* one frame's features from its magnitude spectrum */
     let lo = 0, mi = 0, hi = 0, el = 0;
-    for (let k = 1; k <= k3; k++) { const m = mg[k], c = LN(1 + 20 * m), d = c - prev[k]; cur[k] = c; if (d > 0) { if (k < k1) lo += d; else if (k < k2) mi += d; else hi += d; } if (k < k1) el += m * m; }
+    for (let k = 1; k <= k3; k++) { const m = mg[k], c = LN(1 + 20 * m), d = c - prev[k]; cur[k] = c; dd[k] = d; if (d > 0) { if (k < k1) lo += d; else if (k < k2) mi += d; else hi += d; } if (k < k1) el += m * m; }
     for (let b = 0; b < NBND; b++) { let s = 0; for (let k = bEdge[b]; k < Math.max(bEdge[b] + 1, bEdge[b + 1]); k++) s += cur[k]; bnd[t * NBND + b] = s / Math.max(1, bEdge[b + 1] - bEdge[b]); }
     for (let b = 0; b < NK; b++) { let s = 0; for (let k = kEdge[b]; k < Math.max(kEdge[b] + 1, kEdge[b + 1]); k++) s += mg[k] * mg[k] * kw[k]; kb[t * NK + b] = s; }
     fLo[t] = lo; fMid[t] = mi / (k2 - k1) * k1; fHi[t] = hi / (k3 - k2) * k1; eLo[t] = Math.sqrt(el) / N;
     const o = t * HOP; let s2 = 0; for (let i = 0; i < HOP; i++) { const v = x[o + 384 + i] || 0; s2 += v * v; } rms[t] = Math.sqrt(s2 / HOP);
+    if (vOK) {
+      for (let b = 0; b < VB; b++) { const a = vE[b], z = Math.max(a + 1, vE[b + 1]); let s = 0; for (let k = a; k < z; k++) s += mg[k] * mg[k]; vb[t * VB + b] = 10 * Math.log10(s / Math.max(1, vE[b + 1] - a) + 1e-10); }
+      if (t) for (let b = 0; b < VH; b++) { const a = vHe[b], z = vHe[b + 1]; let m = 0; for (let k = a; k < z; k++) m += dd[k]; m /= z - a; let s = 0; for (let k = a; k < z; k++) s += Math.abs(dd[k] - m); vfl[t * VH + b] = s / (z - a); }
+      for (let k = 1; k <= k3; k++) { const c = pcK[k]; if (c >= 0) vch[t * 12 + c] += cur[k] / pcN[c]; }
+    }
     const sw = prev; prev = cur; cur = sw;
   };
   for (let t = 0; t < nF; t += 2) {   /* two real frames per complex FFT: frame t in the real part, t+1 in the imaginary */
@@ -5842,8 +5857,15 @@ async function musAnalyze(x, sr, prog, yieldFn) {
   const nov = []; for (let i = 0; i < nB; i++) { let d = 0; const a = fr(beats[i]); const A = new Float32Array(NBND), B = new Float32Array(NBND); const w = Math.round(period * 2); for (let t = Math.max(0, a - w); t < a; t++) for (let b = 0; b < NBND; b++) A[b] += bnd[t * NBND + b]; for (let t = a; t < Math.min(nF, a + w); t++) for (let b = 0; b < NBND; b++) B[b] += bnd[t * NBND + b]; for (let b = 0; b < NBND; b++) d += Math.abs(A[b] - B[b]) / w; nov.push(d); }
   const nm = mean(nov) || 1;
   const ph = [0, 0, 0, 0];
-  for (let i = 0; i < nB; i++) { const p = i % 4; ph[p] += 1.0 * bLo[i] + 1.5 * nov[i] / nm; ph[(p + 3) % 4] += 0.5 * bHi[i]; ph[(p + 1) % 4] += 0.5 * bHi[i]; ph[(p + 2) % 4] -= 0.4 * bHi[i]; }
-  let dph = 0; for (let p = 1; p < 4; p++) if (ph[p] > ph[dph]) dph = p;
+  /* HALF TIME — a backbeat falls on 2 and 4, so of the four places in the bar two carry the snare. Where only ONE does (the other three alike), the song is felt at half the counted
+     tempo and its snare is on 3: the bar line is two beats before it, not one. Country Yeet, against its stems (v326): counted at 136 and felt at 68, kick and bass come in on the beat
+     the game called 4, every section starting a beat before the game's bar line; the old rule put the lone snare on 2. */
+  const hiP = [0, 0, 0, 0], hiN = [0, 0, 0, 0]; for (let i = 0; i < nB; i++) { hiP[i % 4] += bHi[i]; hiN[i % 4]++; } for (let p = 0; p < 4; p++) hiP[p] /= hiN[p] || 1;
+  let s1 = 0; for (let p = 1; p < 4; p++) if (hiP[p] > hiP[s1]) s1 = p;
+  const sideH = (hiP[(s1 + 1) % 4] + hiP[(s1 + 3) % 4]) / 2, halfT = nB >= 32 && hiP[s1] - sideH > 0.25 * sideH && hiP[(s1 + 2) % 4] - sideH < 0.25 * (hiP[s1] - sideH);
+  an_dbg.dn = { hi: hiP.map(v => +v.toFixed(2)), halfT };
+  for (let i = 0; i < nB; i++) { const p = i % 4; ph[p] += 1.0 * bLo[i] + 1.5 * nov[i] / nm; if (halfT) { ph[(p + 2) % 4] += 0.8 * bHi[i]; continue; } ph[(p + 3) % 4] += 0.5 * bHi[i]; ph[(p + 1) % 4] += 0.5 * bHi[i]; ph[(p + 2) % 4] -= 0.4 * bHi[i]; }
+  let dph = 0; for (let p = 1; p < 4; p++) if (ph[p] > ph[dph]) dph = p; an_dbg.dn.ph = ph.map(v => +v.toFixed(1));
   /* the strength of the pulse: an ambient track gets no hard grid */
   const conf = clampN((bc - 1) / 1.5, 0, 1); an_dbg.bc = bc;
   /* energy per bar, normalised 5th..95th percentile; sections and drops */
@@ -5952,13 +5974,56 @@ async function musAnalyze(x, sr, prog, yieldFn) {
     const tm = tv.reduce((a, b) => a + b, 0) / Math.max(1, tv.length) || 1;
     for (let b = 2; b < bars.length - 1; b++) { let pk = true; for (let j = Math.max(0, b - 3); j <= Math.min(bars.length - 1, b + 3); j++) if (j !== b && tv[j] >= tv[b]) pk = false; if (pk && tv[b] / tm > 2 && bars[b].t < x.length / sr - 4) turns.push(bars[b].t); }
   }
+  /* THE VOICE — sung or not, beat by beat, from the finished song. Around each moment (three quarters of a second either side) the net above is given, per quarter-octave band,
+     the level against the song's own loud passages, how much that level varies and how fast it changes, and per half-octave band how much the partials move against their band.
+     Measured against the owner's vocal stems (v326), each song judged by a net that had never heard it: 96% of the sung bars called sung and 58% of the unsung bars called unsung
+     (86% of all bars); the misses are solo instruments that carry a tune the way a voice does (the saxophone and the piano of Doog Goes Round).
+     THE ECHO — the hook is the part that comes back with the same tune and the same words, and that shows in the finished song: each bar's pattern (eight half-beats of band levels
+     and pitch classes) is matched against every other bar at least six bars away, four bars in a row. A verse returns with new words and matches weakly; a chorus returns whole.
+     The sung stretches that match best (within a quarter of the song's best match), and their quieter returns, are the echoes; each later one knows how many bars back its first is
+     (sixteen at least: the next turn of a loop is not a return).
+     Against the chorus markers in the owner's lyrics and the vocal stems (v326, five songs): 91% of the bars called an echo lie in a chorus, and 73% of the chorus bars are found. */
+  let voc = null; const echo = [];
+  if (vOK && nB >= 48) {
+    const M = MUS_VOC, HD = M.c.length, NI = 3 * VB + VH, W = 32, nT = (nF + 1) >> 1, Z = new Float32Array(nT * NI), cs = new Float64Array(nF + 1), cs2 = new Float64Array(nF + 1), cs3 = new Float64Array(nF + 1);
+    const lvl = new Float32Array(nF); for (let t = 0; t < nF; t++) { let s = 0; for (let b = 0; b < VB; b++) s += vb[t * VB + b]; lvl[t] = s / VB; }
+    const sl = Array.from(lvl).sort((a, b) => a - b), qp = 0.9 * (nF - 1), q0 = Math.floor(qp), ref = sl[q0] + (qp - q0) * ((q0 + 1 < nF ? sl[q0 + 1] : sl[q0]) - sl[q0]);
+    for (let b = 0; b < VB; b++) {
+      let px = 0; for (let t = 0; t < nF; t++) { const X = vb[t * VB + b] - ref, d = t ? X - px : 0; px = X; cs[t + 1] = cs[t] + X; cs2[t + 1] = cs2[t] + X * X; cs3[t + 1] = cs3[t] + d * d; }
+      for (let j = 0, t = 0; t < nF; t += 2, j++) { const a = Math.max(0, t - W), z = Math.min(nF, t + W + 1), n = z - a, m = (cs[z] - cs[a]) / n; Z[j * NI + b] = m; Z[j * NI + VB + b] = Math.sqrt(Math.max(0, (cs2[z] - cs2[a]) / n - m * m)); Z[j * NI + 2 * VB + b] = Math.sqrt((cs3[z] - cs3[a]) / n); }
+    }
+    for (let b = 0; b < VH; b++) { for (let t = 0; t < nF; t++) cs[t + 1] = cs[t] + vfl[t * VH + b]; for (let j = 0, t = 0; t < nF; t += 2, j++) { const a = Math.max(0, t - W), z = Math.min(nF, t + W + 1); Z[j * NI + 3 * VB + b] = (cs[z] - cs[a]) / (z - a); } }
+    if (yieldFn) await yieldFn();
+    const vp = new Float32Array(nT);
+    for (let j = 0; j < nT; j++) { let o = M.b; for (let h = 0; h < HD; h++) { let s = M.c[h]; for (let i = 0; i < NI; i++) s += Z[j * NI + i] * M.A[i * HD + h]; o += Math.tanh(s) * M.w[h]; } vp[j] = 1 / (1 + Math.exp(-o)); }
+    voc = []; for (let i = 0; i < nB; i++) { const a = fr(beats[i]), z = Math.max(a + 1, i + 1 < nB ? fr(beats[i + 1]) : Math.min(nF - 1, a + Math.round(period))); let s = 0; for (let t = a; t < z; t++) s += vp[Math.min(nT - 1, t >> 1)]; voc.push(+(s / (z - a)).toFixed(3)); }
+    if (yieldFn) await yieldFn();
+    const nR = Math.floor((nB - 1 - dph) / 4), FD = VB + 12, RD = 8 * FD;
+    for (let b = 0; b < nBr; b++) { let s = 0, n = 0; for (let i = bars[b].i; i < Math.min(nB, bars[b].i + 4); i++) { s += voc[i]; n++; } bars[b].v = s / (n || 1); bars[b].h = 0; }
+    if (nR >= 16) {
+      const V = new Float32Array(nR * RD), mu = new Float64Array(RD);
+      for (let b = 0; b < nR; b++) for (let q = 0; q < 8; q++) { const i = dph + 4 * b + (q >> 1), t0 = beats[i], hb = (beats[i + 1] - t0) / 2, a = Math.min(nF - 1, fr(t0 + (q & 1) * hb)), z = Math.min(nF, Math.max(a + 1, fr(t0 + ((q & 1) + 1) * hb))), o = b * RD + q * FD;
+        for (let t = a; t < z; t++) { for (let k = 0; k < VB; k++) V[o + k] += vb[t * VB + k] / 10; for (let k = 0; k < 12; k++) V[o + VB + k] += vch[t * 12 + k] * 2; } for (let k = 0; k < FD; k++) { V[o + k] /= z - a; mu[q * FD + k] += V[o + k] / nR; } }
+      for (let b = 0; b < nR; b++) { let n2 = 0; for (let k = 0; k < RD; k++) { const v = V[b * RD + k] - mu[k]; V[b * RD + k] = v; n2 += v * v; } n2 = Math.sqrt(n2) + 1e-9; for (let k = 0; k < RD; k++) V[b * RD + k] /= n2; }
+      const Sm = new Float32Array(nR * nR); for (let b = 0; b < nR; b++) { for (let c = b; c < nR; c++) { let s = 0; const ob = b * RD, oc2 = c * RD; for (let k = 0; k < RD; k++) s += V[ob + k] * V[oc2 + k]; Sm[b * nR + c] = Sm[c * nR + b] = s; } if (yieldFn && b % 64 === 63) await yieldFn(); }
+      const rr = new Float32Array(nR), lg = new Int32Array(nR), rp = new Float32Array(nR), lp = new Int32Array(nR);
+      for (let b = 0; b < nR; b++) for (let c = 0; c < nR; c++) { if (Math.abs(b - c) < 6) continue; let s = 0, n = 0; for (let k = -1; k <= 2; k++) if (b + k >= 0 && b + k < nR && c + k >= 0 && c + k < nR) { s += Sm[(b + k) * nR + c + k]; n++; } s /= n; if (s > rr[b]) { rr[b] = s; lg[b] = c - b; } if (c <= b - 16 && s > rp[b]) { rp[b] = s; lp[b] = c - b; } }   /* a return is a match at least sixteen bars back: a loop's own next turn is not a return */
+      const sung = new Uint8Array(nR); let top = 0; for (let b = 0; b < nR; b++) { const w = [bars[Math.max(0, b - 1)].v, bars[b].v, bars[Math.min(nR - 1, b + 1)].v].sort((p, q) => p - q); sung[b] = w[1] >= 0.5 ? 1 : 0; if (sung[b] && rr[b] > top) top = rr[b]; }
+      const T = Math.max(0.6, 0.75 * top), runsOf = f => { const g = Uint8Array.from(f), out = []; for (let b = 1; b < nR - 1; b++) if (!f[b] && f[b - 1] && f[b + 1]) g[b] = 1; for (let b = 0; b < nR; b++) if (g[b]) { let e = b; while (e + 1 < nR && g[e + 1]) e++; if (e - b + 1 >= 4) out.push({ b0: b, b1: e, off: 0 }); b = e; } return out; };
+      const seeds = runsOf(Array.from(sung, (sg, b) => sg && rr[b] >= T ? 1 : 0)), sd = new Uint8Array(nR); for (const R of seeds) for (let b = R.b0; b <= R.b1; b++) sd[b] = 1;
+      const runs = seeds.concat(runsOf(Array.from(sung, (sg, b) => !sd[b] && sg && rp[b] >= 0.5 && sd[b + lp[b]] ? 1 : 0))).sort((p, q) => p.b0 - q.b0), hk = new Uint8Array(nR); for (const R of runs) for (let b = R.b0; b <= R.b1; b++) hk[b] = 1;
+      for (const R of runs) { const cnt = {}; let best = 0, bn = 0; for (let b = R.b0; b <= R.b1; b++) if (rp[b] >= 0.5 && hk[b + lp[b]]) { const c = cnt[lp[b]] = (cnt[lp[b]] || 0) + 1; if (c > bn || (c === bn && lp[b] < best)) { bn = c; best = lp[b]; } }
+        if (bn >= 0.5 * (R.b1 - R.b0 + 1)) R.off = best; for (let b = R.b0; b <= R.b1; b++) bars[b].h = 1; echo.push({ b0: R.b0, b1: R.b1, off: R.off, t0: bars[R.b0].t, t1: R.b1 + 1 < nBr ? bars[R.b1 + 1].t : x.length / sr }); }
+      an_dbg.echo = { T: +T.toFixed(2), r: Array.from(rr, v => +v.toFixed(2)), lag: Array.from(lg), rp: Array.from(rp, v => +v.toFixed(2)), lp: Array.from(lp) };
+    }
+  }
   const dur = x.length / sr;
   const gaps = []; { const srt2 = Array.from(rms).sort((a, b) => a - b), med = srt2[srt2.length >> 1] || 0, thr = med * 0.06; let g0 = -1; for (let t = 0; t <= nF; t++) { const q2 = t < nF && rms[t] < thr; if (q2 && g0 < 0) g0 = t; if (!q2 && g0 >= 0) { const a = g0 / fps + OFS, b = t / fps + OFS; if (b - a >= 0.2 && a > 1 && b < dur - 1) gaps.push([a, b]); g0 = -1; } } }
   const sections = secs.map((s, i) => ({ t0: s.t0, t1: i + 1 < secs.length ? secs[i + 1].t0 : dur, e: s.e / s.n, kind: ['quiet', 'mid', 'peak'][s.lvl] }));
   /* onsets (for a song with no pulse): peaks of the envelope */
   const onsets = []; for (let t = 2; t < nF - 2; t++) if (on[t] > 1.5 && on[t] >= on[t - 1] && on[t] > on[t + 1] && on[t] >= on[t - 2] && on[t] >= on[t + 2]) onsets.push({ t: t / fps + OFS, s: on[t] });
   if (prog) prog(1);
-  return { bpm, period: period / fps, conf, beats, downbeats: beats.filter((_, i) => i >= dph && (i - dph) % 4 === 0), down: dph, bars: bars.map(b => ({ t: b.t, e: +b.e.toFixed(3), i: b.i, raw: +b.raw.toFixed(3), d: +b.d.toFixed(2) })), drive: +(drv.slice(0, 8).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(8, drv.length))).toFixed(2), energy, loud, lo: bLo, hi: bHi, bon: bOn, drops: keep.map(d => d.t), lifts: liftK.map(d => d.t), turns, gaps, pulse: +bc.toFixed(2), free: tsec ? tsec.every(g => g.free) : bc < 2.2 && twMed < 0.6,   /* a steady pulse whose phase jumps (songs joined end to end) still has a beat to keep */ tsec: tsec ? tsec.map(g => ({ t0: g.t0 + OFS, t1: g.t1 + OFS, bpm: +g.bpm.toFixed(2), period: g.P / fps, free: g.free, pulse: g.pulse })) : null, sections, onsets, dur, fps };
+  return { bpm, period: period / fps, conf, beats, downbeats: beats.filter((_, i) => i >= dph && (i - dph) % 4 === 0), down: dph, bars: bars.map(b => ({ t: b.t, e: +b.e.toFixed(3), i: b.i, raw: +b.raw.toFixed(3), d: +b.d.toFixed(2), v: b.v === undefined ? -1 : +b.v.toFixed(2), h: b.h || 0 })), voc, echo, drive: +(drv.slice(0, 8).reduce((a, b) => a + b, 0) / Math.max(1, Math.min(8, drv.length))).toFixed(2), energy, loud, lo: bLo, hi: bHi, bon: bOn, drops: keep.map(d => d.t), lifts: liftK.map(d => d.t), turns, gaps, pulse: +bc.toFixed(2), free: tsec ? tsec.every(g => g.free) : bc < 2.2 && twMed < 0.6,   /* a steady pulse whose phase jumps (songs joined end to end) still has a beat to keep */ tsec: tsec ? tsec.map(g => ({ t0: g.t0 + OFS, t1: g.t1 + OFS, bpm: +g.bpm.toFixed(2), period: g.P / fps, free: g.free, pulse: g.pulse })) : null, sections, onsets, dur, fps };
 }
 function clampN(v, a, b) { return v < a ? a : v > b ? b : v; }
 /* the pure entry point (no DOM, no audio graph): mono PCM in, the song's map out. Shared with any other module that needs the beat. */
@@ -6013,7 +6078,7 @@ function musPlan(an) {
   };
   const put = (i, h, force) => { if (i < 0 || i >= B.length || B[i] > an.dur - 0.3) return false; if (!force && !fits(i, h)) return false; slot[i] = h; return true; };
   /* 1. the song's own events */
-  let lastMugen = -99, lastSenba = -99;
+  let lastMugen = -99, lastSenba = -99; 
   /* the set-pieces go by how hard each drop hits, not by its order: the deepest fall before it and the biggest jump into it (momentum contrast).
      The strongest drop is Setsuna, the next Mugen; any other drop gets a big draw of the phrase vocabulary (Senba, or the falling star) on a standoff */
   const dropK = dropsB.map((bi, k) => { const b = bs.findIndex(x => x.i >= bi), raw = j => bs[Math.max(0, Math.min(bs.length - 1, j))].raw; if (b < 0) return { k, bi, c: 0 };
@@ -6029,7 +6094,7 @@ function musPlan(an) {
     if (put(bi, mk(bi, kind, { e: 1, n: kind === 'senba' ? 4 : 6, peak: 2, stand: 1, set: 'lesser' }), true) && kind === 'senba') lastSenba = tb;
   }
   if (dropsB.length < 2) {   /* one drop (or none): Mugen opens the last climb of the song, if there is one well clear of the drop */
-    for (let k = lv.length - 1; k > 0; k--) if (lv[k] === 2 && lv[k - 1] < 2) { const bi = bs[k].i, tb = B[bi]; if (tb > 8 && tb < an.dur - 8 && dropsB.every(d => Math.abs(B[d] - tb) > 30)) { for (let j = bi - 1; j >= 0 && B[j] > tb - 2.6; j--) slot[j] = null; put(bi, mk(bi, 'mugen', { e: 1, n: 4 }), true); } break; }
+    for (let k = lv.length - 1; k > 0; k--) if (lv[k] === 2 && lv[k - 1] < 2) { const bi = bs[k].i, tb = B[bi]; if (tb > 8 && tb < an.dur - 8 && dropsB.every(d => Math.abs(B[d] - tb) > 30)) { for (let j = bi - 1; j >= 0 && B[j] > tb - 2.6; j--) slot[j] = null; put(bi, mk(bi, 'mugen', { e: 1, n: 4, set: 'climb' }), true); } break; }
   }
   /* 2. the phrases: an eight-bar arc, cut the way a fight scene is cut to a song. Bar 1 is the PEAK: the biggest draw, after a standoff.
      Bars 2-3 are call and response: a figure on one flank, answered by the same figure on the other. Bar 4 trades blows and lands a Kasumi on its third beat.
@@ -6039,7 +6104,10 @@ function musPlan(an) {
   let bigK = 0, pkN = 0, pkKind = 'kaze', callR = '';
   const PH = { 2: ['P . . .', '', '', 'sA K . .', 'XB . mA .', 'kA . mB .', 'sB sA sB sA', 'mB . . .'], 1: ['P . . .', 'sA . mA .', 'sB . mB .', 'sA K . .', 'XB . . .', 'kA . sB .', 'sB sA sB sA', 'mB . . .'] };
   const CALL = ['sQ mQ . .', 'ZQ . . .', 'mQ . sQ .', 'MQ . sQ .', 'sQ sQ mQ .'], PEAKS = ['kaze', 'kasumi', 'meteor', 'senba'];
-  const anc = [k0]; for (let k = 1; k < lv.length; k++) if (lv[k] >= 1 && lv[k - 1] === 0 || dropsB.some(d => barOf(d) === k)) anc.push(k); anc.sort((a, b) => a - b);   /* the phrases count from the first drop, and start again where the music comes back in */
+  const anc = [k0]; for (let k = 1; k < lv.length; k++) if (lv[k] >= 1 && lv[k - 1] === 0 || dropsB.some(d => barOf(d) === k)) anc.push(k);   /* THE SINGER'S ENTRANCE — where the voice comes in after four bars or more without it (the first verse after the intro, the verse after a solo), the phrase starts again
+     with it: its peak, the biggest draw after a standoff, falls on the first sung bar (an.bars[k].v, the voice heard in the finished song) */
+  if (an.voc) { let q = 0; for (let k = 0; k < lv.length; k++) { const sg = bs[k].v >= 0.5; if (sg && q >= 4 && bs[k].v >= 0.6 && bs[k + 1] && bs[k + 1].v >= 0.6 && !anc.includes(k)) anc.push(k); q = sg ? 0 : q + 1; } }   /* two bars clearly sung: a stray half-heard bar starts nothing */
+  anc.sort((a, b) => a - b);   /* the phrases count from the first drop, and start again where the music comes back in */
   const phOf = k => { let a0 = anc[0]; for (const a of anc) if (a <= k) a0 = a; let r = k - a0; if (half) { if (r % 2) return null; r /= 2; } return { p8: ((r % 8) + 8) % 8, ph: Math.floor(r / 8) }; };
   for (let k = 0; k < bs.length; k++) {
     const bi = bs[k].i, L = lv[k], e = bs[k].e, q = phOf(k); if (bi >= B.length || !L || !q) continue;
@@ -6105,9 +6173,28 @@ function musPlan(an) {
       if (!keep) slot[i + 1] = null; offs.push(h); break;
     }
   }
+  /* 3c. THE ECHO — where the song comes back to its hook (the same tune and the same words: an.echo), the fight comes back to what it did there the first time: the same draws on
+     the same beats of the same bars, the same number of men from the same sides, cut to the same shots. A bar that holds one of the song's set-pieces, and the bar that leads
+     into it, are left as they are on both sides (a set-piece is not repeated, and the breath before it is not filled), and nothing is written that he would not be free for. */
+  const ecBar = {}, setBar = k => { const x = bs[k]; if (!x) return false; for (let j = 0; j < 4; j++) if (slot[x.i + j] && slot[x.i + j].set) return true; return false; }, bad = k => setBar(k) || setBar(k + 1);
+  for (const R of an.echo || []) {
+    if (!(R.off < 0)) continue;
+    const todo = [], tgt = new Set(), srcOf = {};
+    for (let k = R.b0; k <= R.b1; k++) { const ks = k + R.off; if (ks < 0 || !bs[k] || !bs[ks] || bad(k) || bad(ks)) continue; ecBar[k] = ecBar[ks] === undefined ? ks : ecBar[ks];
+      for (let j = 0; j < 4; j++) { const i = bs[k].i + j, is = bs[ks].i + j; if (i >= B.length || B[i] > an.dur - 0.3) continue; todo.push([i, is]); tgt.add(i); srcOf[is] = i; } }
+    for (const [i] of todo) slot[i] = null;
+    for (let j = offs.length - 1; j >= 0; j--) if (tgt.has(offs[j].i)) offs.splice(j, 1);
+    for (const [i, is] of todo) { const src = slot[is]; if (!src) continue;
+      const h = Object.assign({}, src, { t: B[i], i, ec: src }); if (h.kind === 'senko' && !h.stand) h.lead0 = musScl(h.t) >= 1.25 ? 0.167 : MUS_LEAD.senko;
+      if (!put(i, h) && src.kind !== 'senko') put(i, mk(i, 'senko', { sd: src.sd })); }
+    for (const src of offs.slice()) { const i = srcOf[src.i]; if (i === undefined || i + 1 >= B.length || src.ec && tgt.has(src.i)) continue;
+      const h = Object.assign({}, src, { t: B[i] + (src.t - B[src.i]) * (B[i + 1] - B[i]) / (B[src.i + 1] - B[src.i]), i, ec: src });
+      let pv = null, nn = null; for (let j = i; j >= Math.max(0, i - 12); j--) if (slot[j]) { pv = slot[j]; break; } for (let j = i + 1; j < Math.min(B.length, i + 14); j++) if (slot[j]) { nn = slot[j]; break; }
+      if (pair(pv, h) && pair(h, nn)) offs.push(h); }
+  }
   /* 4. sides: the travelling draws alternate (now and then he presses on the same way); the stationary ones face the last foe */
   const out = slot.filter(Boolean).concat(offs).sort((a, b) => a.t - b.t); let sd = 1, prevOff = 0;
-  for (const h of out) { if (h.sd) sd = h.sd; else if (!MUS_BOTH[h.kind]) { if (rnd2() > 0.18 || h.kind === 'stop' || h.off || prevOff) sd = -sd; } prevOff = h.off; h.side = sd; if (h.kind === 'stop') h.stand = false; }
+  for (const h of out) { if (h.ec && h.ec.side) sd = h.ec.side; else if (h.sd) sd = h.sd; else if (!MUS_BOTH[h.kind]) { if (rnd2() > 0.18 || h.kind === 'stop' || h.off || prevOff) sd = -sd; } prevOff = h.off; h.side = sd; if (h.kind === 'stop') h.stand = false; }
   /* 4b. a section with no pulse (per-section tempo found it): no grid there — he answers the music's own entrances, sparse and slow, as in a song with no beat */
   for (const g of an.tsec || []) if (g.free) {
     let pv = null, nx = null; for (const h of out) { if (h.t < g.t0) pv = h; else if (h.t >= g.t1 && !nx) nx = h; }
@@ -6119,12 +6206,14 @@ function musPlan(an) {
   /* 5. the camera: the Kill cam MAX devices go where the music is. Struck frames on the downbeats that open the halves of a phrase (its PEAK and the second big draw);
      panels on the PEAK (and the draws' own panels only there); whip pans ride the bar: the build bar's trades and the first step of the call and of the response. Nothing in a quiet passage but the standoff's sun. */
   for (const h of out) {
+    if (h.ec && h.ec.cine) { h.cine = Object.assign({}, h.ec.cine); h.p8 = h.ec.p8; continue; }   /* the echo is cut to the same shots */
     const q = phOf(Math.max(0, barOf(h.i))), c = h.cine = {}; h.p8 = q ? q.p8 : -1;
     if (h.kind === 'stop' || h.kind === 'mugen') { c.imp = c.cut = c.inh = 1; continue; }
     if (h.peak === 2) c.imp = c.cut = c.inh = 1; else if (h.peak === 1) c.imp = 1;
     if (h.kind === 'senko' && !h.off && !h.stand && (h.p8 === 6 && h.pos % 2 === 0 || h.p8 === 2 && h.pos === 0)) c.whip = 1;   /* the build's strong beats, and the cut to the reverse shot */
   }
-  out.ph = bs.map((_, k) => phOf(k));
+  out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
+  out.forEach(h => { if (h.ec) { h.echo = 1; delete h.ec; } });
   return out;
 }
 function musCine(k) {   /* may this device fire now? once per draw, for the draw the music marked */
