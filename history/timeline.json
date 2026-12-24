@@ -1,5 +1,5 @@
 {
- "current_best": 329,
+ "current_best": 330,
  "versions": [
   {
    "version": 0,
@@ -3959,6 +3959,18 @@
    "featured": false,
    "note": "The step is about half of all cuts and had no showpiece in a solo: the teleport behind a man needs him alone, and a solo's steps go through ranks. Every other step of a solo is now a vanishing step: he is at one end of the stroke, the air closes where he stood, the men are cut, and he is seen again at the other end (the drawing a long Shukuchi chain has in the battle, capped at 120 ms unseen). Only what is drawn differs; the sweep and its timing are the plain step's. A step to a lone man in a solo still puts him behind the man. Play-throughs at 390x844, showpieces in solos: Doog Goes Round 28 of 49 cuts (17 before), Look It Up 9 of 11, Country Yeet 5 of 8, Chord's Prayer 10 of 14, Dani's Eyebrow 14 of 20. Filmed at 22.5 s of Look It Up, frame by frame: gone at the release, the cut drawn on the man with nobody crossing, seen again past him seven frames later. Every cut on the same time as v326 on six songs (misses 0, largest 24 ms). Not under reduced motion.",
    "path": "versions/v329/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 330,
+   "cycle": 55,
+   "title": "A song that is mostly instrumental has no solo",
+   "direction": "content",
+   "hypothesis": "A solo is a solo because the singer has stopped. In a song with no singer every loud bar would count as one and the whole song would be showpieces; if the share of solo bars is read first, such a song keeps the old chance odds.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Checked on the six older test recordings. Before the rule, the three banjo and piano instrumentals and the synth demo had 84 to 90 of 92 to 98 draws marked as showpieces (the voice is heard in 0 to 3 of about 60 bars, so every loud bar was a solo), and a demo with a few misheard bars 53 of 76. Now the plan reads the share of the song's bars that are solos: up to 30% they are all showpieces, from there the odds fall, and at 60% or more they are the old three in ten, never the same draw's twice running. The instrumentals have 12 to 21 marked draws again, about what the dice gave. A long song sung throughout (163 bars, 154 sung, no solo) keeps 53 of 260 in its sung parts by the rule of v328. The six example songs are untouched (their solos are 0 to 27% of their bars): the same showpiece counts as v329 and every cut on the same time as v326.",
+   "path": "versions/v330/index.html",
    "date": "2026-12-24"
   }
  ]
