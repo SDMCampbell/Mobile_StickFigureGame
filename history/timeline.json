@@ -1,5 +1,5 @@
 {
- "current_best": 330,
+ "current_best": 331,
  "versions": [
   {
    "version": 0,
@@ -3971,6 +3971,18 @@
    "featured": false,
    "note": "Checked on the six older test recordings. Before the rule, the three banjo and piano instrumentals and the synth demo had 84 to 90 of 92 to 98 draws marked as showpieces (the voice is heard in 0 to 3 of about 60 bars, so every loud bar was a solo), and a demo with a few misheard bars 53 of 76. Now the plan reads the share of the song's bars that are solos: up to 30% they are all showpieces, from there the odds fall, and at 60% or more they are the old three in ten, never the same draw's twice running. The instrumentals have 12 to 21 marked draws again, about what the dice gave. A long song sung throughout (163 bars, 154 sung, no solo) keeps 53 of 260 in its sung parts by the rule of v328. The six example songs are untouched (their solos are 0 to 27% of their bars): the same showpiece counts as v329 and every cut on the same time as v326.",
    "path": "versions/v330/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 331,
+   "cycle": 55,
+   "title": "A solo begins: the phrase starts again where the voice stops",
+   "direction": "layout",
+   "hypothesis": "If the eight-bar phrase starts again on the first bar of a solo of four bars or more, the solo opens on its peak (the big draw after a standoff) instead of carrying on from wherever the sung phrase had got to.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The singer's entrance has restarted the phrase since v326; the solo's entrance now does too (the voice stops, the music stays at middle or full force for four bars or more). In Doog Goes Round the two long solos that began mid-phrase (bars 123 and 184) now open with a standoff and Tsuiraku, in its wheel version, and count their call and response, second peak and build from there; the solos at bars 31 and 81 already began on a phrase. At a fast tempo a phrase row runs over two bars, and the sung row before a solo was writing its last draw onto the solo's first bar; that draw is no longer written. Doog Goes Round: 167 planned cuts (164), all cut, misses 0, largest distance from the beat 17 ms, showpieces in solos 33 of 52. The other five songs have no solo that starts mid-phrase after a sung bar and are identical to v330 (Country Yeet changes the sides of 8 bars only).",
+   "path": "versions/v331/index.html",
    "date": "2026-12-24"
   }
  ]

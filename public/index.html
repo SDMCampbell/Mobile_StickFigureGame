@@ -6110,9 +6110,11 @@ function musPlan(an) {
   let bigK = 0, pkN = 0, pkKind = 'kaze', callR = '';
   const PH = { 2: ['P . . .', '', '', 'sA K . .', 'XB . mA .', 'kA . mB .', 'sB sA sB sA', 'mB . . .'], 1: ['P . . .', 'sA . mA .', 'sB . mB .', 'sA K . .', 'XB . . .', 'kA . sB .', 'sB sA sB sA', 'mB . . .'] };
   const CALL = ['sQ mQ . .', 'ZQ . . .', 'mQ . sQ .', 'MQ . sQ .', 'sQ sQ mQ .'], PEAKS = ['kaze', 'kasumi', 'meteor', 'senba'];
-  const anc = [k0]; for (let k = 1; k < lv.length; k++) if (lv[k] >= 1 && lv[k - 1] === 0 || dropsB.some(d => barOf(d) === k)) anc.push(k);   /* THE SINGER'S ENTRANCE — where the voice comes in after four bars or more without it (the first verse after the intro, the verse after a solo), the phrase starts again
+  const ancL = new Set(), anc = [k0]; for (let k = 1; k < lv.length; k++) if (lv[k] >= 1 && lv[k - 1] === 0 || dropsB.some(d => barOf(d) === k)) anc.push(k);   /* THE SINGER'S ENTRANCE — where the voice comes in after four bars or more without it (the first verse after the intro, the verse after a solo), the phrase starts again
      with it: its peak, the biggest draw after a standoff, falls on the first sung bar (an.bars[k].v, the voice heard in the finished song) */
   if (an.voc) { let q = 0; for (let k = 0; k < lv.length; k++) { const sg = bs[k].v >= 0.5; if (sg && q >= 4 && bs[k].v >= 0.6 && bs[k + 1] && bs[k + 1].v >= 0.6 && !anc.includes(k)) anc.push(k); q = sg ? 0 : q + 1; } }   /* two bars clearly sung: a stray half-heard bar starts nothing */
+  /* THE SOLO'S ENTRANCE (run 12) — and where the voice stops and the music stays loud for four bars or more, the phrase starts again too: the solo opens on its peak */
+  { const pt = musParts(an); if (pt) for (let k = 1; k + 3 < pt.length; k++) if (pt[k] === 'L' && pt[k - 1] === 'S' && pt[k + 1] === 'L' && pt[k + 2] === 'L' && pt[k + 3] === 'L' && !anc.includes(k)) { anc.push(k); ancL.add(k); } }
   anc.sort((a, b) => a - b);   /* the phrases count from the first drop, and start again where the music comes back in */
   const phOf = k => { let a0 = anc[0]; for (const a of anc) if (a <= k) a0 = a; let r = k - a0; if (half) { if (r % 2) return null; r /= 2; } return { p8: ((r % 8) + 8) % 8, ph: Math.floor(r / 8) }; };
   for (let k = 0; k < bs.length; k++) {
@@ -6125,6 +6127,7 @@ function musPlan(an) {
     const thin = h => { if (L === 1 && h && h.n > 2) h.n = Math.max(2, Math.round(h.n * (0.5 + 0.5 * clamp((e - 0.5) / 0.35, 0, 1)))); return h; };   /* a build fields smaller groups, growing with the music */
     row.split(' ').forEach((c, j) => {
       const i = bi + j * st; if (c === '.' || i >= B.length || slot[i] || (j === 0 && skip0)) return;
+      if (half && j >= 2 && ancL.has(k + 1)) return;   /* at a fast tempo a row runs over two bars: its second bar is the solo's first, and belongs to the solo */
       const sd = c[1] === 'B' ? -A : A, e2 = an.energy[i] || e; let h = null;
       if (c[0] === 'P') {   /* the peak: the draws take turns opening the phrases; Senba at most once in 45 s, and only at full force */
         const inRun = k > 0 && lv[k - 1] >= 1;
