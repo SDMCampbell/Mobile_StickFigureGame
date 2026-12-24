@@ -1165,7 +1165,7 @@ addEventListener('keydown', e => {
   if (e.repeat && (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'KeyM' || e.code === 'KeyQ' || e.code === 'KeyU' || e.code === 'KeyO')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   /* a held key is one press: auto-repeat never flickers the pause, flips the sound or confirms a leave */
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') G.mode = 'pause'; else if (G.mode === 'pause') resumePlay(); else if (G.mode === 'over') overToTitle(); e.preventDefault(); return; }
   if (e.code === 'KeyM') { SET.sound = !SET.sound; applySettings(); return; }
-  if (e.code === 'KeyV' && G.music && G.mode === 'play' && mioOK() && (MIO.play || MIO.taps.length && !MIO.on)) { if (!e.repeat) { if (MIO.play) mioBack(); else mioMine(); } e.preventDefault(); return; }   /* V: My version, and back */
+  if (e.code === 'KeyV' && G.music && G.mode === 'play' && mioOK() && (MIO.play || MIO.taps.length && !MIO.on)) { if (!e.repeat) { if (MIO.play) mioBack(true); else mioMine(); } e.preventDefault(); return; }   /* V: My version, and back */
   if (e.code === 'KeyY' && G.music && G.mode === 'play' && mioOK() && !MIO.play) { if (!e.repeat) mioSet(!MIO.on); e.preventDefault(); return; }   /* Y: Make It Your Own */
   if (e.repeat || keySide[e.code]) { if (keySide[e.code]) e.preventDefault(); return; }
   let side = null;
@@ -1191,7 +1191,7 @@ cv.addEventListener('pointerdown', e => {
     if (G.music) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }   /* Music Play: no draws to protect, so it pauses at once */
     PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
-  if (G.music && mioBtnAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; if (MIO.play) mioBack(); else mioMine(); return; }   /* My version / Back to tapping, on the box's row */
+  if (G.music && mioBtnAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; if (MIO.play) mioBack(true); else mioMine(); return; }   /* My version / Back to tapping, on the box's row */
   if (G.music && mioBoxAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioSet(!MIO.on); return; }   /* the tick box: Make It Your Own */
   if (G.music && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
   if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioTap(x, y, e); return; }   /* ticked: a press anywhere else is a tap along */
@@ -5354,7 +5354,7 @@ function menuSpeak() {   /* what a screen reader hears: the live line names the 
   const sel = menuSel(), o = MENU_ORDER[G.mode], lab = sel ? (sel === 'sound' ? 'Sound, ' + (SET.sound ? 'on' : 'off') : sel === 'music' && G.mode === 'pause' ? (G.music ? 'Another song (ends this one)' : 'Music Play (leaves this run)') : MENU_SAY[sel] + (sel === 'quit' && G.music ? ' (end song)' : '')) : '', pos = sel && o ? ', ' + (o.indexOf(sel) + 1) + ' of ' + o.length + '.' : '.';
   if (G.mode === 'title') { menuSay('Title. ' + (MENU.kb ? lab + pos : 'Left or right begins.')); menuHelp('Up and down choose, Enter presses. Left or right begins. U: Music Play. O: moves and settings. M: sound ' + (SET.sound ? 'on' : 'off') + '.'); }
   else if (G.mode === 'pause') { menuSay('Paused. ' + (quitArmed() ? 'Press again to ' + (G.music ? 'end the song. ' : 'quit. ') : armed('music') ? 'Press again to leave for Music Play. ' : '') + (MENU.kb ? lab + pos : touchUI() ? 'Resume is the first button.' : 'Escape resumes.')); menuHelp('Escape resumes. Up and down choose, Enter presses. Q quits. O: moves and settings. M: sound. U: Music Play.'); }
-  else if (G.mode === 'play') { menuSay(G.music ? 'Music Play: ' + (MUS.name || 'song') + '.' + (MIO.play ? ' My version: ' + (MUS.plan && MUS.plan.mio ? MUS.plan.mio.ts.length : 0) + ' cuts, each on your tap.' : MIO.on ? ' Make It Your Own is ticked: tap along to make your own.' : '') : 'Wave ' + G.wave + '.'); menuHelp(G.music ? 'The samurai fights to the song on his own. ' + (mioOK() && !MIO.play ? 'Y: Make It Your Own, tap out your own version. ' + (MIO.taps.length && !MIO.on ? 'V: My version, the song played from your ' + MIO.taps.length + ' taps. ' : '') : mioOK() ? 'V: back to tapping. ' : '') + 'Escape pauses.' : 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'); }
+  else if (G.mode === 'play') { menuSay(G.music ? 'Music Play: ' + (MUS.name || 'song') + '.' + (MIO.play ? ' My version: ' + (MUS.plan && MUS.plan.mio ? MUS.plan.mio.ts.length : 0) + ' cuts, each on your tap.' + (mioTail() ? ' Your taps end here. V goes back to tapping to add more.' : '') : MIO.on ? ' Make It Your Own is ticked: tap along to make your own.' : '') : 'Wave ' + G.wave + '.'); menuHelp(G.music ? 'The samurai fights to the song on his own. ' + (mioOK() && !MIO.play ? 'Y: Make It Your Own, tap out your own version. ' + (MIO.taps.length && !MIO.on ? 'V: My version, the song played from your ' + MIO.taps.length + ' taps. ' : '') : mioOK() ? 'V: back to tapping. ' : '') + 'Escape pauses.' : 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'); }
   else if (G.mode === 'over') { menuSay('You have fallen. Score ' + G.score + '.' + (MENU.kb && G.modeT > 1600 ? ' ' + MENU_SAY[menuSel()] + pos : '')); menuHelp('Enter: again. Escape or any direction: the title.'); }
 }
 addEventListener('keydown', e => {
@@ -7614,7 +7614,9 @@ function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
 /* THE WORDS ANSWER HIM — once he is tapping the instruction has done its work and makes way for a word of encouragement, which changes as his count grows and marks the
    middle and the last stretch of the song; after twenty taps the second line (what a tap does) is dropped, so less stands over the fight. If he stops for eight seconds
    the instruction comes back. One line gives way to the next in a quarter of a second. */
+function mioTail() { const pm = MIO.play && MUS.plan && MUS.plan.mio, t = musClock(); return !!(pm && pm.ts.length && MUS.an.dur - pm.end > 14 && t > pm.end + 2.5 && t < pm.end + 10.5); }   /* My version, his last tap is behind and the song has a good way to go */
 function mioWords() {
+  if (MIO.play && mioTail()) return ['Your taps end here', 'Back to tapping adds more' + (touchUI() ? '' : ' (V)')];
   if (MIO.play) { const pm = MUS.plan && MUS.plan.mio, m = pm ? pm.ts.length : MUS.plan ? MUS.plan.length : 0; return ['My version', (m === 1 ? '1 cut' : m + ' cuts') + ', each on your tap']; }
   const n = MIO.sn, idle = performance.now() - MIO.tapAt > 8000, k = clamp(musClock() / Math.max(1, MUS.an.dur), 0, 1);
   if (!n && MIO.taps.length) return ['Tap along to make your own', (MIO.taps.length === 1 ? 'Your 1 cut is kept.' : 'Your ' + MIO.taps.length + ' cuts are kept.') + ' Tap over a part to change it'];   /* ticked again with taps from before */
@@ -7624,7 +7626,7 @@ function mioWords() {
 }
 function mioSky() {
   const now = T.real, dtm = Math.min(100, Math.max(0, now - (MIO.skyAt || now))); MIO.skyAt = now;
-  const want = (MIO.on || MIO.play && musClock() < 4.5) && mioOK() && G.mode === 'play' ? (bigCut() || G.roll ? 0.45 : 1) : 0;   /* a quiet standoff does not dim them (a song's intro is where he first reads them); only a cut-in does */
+  const want = (MIO.on || MIO.play && (musClock() < 4.5 || mioTail())) && mioOK() && G.mode === 'play' ? (bigCut() || G.roll ? 0.45 : 1) : 0;   /* a quiet standoff does not dim them (a song's intro is where he first reads them); only a cut-in does */
   MIO.skyA = SET.reduce ? want : clamp((MIO.skyA || 0) + clamp(want - (MIO.skyA || 0), -dtm / 200, dtm / 300), 0, 1);
   if (!(MIO.skyA > 0.01)) { MIO.skyY = undefined; return; }
   const M = musSky(), d = DPR, k = clamp(Math.min(W / d / 390, H / d / 520), 1, 1.45), h1 = 19 * k * d, h2 = 12.5 * k * d, gap = 4 * k * d, bh = h1 * 1.15 + gap * 2 + 2 * d + h2 * 1.25;
@@ -7645,7 +7647,7 @@ function mioSky() {
    song again with MIO.play set: no tick box and no tapping, his line shows the cuts coming, the row above it counts them. Its own
    end card offers it again, or Back to tapping (the game's version, with the box ticked). */
 function mioMine() { if (!MUS.an || MUS.an.live || !MIO.taps.length) return; mioSave(); MIO.on = false; MIO.play = true; MIO.playAt = performance.now(); musStart(); }
-function mioBack() { MIO.play = false; musStart(); MIO.on = mioOK(); MIO.sn = 0; MIO.msg = null; }   /* the sky tells him his cuts are kept and how to change a part */
+function mioBack(here) { const t = here && MUS.on && !MUS.ended ? musClock() - 3 : 0; MIO.play = false; musStart(); MIO.on = mioOK(); MIO.sn = 0; MIO.msg = null; if (t > 6) musSeek(t); }   /* from the row while his version plays: the song goes on from the bar line three seconds back, box ticked, so the part he was watching is the part he can redo; from the end card: from the top */   /* the sky tells him his cuts are kept and how to change a part */
 function mioAnswered() { const pl = MUS.plan || []; let a = 0; for (const h of pl) if (h.ct !== undefined) a += h.run || 1; const n = Math.max(a, MIO.taps.length); return a + ' of ' + n + (n === 1 ? ' tap' : ' taps') + ' cut'; }   /* My version's first row: how many of his taps were answered */
 function mioFoot() {   /* the end card's buttons */
   const n = MIO.taps.length, live = MUS.an && MUS.an.live, tt = touchUI() ? '◂ Title' : '◂ Title (Esc)', rest = `<button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${tt}</button>`;

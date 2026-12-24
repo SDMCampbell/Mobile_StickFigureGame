@@ -1,5 +1,5 @@
 {
- "current_best": 384,
+ "current_best": 385,
  "versions": [
   {
    "version": 0,
@@ -4607,6 +4607,18 @@
    "featured": false,
    "note": "My version's line now carries a mark for every tap that is answered (a run of eight is eight marks close together), the row counts them ('cut 18 of 143'), the sky's opening line and the screen-reader line use the same number, and the end card's first row reads 'ON YOUR TAPS: 141 of 143 taps cut' (taps, not draws; it says so when a tap could not be answered). Checked at 390x844 with 143 taps in runs of 2 to 8: 143 marks from 52 draws; runs read as clusters on the line. The plan's facts (marks, delay taken out, taps left out) now survive the start of the song (they were on an array that musStart replaced).",
    "path": "versions/v384/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 385,
+   "cycle": 64,
+   "title": "Where his taps end, and back to that place",
+   "direction": "navigation",
+   "hypothesis": "A player who tapped only part of a song watches My version go quiet with no word why; and one who sees a part he wants to redo had to restart the whole song. If My version says where his taps end, and Back to tapping returns to the place he was watching, fixing a version becomes watch, press, tap.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "In My version, 2.5 s after his last tap, if the song has 14 s or more to go, the sky says 'Your taps end here / Back to tapping adds more' for eight seconds (also in the screen-reader line); a song tapped to its end shows nothing. Back to tapping on the row (or V) no longer restarts the song: it goes on from the bar line three seconds back with the box ticked, so the part he was watching is the part he taps over; from the end card it still starts at the top. Tested at 390x844 and 1280x800: taps to 15 s of a 58 s song: line shown at 19.5 s, gone at 27 s; a full-song version: no line; Back pressed at 22 s: song at 18.2 s, box ticked, 29 taps kept; ten taps then replaced the five old ones in that stretch (34 taps), the 13 taps before it untouched. No errors.",
+   "path": "versions/v385/index.html",
    "date": "2026-12-24"
   }
  ]
