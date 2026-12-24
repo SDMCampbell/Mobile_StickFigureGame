@@ -7468,7 +7468,15 @@ async function musLoad(ab, name) {
 /*MUSMIO{*/
 /* MAKE IT YOUR OWN (run 13) — a tick box at the foot of Music Play, just above the song's line. Ticked, the player taps along with the song and each tap is kept as a
    place for a cut; when he has tapped the song through, "My version" plays it again with his taps as the key for the attacks. This block holds the box, his taps, their
-   line and the plan made from them. With the box not ticked nothing here runs and Music Play is as it was. Not while listening along (there is no song to keep time by). */
+   line and the plan made from them. With the box not ticked nothing here runs and Music Play is as it was. Not while listening along (there is no song to keep time by).
+   MAP — State: MIO (taps: seconds into the song, sorted; on: the box is ticked; play: My version is playing; pass: the take in progress).
+   Taps: mioTap (a press, or a draw key, while ticked; tapping over a stretch again replaces what was there); kept by mioSave and mioLoad.
+   Drawn: mioHUD (the row: box, count, From the top, My version / Back to tapping), mioLane (the close-up line), mioWhole (the whole-song row on the pause screen;
+   mioFootRow on phones too short for it), mioSky and mioWords (the sky), mioFx (the ring where a tap lands). End card: mioCardRows, mioStrip, mioFoot, mioClear.
+   My version: mioMine starts it; mioPlan writes the director's plan from the taps (mioBias first takes out a hand that is steadily early or late); mioBack returns to tapping.
+   Outside this block: musStart takes mioPlan when MIO.play; musTick gives a tap a quick cut when its great draw has no men in reach (h.mio only); musDone, musScore, buzz,
+   musPoster, pauseSongLine, musSeekAt, panelFit's second call in musResults, the pointerdown and keydown handlers (Y, V, T and the draw keys) and menuSpeak each carry a line
+   for it. MIO.var is a test switch, never set in play. */
 const MIO = { play: false, on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
 function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
 function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
