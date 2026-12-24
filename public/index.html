@@ -7327,6 +7327,8 @@ function musUI() {
 #mu .go{background:#9e0f18;border-color:#c8171f}#mu .go small{color:#f0dcc0}#mu .demo{border-color:#d9b45c;background:#2e2618}#mu .drop{border:1px dashed #5a514a;border-radius:4px;padding:12px;text-align:center;color:#a89c88;font-size:13px;margin:6px 0}
 #mu.over .drop{border-color:#d9b45c;color:#efe6d2;background:#2a2522}#mu .bar{height:6px;background:#2e2825;border-radius:3px;overflow:hidden;margin:12px 0 6px}#mu .bar i{display:block;height:100%;width:0;background:#d9b45c;transition:width .15s}
 #mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}
+#mu .rows canvas.strip{grid-column:1/3;display:block;width:100%;height:22px;margin:1px 0 0}
+#mu .card:has(canvas.strip) canvas.poster{max-height:max(196px,calc(100dvh - 396px))}
 #mu .foot{position:sticky;bottom:-11px;margin:4px -11px -11px;padding:2px 11px 5px;background:linear-gradient(rgba(26,22,20,0),#1a1614 10px);z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#mu .foot button{margin:4px 0;text-align:center}
 #mu canvas.poster{width:auto;max-width:100%;max-height:max(220px,calc(100dvh - 352px));margin:0}
 #mu .pk{position:relative;width:fit-content;max-width:calc(100% - 14px);margin:2px auto 10px;padding:9px 0 11px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}#mu .pk::before,#mu .pk::after{content:'';position:absolute;left:-7px;right:-7px;height:9px;border-radius:4px;background:linear-gradient(90deg,#b08a3e 0 9px,transparent 9px calc(100% - 9px),#b08a3e calc(100% - 9px)),linear-gradient(#4a3424,#2a1d14 55%,#140d08)}#mu .pk::before{top:0}#mu .pk::after{bottom:0;height:11px}#mu .pk canvas.poster{max-width:calc(100% - 16px);border:solid #6a1f1a;border-width:10px 7px 12px;box-sizing:content-box;border-radius:0;padding:1px;background:#c9a456;box-shadow:none}
@@ -7518,6 +7520,25 @@ function mioWhole(x0, x1, y, a, hh) {
   if (last >= 0 && T2.length) { const x = x0 + w * clamp(last / an.dur, 0, 1); ctx.strokeStyle = '#f0604c'; ctx.lineWidth = 2 * d; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x - h * 0.16, y - 2 * d); ctx.lineTo(x + h * 0.16, y - 2 * d - h * 1.15); ctx.stroke(); }
   ctx.restore();
 }
+/* THE SONG IS OVER — the end card gets a row for his taps: how many, from where to where, and under it the whole song with a slash
+   for each (the same picture as on the pause screen). */
+function mioCardRows() {
+  const an = MUS.an; if (!an || an.live || !an.dur || !(MIO.on || MIO.taps.length)) return ''; mioSave();
+  const T2 = MIO.taps, n = T2.length, f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+  if (!n) return '<b>YOUR TAPS</b><span>None yet. Press Again and tap along</span>';
+  const say = (n === 1 ? '1 cut' : n + ' cuts') + ' · ' + f(T2[0]) + ' to ' + f(T2[n - 1]);
+  return `<b>YOUR TAPS</b><span>${say}</span><canvas class="strip" role="img" aria-label="Your taps across the song: ${say} of ${f(an.dur)}"></canvas>`;
+}
+function mioStrip(cv) {
+  const an = MUS.an, k = Math.min(3, window.devicePixelRatio || 1), w = Math.max(80, Math.round(cv.getBoundingClientRect().width || 280)), h = 22, T2 = MIO.taps;
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k); const c = cv.getContext('2d'); c.scale(k, k);
+  const x0 = 3, x1 = w - 3, y = h - 5, sh = 12; c.lineCap = 'round';
+  c.fillStyle = 'rgba(239,230,210,.3)'; c.fillRect(x0, y, x1 - x0, 1);
+  c.fillStyle = '#d9b45c'; for (const dr of an.drops || []) c.fillRect(x0 + (x1 - x0) * clamp(dr / an.dur, 0, 1) - 0.5, y - 2, 1, 5);
+  c.strokeStyle = '#efe6d2'; c.lineWidth = 1.5; c.globalAlpha = 0.92; c.beginPath();
+  for (let i = 0; i < T2.length; i++) { const x = x0 + (x1 - x0) * clamp(T2[i] / an.dur, 0, 1); c.moveTo(x - sh * 0.14, y - 3); c.lineTo(x + sh * 0.14, y - 3 - sh); }
+  c.stroke();
+}
 function mioLane(x0, x1, y, lf) {
   const d = DPR, an = MUS.an, t = musClock(), base = y - 9 * d, w = x1 - x0, span = 8, at = 0.75, xn = x0 + w * at, pps = w / span, tL = t - span * at, tR = t + span * (1 - at), A = HUDA * lf;
   const xa = tt => xn + (tt - t) * pps, edge = x => clamp((x - x0) / (w * 0.1), 0, 1) * clamp((x1 - x) / (w * 0.04), 0, 1);
@@ -7680,9 +7701,10 @@ function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.post
   const a = document.createElement('a'); a.download = name; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
 function musResults() {
   const s = MUS.stats, pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0;
-  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} draws</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span></div>
+  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} draws</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span>${mioCardRows()}</div>
 <div class="foot"><button class="go" data-a="again">Again</button><button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${touchUI() ? '◂ Title' : '◂ Title (Esc)'}</button></div>`);
   const pc = MUS.el.querySelector('canvas.poster'); if (pc) try { musPoster(pc); } catch (e) { pc.remove(); }
+  const sc = MUS.el.querySelector('canvas.strip'); if (sc) try { mioStrip(sc); } catch (e) { sc.remove(); }
 }
 function quitToTitle() {   /* leave a paused game for the title: the same clean slate as after a death, without the results */
   if (G.music) { musToTitle(); return; }

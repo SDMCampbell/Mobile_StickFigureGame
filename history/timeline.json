@@ -1,5 +1,5 @@
 {
- "current_best": 372,
+ "current_best": 373,
  "versions": [
   {
    "version": 0,
@@ -4463,6 +4463,18 @@
    "featured": false,
    "note": "The taps for a song stay in this browser (nothing is sent anywhere), under the song's name and length; the twelve songs tapped most recently are kept. They are written when he pauses, when the song ends, on another song, when the page is hidden, and every three seconds while he taps. Test at 390x844 (touch) and 1280x800 (Space): 17 taps, page reloaded, same song picked: 17 taps back, none more than 3.3 ms from where it was; another song has none; back on the first song they are there. With taps kept and the box not ticked the row says '17 cuts kept' in a quiet tone; ticked, the sky says 'Your 17 cuts are kept. Tap over a part to change it' until he taps. Also fixed here: a skip forward used to count as the same take, so the next tap would have wiped every older tap between; now a skip or a new start ends the take (skipped to 99 s and tapped: the 17 earlier taps stayed). Main's tenth song (PR 16) is merged in from this version on.",
    "path": "versions/v372/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 373,
+   "cycle": 62,
+   "title": "The end card shows his taps",
+   "direction": "layout",
+   "hypothesis": "The owner: 'when paused or song is over, it goes to the whole-song line'. A player who has tapped a song through sees, when it ends, how many cuts he made and where in the song they lie, in the place where the My version button will be.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The end card has a fourth row, YOUR TAPS: the count and the first and last tap ('50 cuts \u00b7 0:04 to 0:56'), and under it the whole song as a line with a slash for each tap and the song's gold drop marks, the same picture as on the pause screen. A stretch left untapped in the test (30 to 38 s) shows as a gap. With the box ticked and no taps it says 'None yet. Press Again and tap along'. The row is absent when he has never used the box. Seen at 390x844, 375x553, 844x390 and 1280x800 after a full play of the 58 second song with 50 taps; no errors. The poster gives up 44 px of height for the row. On 375x553 the card was already taller than the screen and scrolls under its buttons; the row adds to that, and the My version button will add more, so the card's height on a short phone is a job for cycle 4.",
+   "path": "versions/v373/index.html",
    "date": "2026-12-24"
   }
  ]
