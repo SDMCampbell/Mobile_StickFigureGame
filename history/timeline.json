@@ -1,5 +1,5 @@
 {
- "current_best": 369,
+ "current_best": 370,
  "versions": [
   {
    "version": 0,
@@ -4427,6 +4427,18 @@
    "featured": true,
    "note": "Ticked, the box's row steps up 16 px (its press area still covers where it was) and a line appears between it and the song's line: the last six seconds of the song and the next two, the present fixed three quarters of the way across, a brushed slash where each tap fell, sliding left as the song plays. The newest slash is red and a little taller, and pops as it lands. The song's beats are ticked faintly along the line's foot, the bar lines taller, so the empty line is already moving when he first sees it and his slashes can be read against the beat. The song's own line under it still shows the whole song and still skips. Filmed at 390x844, 375x553, 844x390 and 1280x800 with twenty taps on and between the beats of Doog Goes Round from 20 to 31 s: at 174 beats a minute the slashes stand 15 px apart on a phone and a pair 0.17 s apart is still two strokes. Unticking folds the line away and puts the row back.",
    "path": "versions/v369/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 370,
+   "cycle": 61,
+   "title": "The words answer his tapping",
+   "direction": "content",
+   "hypothesis": "A player who has started tapping is told he is doing it right and is kept going (the owner asked for words 'encouraging the user to tap'), and has less written over the fight once he knows what a tap does.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "At the first tap 'Tap along to make your own' gives way to 'That's it', with 'Every tap becomes a cut' under it; at 6 taps 'Keep it going', at 20 'You've got it' (and the second line is dropped from then on, so one line stands over the fight instead of two), at 50 'This one is yours', from 100 a round of three that turns every 60 taps. Past the middle of the song it says 'Halfway there' for a few seconds and in the last eighth 'Nearly there'. If he stops for eight seconds the instruction comes back. One line gives way to the next in a quarter of a second (at once under reduced motion). Logged over 118 taps at 390x844: the lines changed at taps 1, 6, 20, 50 and 100 and the instruction returned after the pause.",
+   "path": "versions/v370/index.html",
    "date": "2026-12-24"
   }
  ]
