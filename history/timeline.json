@@ -1,5 +1,5 @@
 {
- "current_best": 356,
+ "current_best": 357,
  "versions": [
   {
    "version": 0,
@@ -4283,6 +4283,18 @@
    "featured": true,
    "note": "Cycle check first: the ending's edge cases (edge.js: reduced motion, play again, quit during the ending, pause during it, a tap after the music), Doog Goes Round's ending in a quiet part filmed (leap, home, last cut, sheathing: clean), more sizes (Look It Up and Chord's Prayer at 844x390, Dani's Eyebrow at 1280x800), battle against v326 (89 situations the same, 15 differing only in the test-clock column): nothing to fix. Then the overlaps. Listed every one in Doog Goes Round: all five were the same thing, the next man to be cut walking to his mark straight through the place the samurai had just leapt to, on top of him for 0.3 to 0.6 s. Three attempts. (1) A sway aside: never fired, there is no spare time at that point of the cycle. (2) Never choosing a place in a walking man's road: overlaps gone but movement fell from 8.5 to 5.4 moves in 10 s (Country Yeet 7.3 to 3.0), which undoes the point of the run; dropped. (3) Kept: a leap, which commits him for a unit and more, is not made to a place in a walking man's road; and if a walking man still comes within 34 units he is gone on the next quarter-unit and stands behind that man (the slip), or, if another man follows close, he goes home over their heads, landing on the beat. Measured: a man within 26 units on 2% of those frames in Doog Goes Round (was 18%), 3% in Country Yeet (was 8%), 0 in the others; movement 8.9 moves in 10 s (was 8.5), Country Yeet 8.5 (was 7.3); 8 men's cuts at him, 6 dodged in place; never a landing followed by a take-off inside 0.3 s. Wide sizes, pause and seek rechecked. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v356/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 357,
+   "cycle": 60,
+   "title": "The camera setting is respected in a quiet part",
+   "direction": "settings",
+   "hypothesis": "The game has a camera setting (max, cine, light, off). Nobody had played a quiet part at anything but the default, and the roam's pull-back ignored the setting altogether.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "First a last look at the solos, untouched since v332: showpieces in solos are 33 of 52 cuts in Doog Goes Round, 15 of 22 in Dani's Eyebrow, 10 of 14 in Chord's Prayer, 5 of 8 in Country Yeet, against 0 to 4 in the sung parts; nine seconds of Doog Goes Round's long solo filmed (171 to 180 s): ranks, Tsumuji, the vanishing step, Kasumi's four figures, Kagero's mirage; it reads as the show it is meant to be and I changed nothing. Then the camera setting, with a new switch in the play-through tool. At light and cine the quiet parts play as at max. At off the frame still drew back: now it stays where the player has put it and the movement fits itself to the narrower picture (23 flash steps, 9 leaps, 4 ducks in Doog Goes Round's quiet parts; never nearer than 41 px to the screen's edge; landscape 206 px). All planned cuts made at every setting. FOUND, NOT THIS RUN'S: with the camera setting off, the time-stop set piece lands 465 ms before its beat (Doog Goes Round 209.8 s, Country Yeet 136.0 s), and on a landscape screen 64 of Doog Goes Round's steps land about 145 ms early. The run's first version (v327) does exactly the same, so it predates the instrumental-parts work; next round looks at it. Six songs at the default setting, 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v357/index.html",
    "date": "2026-12-24"
   }
  ]

@@ -6270,7 +6270,7 @@ function musRoamAt(t, frame) {   /* the roam that holds second t: { t0, t1, k (0
 const MUS_SETUP = [[0.96, 0], [1.1, 1], [1.1, -1], [1.1, -1], [0.92, 0], [0.92, 0], null, [1.13, 0]];   /* per bar of the phrase: zoom, lean (1 toward the call's flank, -1 the response's) */
 function musCam(t) {
   const an = MUS.an, pl = MUS.plan, rm = an && !an.free ? musRoamAt(t, 1) : null;
-  if (rm) { cam.mz = lerp(1, H > W ? MUS_ROAM_ZP : MUS_ROAM_Z, rm.k); cam.mx = 0; MUS.camKey = 'roam'; if (MUS.brk) { MUS.brk = 0; if (!MUS.stand && !P.act) G.letterT = 0; } return; }
+  if (rm) { cam.mz = SET.kcam === 'off' ? 1 : lerp(1, H > W ? MUS_ROAM_ZP : MUS_ROAM_Z, rm.k); cam.mx = 0;   /* (v357) with the camera setting off the frame stays where the player put it; the movement fits itself to the narrower picture */ MUS.camKey = 'roam'; if (MUS.brk) { MUS.brk = 0; if (!MUS.stand && !P.act) G.letterT = 0; } return; }
   if (!an || an.free || !KMAX() || !pl || !pl.ph) { cam.mz = 1; cam.mx = 0; return; }
   const bs = an.bars, mv = musMoves(an); let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++;
   const brk = musSec(t).g === '間' && t > 0.5;
