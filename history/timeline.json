@@ -1,5 +1,5 @@
 {
- "current_best": 383,
+ "current_best": 384,
  "versions": [
   {
    "version": 0,
@@ -4595,6 +4595,18 @@
    "featured": false,
    "note": "mioBias measures each tap's distance from the nearest beat (or half beat in songs of 166 BPM or slower). If three taps in five lie within 35 ms of the median distance, the plan is written with every tap moved by that median (never more than 120 ms; under 12 ms nothing is done; the kept taps are untouched). Measured at 390x844 with taps made late on purpose: 60 ms late with 20 ms of scatter: cuts land a median 56 ms after the beat without the correction, 3 ms with it; 90 ms late on Look It Up: 1 ms; 35 ms early with off-beat taps mixed in: 5 ms; taps only 5 ms off: left alone; taps in free time (no relation to the beat): not moved at all. All planned cuts made in each run, no errors. Not verified: the real delay on a phone. This is my own addition, not asked for; it only ever moves all taps together.",
    "path": "versions/v383/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 384,
+   "cycle": 64,
+   "title": "Every tap of a fast run shows on My version's line",
+   "direction": "visual style",
+   "hypothesis": "Since fast runs became one draw, My version's line showed one mark for a run of eight taps and its count said 'cut 9 of 52' for 143 taps: the player's own taps had gone missing from his line. If the line and the counts speak in taps, he sees his drumming coming.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "My version's line now carries a mark for every tap that is answered (a run of eight is eight marks close together), the row counts them ('cut 18 of 143'), the sky's opening line and the screen-reader line use the same number, and the end card's first row reads 'ON YOUR TAPS: 141 of 143 taps cut' (taps, not draws; it says so when a tap could not be answered). Checked at 390x844 with 143 taps in runs of 2 to 8: 143 marks from 52 draws; runs read as clusters on the line. The plan's facts (marks, delay taken out, taps left out) now survive the start of the song (they were on an array that musStart replaced).",
+   "path": "versions/v384/index.html",
    "date": "2026-12-24"
   }
  ]
