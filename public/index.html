@@ -2059,7 +2059,7 @@ function mvSenko(dir) {
   if (um) vr = 'ura';
   return {
     id: 'senko', um, tg: um ? tgt : null, name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
-    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(G.music && !um && MUS.cur && MUS.cur.vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
+    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(G.music && !um && !SET.reduce && MUS.cur && MUS.cur.vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
