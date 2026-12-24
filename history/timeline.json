@@ -1,5 +1,5 @@
 {
- "current_best": 365,
+ "current_best": 366,
  "versions": [
   {
    "version": 0,
@@ -4379,6 +4379,18 @@
    "featured": false,
    "note": "Post-run addition, on Samuel's ask. The third song of the v363 testing build, withdrawn before v364, is back at his ask: Maybe JFK's Head (0:58, 132 BPM), his own, credited as its tag has it (dooged), is row seven of Music Play's picker, before the two Athena Beans, as it was in v363; nine example songs. The MP3 in public/music/ is the file of that build (re-encoded LAME VBR quality 5, 0.9 MB; cover art, lyrics and the generator's comment tag removed, title and artist kept), fetched only when picked. AGAINST ITS STEMS (not in the repo; 23 ms from the release with no drift), as measured for v363: tempo 131.95 by the game against 131.98 by the drum stem; counted at that tempo and felt at half of it (kick on 1, snare on 3), bar line on the kick; sung nearly from end to end (29 clearly sung bars by the vocal stem, all 29 called sung by the game). The music stops for six beats and comes back with drums, bass and keys together at bar 25 (43.7 s); this is the song that showed the earlier-bar half of v364's rule THE BAR A DROP ARRIVES ON, and the comment there names it again. The game's code is the v363 build's, byte for byte apart from the version tag in two comments, and v364's apart from the song's row and the wording of two comments; no rule changed. THE PICKER, on this build in headless Chromium: at 375x553 the list of songs scrolls to its end and the ninth song starts from a tap; at 390x844, 768x1024 and 1280x800 all nine show without scrolling (the card shrinks a little, to 0.95 and 0.96, at 390x844 and 1280x800); in landscape (844x390) they lie three to a row and fit. PLAYED in stepped time to the end on this build: Maybe JFK's Head makes 54 cuts at 390x844 and at 1280x800, every cut made, misses 0, largest distance from the beat 19.7 ms, drop at 43.7 s, no console errors. The other eight songs were not replayed: nothing they run through has changed since v364. Not verified: how it sounds or looks to a person, and nothing on a real phone.",
    "path": "versions/v365/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 366,
+   "cycle": 61,
+   "title": "Make It Your Own: the tick box at the foot of Music Play",
+   "direction": "layout",
+   "hypothesis": "A player watching a song in Music Play can find a tick box just above the song's line with a thumb, and tick it, without it getting in the way of the line's own press (which skips the song).",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Run 13 begins: the owner's 'Make It Your Own'. A tick box with those words sits at the foot of Music Play, 36 px above the song's line, drawn on the canvas like the rest of the HUD and sized in real pixels (18 px box, 14 px words on a phone, 15 on a desktop, a 44 px tall press area). A press on it ticks and unticks it; on a keyboard the key is Y, and the words say so. The screen reader's line for the screen says when it is ticked. It is not shown while listening along, once the song has ended or while paused. Ticking it does nothing else yet. Tried at 390x844, 375x553, 844x390 and 1280x800: the press toggles it, a press 40 px above it does not, and a press on the song's line still skips the song. With the box not ticked two songs replayed at 390x844 make the same plan and the same cuts as v365 (Look It Up 74 of 74, Benjamin Button Disease 53 of 53, largest distance from the beat 24.0 and 8.7 ms).",
+   "path": "versions/v366/index.html",
    "date": "2026-12-24"
   }
  ]
