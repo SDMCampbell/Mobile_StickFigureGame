@@ -1,5 +1,5 @@
 {
- "current_best": 377,
+ "current_best": 378,
  "versions": [
   {
    "version": 0,
@@ -4523,6 +4523,18 @@
    "featured": false,
    "note": "Three rules, in this order. A tap within half a beat of a draw in the game's plan takes that draw (kind, men, side, camera) moved onto the tap, if he has his blade back from the tap before and will have it back for the tap after; otherwise his taps win and it is a step. A tap after four beats or more of silence is a standoff (letterbox, his eyes, one man). Any other tap is a step through the rank where the field is wide and the next tap is 0.45 s or more away, else a quick single cut. Measured at 390x844: taps placed on the game's own moments with 40 ms of scatter give the game's own mix back (long song: 168 cuts, the Setsuna, the Mugen, both Senba, 32 flurries, as the game's 167); a human-like pattern on the same song: 331 taps, 331 cuts, 48 standoffs, 9 of the game's draws; every second beat on the 58 s song: 61 of 61 with 22 of the game's draws including its Setsuna. In all seven runs every tap in the plan was cut, the largest distance from the tap 19.3 ms (one cut; the rest within 8.3 ms), he was never hit, no errors. With the box never touched the game still plays exactly as v365 (Look It Up: plan and cuts equal, 0 of 5607 frames differ).",
    "path": "versions/v377/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 378,
+   "cycle": 63,
+   "title": "Fast taps become one draw, a hit on each tap",
+   "direction": "core interaction",
+   "hypothesis": "Taps closer than 0.19 s were dropped, so a player who drums a fast run on the screen got one cut for it. If the run becomes one draw whose hits are spaced at the run's own pace, every tap of the run is answered.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "A run of two to ten taps, each under 0.19 s after the one before, is now one draw: Kazekiri, which cuts down a line one man a tap at the run's pace (0.07 to 0.17 s), or for exactly four taps the Midare flurry (it always makes four cuts, so it is first choice only there; it is the fallback when Kazekiri's longer wind-up does not fit after the tap before). Measured on Look It Up at 390x844 with 36 runs of 2 to 10 taps at 0.09 to 0.17 s plus single taps between (211 taps): 206 taps have a kill within 25 ms; before this round 131. The five without one are in two runs that started too soon after the draw before. All 76 planned draws were made, none missed, no errors. The human-like pattern of last round is unchanged (70 of 70).",
+   "path": "versions/v378/index.html",
    "date": "2026-12-24"
   }
  ]
