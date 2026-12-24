@@ -1,5 +1,5 @@
 {
- "current_best": 351,
+ "current_best": 352,
  "versions": [
   {
    "version": 0,
@@ -4223,6 +4223,18 @@
    "featured": false,
    "note": "New tool perf12.js: update and draw time for every frame of a window of a song. Doog Goes Round's quiet opening (3 to 35 s, 1,920 frames, 390x844 at 2x): median 2.9 to 3.1 ms a frame against v326's 3.2 to 3.3, 95th percentile 6.9 to 7.6 against 6.3 to 8.3 (two runs each); at 1280x800 2.4 against 2.8. Country Yeet's closing quiet part: 5.1 against 3.9 ms median, the price of four men standing in frame where there were two. So the movement costs nothing that shows; the wide frame's smaller figures pay for it. About 85 frames in that window take over 16.7 ms in this headless browser in both builds alike (the same frames; software drawing), so that is not this run's doing. The change: at the game's lowest quality level, which it drops to by itself when frames run long, a flash step leaves one afterimage instead of three and the leap leaves none. Played three songs with that level forced: all cuts made, same movement, swings from 34 to 43 units. Measured gain from the thinning: none I could detect (1.2 against 1.1 ms); it is a precaution. Six songs at the normal level: all planned cuts made, misses 0, largest distance from the beat 24 ms. Not verified: a real phone; these are desktop-processor timings.",
    "path": "versions/v351/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 352,
+   "cycle": 59,
+   "title": "Pausing, seeking and switching settings in the middle of a movement",
+   "direction": "robustness",
+   "hypothesis": "The movement keeps state the rest of the game does not know about (where he is drawn, a leap in flight, a man's raised cut). Pause, the settings sheet and the seek bar can each catch it half way.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "New test pause12.js: pause for three seconds mid-leap, during a man's swing and mid-duck, then resume; switch reduced motion on while he is 81 units from his mark and off again; play into the loud part and seek back into the quiet opening. Pause and seek were clean: the movement holds exactly where it was (it runs on the song's clock), carries on, he is home for the next cut, no cut missed, no script errors. One fault: with reduced motion switched on mid-movement he stayed where he had flashed to for up to a unit (0.5 s measured), then flash-stepped home, afterimages and all, under a setting that promises none of that. Now he is on his mark in the same frame with no effect, a leap or duck in progress is dropped and a man's raised cut is lowered. Also noticed: two runs of the same build are not identical late in a song (men stand 2 units differently at 272 s, so one flash step differs); the test harness, not the roam's choices. Six songs at 390x844 and one under reduced motion: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v352/index.html",
    "date": "2026-12-24"
   }
  ]

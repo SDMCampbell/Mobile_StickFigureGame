@@ -6829,6 +6829,8 @@ function musRoamMen(RO, t) {   /* the men look where he seems to be (drawn only:
 function musRoam(t) {
   const an = MUS.an; if (an.free || an.live) return;
   const RO = MUS.ro || (MUS.ro = { x: 0, y: 0, r: 0, ev: null, ui: -1, n: 0, log: [] });
+  if (SET.reduce) {   /* (v352) reduced motion switched on in the middle of a movement: he is on his mark at once, with no flash, and a man's raised cut is dropped */
+    if (RO.atk) { if (!RO.atk.e.mw) RO.atk.e.mwK = 0; RO.atk = null; } RO.x = RO.y = RO.r = 0; RO.ev = null; musRoamMen(RO, t); return; }
   musRoamMen(RO, t);
   { const r0 = musRoamAt(t);   /* THE FRAME OPENS ON THE WIND (v349): as a roam's frame begins to draw back (not one the song opens in) a gust crosses the field with its leaves, and the air swells under it - the pull-back's own sound, quiet */
     if (r0 && RO.rk !== r0.t0) { RO.rk = r0.t0; if (r0.a > 0 && t - r0.t0 < 0.6 && !MUS.fin && !MUS.ended) { windGust(); SFX.breath(P.x); } } else if (!r0) RO.rk = -1; }
