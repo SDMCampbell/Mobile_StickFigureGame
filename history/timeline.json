@@ -1,5 +1,5 @@
 {
- "current_best": 348,
+ "current_best": 349,
  "versions": [
   {
    "version": 0,
@@ -4187,6 +4187,18 @@
    "featured": true,
    "note": "Filmed the way out of Doog Goes Round's quiet opening first (33 to 38.6 s): his leap among the gathering ranks, the step home, the darkening and the big cut on the band's entrance hand over cleanly, so nothing was changed there. The round's change is a new figure. Every other time he goes to a man or crosses open ground (and is not leaping), he goes by way of two other places: the far side of his own place, then across, then beside the man, the first on the beat, the second half a unit later, the last on the next beat, where the man's cut is armed as before. Each place is 46 units or more from the one before. Filmed (2.8 to 3.75 s): three positions in 0.7 s, each leaving its white figure and dark afterimages, the last beside the man. Flash steps in Doog Goes Round's quiet parts go from 14 to 21 (9.1 moves in 10 s, was 7.9), Country Yeet's 4 to 6. Swings still from 34 to 40 units, never nearer than 31 px to the screen's edge, never off his mark in a draw. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v348/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 349,
+   "cycle": 58,
+   "title": "The frame opens on the wind",
+   "direction": "visual style",
+   "hypothesis": "Samuel's hybrid includes the wide, scenic idea; the frame draws back in silence and nothing in the landscape answers it. A gust crossing the field as it opens would make the pull-back an event.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Checked first what a song with no singer becomes (the six older test songs, analysed): quiet openings and closings are quiet parts (8% to 25% of the bars), the loud body is solos, and none is one long roam, so nothing needed changing there. The round's change: when a quiet part's frame begins to draw back (not when the song opens in one), the game's wind gust crosses the field, reeds, scarf and a handful of leaves with it, and the pull-back's swell of air sounds under it (measured 13 dB under a cut). Both existed; neither was tied to this moment. Filmed on Chord's Prayer (19.2 to 21.4 s): the leaves cross as the frame widens, behind the first flash step and leap. Small on a phone: the leaves are specks. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms. Not verified: the sound, by ear; and no older test song was played through with the movement, only analysed.",
+   "path": "versions/v349/index.html",
    "date": "2026-12-24"
   }
  ]
