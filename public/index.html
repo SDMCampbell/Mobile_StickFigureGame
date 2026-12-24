@@ -1008,8 +1008,9 @@ function brush(x1, y1, x2, y2, w, c) {
   ctx.beginPath(); ctx.arc(x1, y1, w1, 0, TAU); ctx.fill();
   ctx.beginPath(); ctx.arc(x2, y2, w2, 0, TAU); ctx.fill();
 }
+let RO_IN = 0;   /* 1 while a frame is being drawn with his roam offset already added to P.x and P.y (see draw) */
 function figOrg(x, y, r) {   /* where the samurai's figure is drawn from when a move turns him over (m.rot): he turns about his middle, not his feet */
-  if (x === undefined) { x = P.x; y = P.y + (P.act && P.act.lift || 0); r = P.act && P.act.rot || 0; }   /* m.lift: a height that is only drawn (he does not leave the ground as far as the fight is concerned) */
+  if (x === undefined) { const ro = G.music && MUS.ro ? MUS.ro : null; x = P.x + (ro && !RO_IN ? ro.x : 0); y = P.y + (P.act && P.act.lift || 0) + (ro && !RO_IN ? ro.y : 0); r = (P.act && P.act.rot || 0) + (ro ? ro.r : 0); }   /* ro: the roam's offset (Music Play, run 12), drawn only */   /* m.lift: a height that is only drawn (he does not leave the ground as far as the fight is concerned) */
   return r ? [x + P.face * 34 * Math.sin(r), y + 34 * (1 - Math.cos(r)), r] : [x, y, 0];
 }
 function toWorld(lx, ly, x, y, face, sc, rot) {
@@ -3687,7 +3688,7 @@ function updatePlayer(dt, gms) {
   P.ssV += (-210 * P.ss - 15 * P.ssV) * dt; P.ss += P.ssV * dt;
   // after the fighting lulls, chiburi
   if (!P.act && !P.air && !(active && held[active]) && G.mode === 'play' && !G.chiburi && G.killT && G.gtime - G.killT > 900 && !rq.length
-      && !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 170)) { G.chiburi = true; P.act = mvChiburi(); }
+      && !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 170) && !(G.music && MUS.on && !MUS.ended && musRoamAt(musNow()))) { G.chiburi = true; P.act = mvChiburi(); }   /* not in a roam: he is moving, and the blade goes home at the roam's end */
   // idle posing
   if (!P.act) {
     if (P.hurtT > 0) setPose(P.hurtT > 205 ? 'hurtHit' : P.hurtT > 80 ? 'hurt' : 'hurtRec', P.hurtT > 80 ? 26 : 16);   /* struck, thrown back, caught on a low step */
@@ -4438,9 +4439,11 @@ function drawImpact() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function draw() {   /* the men still running in are drawn short of where they are (see THE RUN-IN), and put back */
-  let n = 0, nt = 0; for (const e of enemies) if (e.tn && !e.dead && T.real - e.tn < 50) { e.face = -e.face; e.tnD = 1; nt++; }   /* the first quarter of a man's turn is drawn in the facing he is leaving */
+  let n = 0, nt = 0, nr = 0; if (G.music) for (const e of enemies) if (e.rf && e.rf !== e.face && !e.dead && !e.frozen) { e.face = -e.face; e.rfD = 1; nr++; }   /* a man who has turned to where the roaming samurai seems to be */
+  for (const e of enemies) if (e.tn && !e.dead && T.real - e.tn < 50) { e.face = -e.face; e.tnD = 1; nt++; }   /* the first quarter of a man's turn is drawn in the facing he is leaving */
   for (const e of enemies) { const o = (e.eo || 0) + (e.dead || !G.music ? 0 : clamp((e.fo || 0) + (e.ro || 0) + (e.bo || 0) + (e.so || 0), -13, 13)); if (!o && !e.eoY) continue; e.eoA = o; e.x += e.eoA; e.eoB = e.eoY || 0; e.y += e.eoB; e.eoD = 1; n++; }
-  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } if (nt) for (const e of enemies) if (e.tnD) { e.face = -e.face; e.tnD = 0; } }
+  const ro = G.music && MUS.ro && (MUS.ro.x || MUS.ro.y) ? MUS.ro : null; if (ro) { ro.dx = ro.x; ro.dy = ro.y; P.x += ro.dx; P.y += ro.dy; RO_IN = 1; }   /* THE ROAM: he is drawn where he seems to be, and put back */
+  try { drawScene(); } finally { if (n) for (const e of enemies) if (e.eoD) { e.x -= e.eoA; e.eoA = 0; e.y -= e.eoB; e.eoB = 0; e.eoD = 0; } if (nt) for (const e of enemies) if (e.tnD) { e.face = -e.face; e.tnD = 0; } if (nr) for (const e of enemies) if (e.rfD) { e.face = -e.face; e.rfD = 0; } if (ro) { P.x -= ro.dx; P.y -= ro.dy; RO_IN = 0; } }
 }
 function drawScene() {
   if (G.impact > 0 && G.mode === 'play' && !G.impBand) { drawImpact(); return; }
@@ -6754,6 +6757,61 @@ function musFlinch(d) {   /* the men near a man who falls flinch, the nearest fi
   for (const o of enemies) { if (o === d || o.dead || o.frozen) continue; const dx = Math.abs(o.x - d.x); if (dx > 95 * R || (sgn(o.x - P.x) || 1) !== (sgn(d.x - P.x) || 1)) continue;
     if (o.flin && T.real < o.flin.t0 + (o.flin.dur || 380)) continue; { const a = clamp(1.2 - dx / (95 * R), 0.35, 1); o.flin = { t0: T.real + 40 + dx * 1.1 + musGt(o).rd * 0.3, a, d: sgn(o.x - d.x) || 1, dur: a >= 0.6 ? 620 + 240 * musGt(o).str : 420 }; o.ro = 0; } o.nbT = musNow(); }
 }
+/*MUSROAM{*/
+/* THE ROAM (run 12) — in a quiet instrumental part the cuts are two bars apart, and the owner asked for the time between them to be filled with movement: flash steps
+   about the field, dodges, jumps. None of it may move a cut, and a cut is timed from where he and the men truly stand. So, as with the men's own drawn offsets
+   in run 11, his movement here is drawn only: MUS.ro holds an offset (x, y, turn) from where he truly stands; the figure, its scarf and blade trail, his shadow and
+   his mark are drawn there (figOrg, draw), the camera, the men's marks and every release go on from P.x, which does not move. He is always home (offset 0) a quarter
+   of a second before a release, and in practice a whole unit before it: the last unit before a cut is stillness. Movements land on the beat (every other beat at a fast tempo).
+   The men he appears beside turn to face him, in the drawing (e.rf), a moment late. Not under reduced motion, not when listening along. */
+function musRoamU() { const p = MUS.an.period || 0.5; return p < 0.4 ? 2 * p : p; }   /* the unit of movement: a beat, two at a fast tempo */
+function musRoamH(i, k) { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }   /* the same roam every time the song is played */
+function musRoamLim() { return Math.max(40, VIEW / Math.max(0.3, cam.z / cam.bz) - 34 * R); }   /* how far from where he stands the frame still holds him */
+function musRoamSpots() {   /* where he could appear (offsets from where he truly stands): beyond a man, before a man, or on open ground toward an edge */
+  const lim = musRoamLim(), out = [], live = enemies.filter(e => !e.dead && !e.frozen && !e.ent && e.y < 8 && Math.abs(e.x - P.x) < lim + 30);
+  const free = (x, e0) => Math.abs(x) <= lim && Math.abs(x) > 26 && !live.some(o => o !== e0 && Math.abs(o.x - P.x - x) < 20);
+  for (const e of live) { const d = e.x - P.x, sd = sgn(d) || 1; for (const o of [34, -40]) { const x = d + sd * o; if (free(x, e)) out.push({ x, e, beh: o > 0 }); } }
+  for (const sd of [-1, 1]) { const x = sd * lim * 0.62; if (!live.some(o => Math.abs(o.x - P.x - x) < 34)) out.push({ x, e: null }); }
+  return out;
+}
+function musRoamGo(RO, ev, t) {   /* the flash step: he is gone from one place and stands in the other, in one frame, on the beat */
+  const x0 = P.x + RO.x, x1 = P.x + ev.x1, dir = sgn(x1 - x0) || P.face, d = Math.abs(x1 - x0);
+  if (d > 1) {
+    ghost(x0, 0, P.face, 260, 'stance'); vanishFx(x0, 0, dir);
+    for (const q of [0.3, 0.6, 0.85]) afters.push({ prims: buildFigure(POSES.dashFly, PSTYLE), x: lerp(x0, x1, q), y: 0, face: dir, sc: 1, life: 110 + 110 * q, max: 220, c: '#3a3431' });
+    if (afters.length > 70) afters.splice(0, afters.length - 70);
+    vanishFx(x1, 0, -dir); dust0(x1, 4); P.trail.length = 0;
+  }
+  RO.x = ev.x1; RO.y = 0; RO.r = 0;
+  const f0 = P.face; P.face = ev.e && !ev.e.dead ? (sgn(ev.e.x - x1) || P.face) : ev.k === 'home' ? P.face : (-sgn(ev.x1) || P.face); P.turn = null;
+  if (d > 1) { snapPose('dashBrake'); P.ss = 0.2; P.ssV = 0; MUS.kataT = T.real + 190; }
+  RO.n++; RO.log.push([+t.toFixed(3), ev.k, Math.round(x0 - P.x), Math.round(ev.x1)]);
+}
+function musRoamMen(RO) {   /* the men look where he seems to be (drawn only: e.rf), each a moment late */
+  const ax = P.x + RO.x, on = Math.abs(RO.x) > 1;
+  for (const e of enemies) { if (e.dead) continue;
+    const ok = on && !e.frozen && !e.ent && !e.mw && (e.st === 'walk' || e.st === 'wait' || e.st === 'back'), want = ok ? (sgn(ax - e.x) || e.face) : 0;
+    if (want !== (e.rfW || 0)) { e.rfW = want; e.rfT = T.real + 90 + 140 * ((e.id * 0.618) % 1); }
+    if (e.rfT && T.real >= e.rfT) { e.rfT = 0; const was = e.rf || e.face, now = e.rfW || e.face; e.rf = e.rfW; if (was !== now) e.tn = T.real; } }
+}
+function musRoam(t) {
+  const an = MUS.an; if (an.free || an.live) return;
+  const RO = MUS.ro || (MUS.ro = { x: 0, y: 0, r: 0, ev: null, ui: -1, n: 0, log: [] });
+  musRoamMen(RO);
+  const nx = MUS.plan[MUS.hi], rel = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 + 0.04 : nx.lead0 || 0) : -1;
+  if (P.act || P.dead || !nx || MUS.fin || MUS.ended || rel - t < 0.24) { if (RO.x || RO.y) musRoamGo(RO, { k: 'home', x1: 0 }, t); RO.ev = null; return; }   /* home, whatever was planned */
+  const ev = RO.ev;
+  if (ev) { if (t < ev.tb) { setPose('deep', 26); MUS.kataT = T.real + 80; return; } musRoamGo(RO, ev, t); RO.ev = null; return; }   /* he sinks, and on the beat he is there */
+  const rm = musRoamAt(t + 0.1); if (!rm && !RO.x) return;
+  const B = an.beats, u = musRoamU(), st = (an.period || 0.5) < 0.4 ? 2 : 1; let i = RO.bi || 0; if (i >= B.length || B[i] < t - 2) i = 0; while (i < B.length && (B[i] <= t - 0.005 || ((i - an.down) % st + st) % st)) i++; RO.bi = Math.max(0, i - 2);
+  const tb = B[i]; if (tb === undefined || tb - t > 0.09 || i === RO.ui) return; RO.ui = i;   /* decided a sink's length before the beat */
+  if (!rm || rel - tb < 0.3 + 0.75 * u) { if (RO.x) RO.ev = { k: 'home', x1: 0, tb }; return; }   /* the last unit before a release: home, and still */
+  if (P.air || P.hide || G.ts || P.hurtT > 0 || t < 2.4) return;   /* the song's first seconds belong to the opening shot and its title */
+  if (!enemies.some(e => !e.dead && !e.frozen && !e.ent && Math.abs(e.x - P.x) < musRoamLim() + 20)) return;   /* nobody on the field yet: he waits */
+  const c = musRoamSpots().filter(q => Math.abs(q.x - RO.x) >= 46); if (!c.length) return;
+  const q = c[Math.floor(musRoamH(i, 1) * c.length)]; RO.ev = { k: 'flash', x1: q.x, e: q.e, tb };
+}
+/*}MUSROAM*/
 function musTick(rdt) {
   severUpdate(); finaleUpdate();
   const t = musNow(), fdt = Math.max(0.004, rdt / 1000), pl = MUS.plan;
@@ -6766,6 +6824,7 @@ function musTick(rdt) {
   musStand(t);
   musCam(t);
   musKata(t);
+  musRoam(t);
   musCoil(t);
   while (MUS.hi < pl.length) {
     const h = pl[MUS.hi]; if (h.t - t > 0.4 + Math.max(h.lead0 || 0, (h.stopMs || 0) / 1000)) break;
@@ -6835,7 +6894,7 @@ function musStart(at) {   // the world of the normal game, without its waves: th
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null });
+  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, ro: null });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
@@ -7434,6 +7493,7 @@ function musRest() {
 function lowNow() { return T.real < (P.lowT || 0) || (!!G.music && G.mode === 'play' && !!MUS.plan && musRest() === 'zan'); }   /* P.lowT: the battle's own low rest after a move (see setPose) */
 function musKata(t) {
   if (MUS.fin && MUS.fin.st) return;   /* he has sheathed for the last time: no more shadow cuts on the beat */
+  if (MUS.ro && (MUS.ro.x || MUS.ro.ev) || musRoamAt(t)) return;   /* a roam has its own movement */
   const K = MUS.kata || (MUS.kata = { bi: -1, n: 0, dsh: -9, x0: P.x, dT: -1e9, dir: 1 }), an = MUS.an;
   if (T.real - K.dT < 170 && !SET.reduce) { if (T.real - (K.gT || 0) > 28) { K.gT = T.real; afters.push({ prims: buildFigure(P.pose, PSTYLE), x: P.x, y: P.y, face: P.face, sc: 1, life: 300, max: 300, c: '#3a3431' }); if (afters.length > 70) afters.splice(0, afters.length - 70); } }
   if (an.free || P.act || P.air || P.dead || P.hide || G.ts || (active && held[active]) || MUS.stand) return;

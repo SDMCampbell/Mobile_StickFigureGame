@@ -1,5 +1,5 @@
 {
- "current_best": 333,
+ "current_best": 334,
  "versions": [
   {
    "version": 0,
@@ -4007,6 +4007,18 @@
    "featured": true,
    "note": "A quiet part without the voice (a roam: the long opening and the close of Doog Goes Round, the opening and close of Country Yeet, an early passage of Chord's Prayer) was shot like any quiet passage: close, under a letterbox, the frame creeping in on him and one man, his eyes cut in under the brim. Now the frame pulls out over the first bar (1.6 s at most) to seven tenths, eight tenths on an upright phone, and holds; a song that opens in a roam opens wide. No letterbox, no creep, no cut-in; the cuts of the roam still fall on their beats as lone-man cuts. When the next part comes in loud, its own setup cuts in on the bar line. Filmed at 390x844 (2 to 12 s of Doog Goes Round, every half second) and 844x390: the wide frame holds, two men now stand in view where one did, both early cuts land. Also in the map: one or two half-heard bars (under 0.7) with two unsung bars on either side are an instrument taken for a voice, not a verse (the piano in Doog Goes Round's opening no longer splits its roam in two; one bar of Dani's Eyebrow moves from sung to solo). All six songs: every planned cut made, misses 0, largest distance from the beat 24 ms. Not under reduced motion, where a roam is staged as before.",
    "path": "versions/v333/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 334,
+   "cycle": 56,
+   "title": "The roam: flash steps about the field between the cuts",
+   "direction": "core-interaction",
+   "hypothesis": "If his movement in a roam is only drawn (an offset from where he truly stands, home again before every release), he can cross the field on the beat as often as wanted and no cut can move.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "The first of the movement the owner asked for. In a roam the cuts are two bars apart; between them he now flash-steps on the beat (every other beat at a fast tempo): he sinks, is gone from one place (a pale image and the closing air where he stood, dark images along the way) and stands in another in the same frame: beyond a man, in front of a man, or on open ground toward the frame's edge. The men he appears beside turn to face him a moment late. The last unit before each cut he is home and still, then the cut falls as planned. All of it is drawn only: where he truly stands, the men's marks, the camera and every release are untouched (as the men's own offsets of run 11). Play-throughs at 390x844: Doog Goes Round 23 flash steps (15.8 s of its roams spent away from his mark), Country Yeet 13, Chord's Prayer 9, Benjamin Button Disease 3; never away during a draw; home at least 0.43 s before every cut. Every planned cut made on all six songs, misses 0, largest distance from the beat 24 ms, exactly as before. He waits for the first man to be on the field and for the opening shot to finish (2.4 s). The blood-flick flourish that follows a lull is not taken in a roam (it would call him home to stand). Filmed 1 to 9 s of Doog Goes Round at 390x844, every fifth of a second: each step reads as gone-and-there, the images fade in a quarter second. Not under reduced motion.",
+   "path": "versions/v334/index.html",
    "date": "2026-12-24"
   }
  ]
