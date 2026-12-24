@@ -8,24 +8,22 @@
  "run_number": 13,
  "run_start_version": 365,
  "target_version": 401,
- "last_completed_version": 400,
- "strongest_version": 400,
+ "last_completed_version": 401,
+ "strongest_version": 401,
  "in_progress_round": null,
- "next_round_brief": "Last round: the run's report, the next run's starting brief and the final cycle review.",
+ "next_round_brief": "Run 13 is complete. The next run starts from the owner's word after playing Make It Your Own on a phone; see next_run_starting_brief.",
  "last_cycle_review": {
-  "cycle": 65,
-  "versions": "v390-v395",
-  "strongest": 395,
+  "cycle": 66,
+  "versions": "v396-v401",
+  "strongest": 401,
   "directions_tried": [
-   "accessibility: reduced motion and keyboard-only passes, screen-reader lines (v390)",
-   "content: songs with no steady beat (v391)",
-   "core interaction: storage that fails or lies (v392), a thinner skip strip while tapping (v393), two-thumb tapping (v395)",
-   "layout: whole-song row on every pause screen (v394)",
-   "navigation: From the top (v395)"
+   "content: all ten songs with the box untouched (v396), release candidate (v400), report (v401)",
+   "layout: the whole path on eight screens and the end card on tablets (v397), turning the phone (v399)",
+   "core interaction: My version on all ten songs, a quick cut when a great draw has no men in reach (v398)"
   ],
-  "what_worked": "Hunting for the places the owner's words were not yet met (the pause screen of short phones) and for the first minute of use (the box is ticked after the song has begun).",
-  "what_did_not": "The first speed measurement misled (frames measured one after another, not in turn); measuring in turn showed the feature costs under 3% of a frame. Nothing was discarded.",
-  "next_cycle": "Prove it: every song against v365 with the box untouched, every size, the whole path; release candidate; report.",
+  "what_worked": "Running every earlier check on every song and every size at once: it found three faults the two-size checks had missed (a tap left without a cut, the end card on tablets, the sky words after a turn).",
+  "what_did_not": "Three play-throughs at once make the same build differ from itself frame by frame; frames are compared only from runs made alone.",
+  "next_cycle": "None in this run. See the starting brief.",
   "plan_change": "None."
  },
  "unverified": [
@@ -59,9 +57,11 @@
   "Run 12: the four movement sounds (flit, hop, thud, cloth) were measured against a cut's loudness, not heard",
   "Run 12: how a mistaken voice reading (a solo sax or piano heard as singing) looks in play: that passage is staged as sung",
   "Run 12: whether the ring step (v346) and the opening gust (v349) can be seen on a phone",
-  "Run 13: Make It Your Own was tested with scripted presses in headless Chromium only; tap timing on a real touch screen (latency, feel) and the look on a real phone are not verified"
+  "Run 13: Make It Your Own was tested with scripted presses in headless Chromium only; tap timing on a real touch screen (latency, feel) and the look on a real phone are not verified",
+  "run 13: turning the phone tested by resizing the window; tablets by viewport size only",
+  "run 13: one tap of about 1700 was dropped as late in a loaded test and could not be reproduced"
  ],
- "next_run_starting_brief": null,
- "updated": "2026-12-24T13:10:27-05:00",
+ "next_run_starting_brief": "Make It Your Own is complete as asked and untested by a person. Start from what the owner says after playing it on his phone. Likely subjects, in the order they would matter:\n1. Timing on a real phone. If his cuts feel early or late against the song, measure it (a short tap-to-the-click screen) and store an offset per device; the steady-delay correction of v383 only works on songs with a beat grid.\n2. What the samurai does while he taps. Now he fights the game's version. The alternative is a cut on each tap as it is made; it was not built because a cut needs its wind-up before the tap, which a live tap cannot give.\n3. More say per tap: the side of the screen choosing the side of the cut, a held press for a bigger draw. Both change what a tap is, so ask first.\n4. Changing taps without replaying: undo the last tap, or move and delete marks on the pause screen's whole-song line.\n5. Taking a version off the device: a code or link that carries the taps for a song, so another player can watch it.\n6. Small things left: a tap can still be dropped as late under heavy load (1 in about 1700 in a loaded test); the END SONG plate at 568x320; the pause screen's row on short phones is shown but takes no press.\nOwed by another thread, not this run: the version record for the tenth song (Chordy's Got a Kid in Sumter), as the next number after this run merges.",
+ "updated": "2026-12-24T13:11:22-05:00",
  "run_focus": "Run 13 (6 x 6), owner 2026-12-24: 'New mechanic/feature will be a checkbox on the bottom, just above the progression bar, that says \"Make It Your Own\" - when you click the checkbox, text is going to appear in the sky below the moon above the samurai/men that says \"Tap along to make your own\" + encouraging the user to tap. These taps are going to ultimately be used to make a version of the song/playthrough where the samurai slashes/attacks/moves along to the beat that the user tapped out. When the user checks the checkbox, a new (initially blank) timeline will appear above the current one at the bottom of the screen. As the user taps, symbols will appear on the timeline for the song showing where the slashes are going to be. Once they've done the full song, they can press a button at the end for \"My version\" that will play through using their taps as the key for attacking.' He approved a mockup of the states with three answers: the tap line is a close-up of the last few seconds while the song plays and becomes the whole-song line when the game is paused or the song is over; his taps are kept on the device; whether My version needs the whole song first is left to me. My assumptions, shown to him with the mockup and not objected to: while he taps the samurai keeps fighting the game's own version; a tap anywhere counts except the pause seal, the tick box and the lines; a press on the song's line still jumps there, and taps made after a jump replace the old ones in that stretch; unticking hides his line and keeps his taps; in My version each tap is a cut at that moment and the game still picks which attack and walks the men in. Protect: with the box not ticked Music Play is exactly v365 (the nine songs' cuts, misses 0, distances from the beat), the battle (untouched), the blade rule, reduced motion, the flash guard, frame cost. v363 to v365 were post-run additions (songs); this run starts from v365."
 }

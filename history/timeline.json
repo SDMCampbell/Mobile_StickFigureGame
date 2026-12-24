@@ -1,5 +1,5 @@
 {
- "current_best": 400,
+ "current_best": 401,
  "versions": [
   {
    "version": 0,
@@ -4799,6 +4799,18 @@
    "featured": true,
    "note": "On this file: with the box untouched, Look It Up and Maybe JFK's Head, run one at a time, are the same as v365 in plan, cut times and every frame (0 of 5607 and 0 of 3689 frames differ). The whole path (tick, tap the song through, end card, My version, a press and Y during it, pause, its card, Back to tapping) at 390x844, 844x390 and 1280x800: 50 taps, 50 cuts, each within 1 ms; right buttons, box ticked on return. Featured versions opened and used: v366 (the box ticks), v368, v369, v371, v375, v399 (12 presses, 12 taps, pause screen comes up), v376 (My version from its end card: 50 of 50). No errors anywhere. The only change to the file is a map of the feature at the head of its block of code. What the feature is, in one place: a tick box above the song's line; ticked, the sky says Tap along to make your own and each press is a tap, marked on a close-up line while playing and on a whole-song line when paused or over; taps are kept on the device per song; My version (end card, the row, or V) plays the song with a cut on every tap. Not verified: anything on a real phone or tablet (tap latency, the buzz, how it feels); the sound, by ear.",
    "path": "versions/v400/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 401,
+   "cycle": 66,
+   "title": "Run 13 closes: report and next brief",
+   "direction": "content",
+   "hypothesis": "The run is done when someone who was not here can read what was asked, what exists, what was measured, what was decided on the owner's behalf and what nobody has checked.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "The report is in history/reports/run-13-report.md and the next run's starting brief is in the state file. The game file is v400's, unchanged. All 36 rounds were kept; four ideas were moved away from inside rounds (a plain step for every tap, Midare for every fast run, a My version plate on the pause screen, the first speed figures). Featured versions v366, v368, v369, v371, v375, v376 and v400 were opened and used in v400.",
+   "path": "versions/v401/index.html",
    "date": "2026-12-24"
   }
  ]
