@@ -1,5 +1,5 @@
 {
- "current_best": 379,
+ "current_best": 380,
  "versions": [
   {
    "version": 0,
@@ -4547,6 +4547,18 @@
    "featured": false,
    "note": "Where the song's energy is up and a tap has half a second before it and 0.55 s after it, every other such tap takes Kamaitachi (both sides at once) or the falling star, in turn; the taps between stay steps. Draws that go on cutting after the tap (the flurry, Kasumi) are not used here, so the rhythm seen is the rhythm tapped. Measured at 390x844: taps on every second beat of the 58 s song, with the game's own draws switched off to see the rule alone: 61 cuts = 30 steps, 15 Kamaitachi, 15 falling stars, 1 standoff; every beat of Benjamin Button Disease (94 BPM): 154 of 154 cut, 23 Kamaitachi and 27 falling stars among 97 steps; the human-like pattern: 70 of 70 with 8 of them. All within 8.3 ms of the tap, no misses, no errors. Filmed: the falling star's leap and landing read well on an upright phone.",
    "path": "versions/v379/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 380,
+   "cycle": 63,
+   "title": "My version without waiting for the end",
+   "direction": "navigation",
+   "hypothesis": "His taps are kept between visits, but the only way to My version was the end card, so a player who tapped a song yesterday had to sit through the game's version today before he could watch his own. A button where the feature lives lets him start it at once, and leave it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "With taps kept and the box not ticked, the right end of the box's row is a button, '\u25b6 My version \u00b7 20 cuts' (shorter on a narrow phone: '\u25b6 My version'); V on a keyboard. It starts My version from the top of the song. While My version plays the row reads 'My version \u00b7 cut 7 of 20' and the button is 'Back to tapping' (V), which starts the game's version again with the box ticked and his taps kept. The button is not there while the box is ticked, because then every press is a tap. Tried first as a plate on the pause screen and dropped before building: six plates do not fit a landscape phone (300 px of plates in 296) and the menu's keyboard order is fixed. Tested at 390x844, 320x568, 844x390 (touch) and 1280x800 (V key): press areas 44 px tall and 107 to 175 px wide, clear of the box's own area; press starts My version with 20 cuts, Back returns with the box ticked and 20 taps; no errors.",
+   "path": "versions/v380/index.html",
    "date": "2026-12-24"
   }
  ]
