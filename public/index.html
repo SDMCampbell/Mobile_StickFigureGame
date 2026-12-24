@@ -6264,7 +6264,7 @@ function musRoamAt(t) {   /* the roam that holds second t: { t0, t1, k (0..1: ho
   const an = MUS.an, pt = an ? musParts(an) : null; if (!pt || SET.reduce) return null;
   const bs = an.bars; let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++; if (pt[k] !== 'Q') return null;
   let a = k, b = k; while (a > 0 && pt[a - 1] === 'Q') a--; while (b + 1 < bs.length && pt[b + 1] === 'Q') b++;
-  const t0 = a === 0 ? 0 : bs[a].t, t1 = b + 1 < bs.length ? bs[b + 1].t : an.dur + 9, u = a === 0 ? 1 : clamp((t - t0) / Math.min(1.6, 4 * (an.period || 0.5)), 0, 1);
+  const t0 = a === 0 ? 0 : bs[a].t, t1 = b + 1 < bs.length ? bs[b + 1].t : an.dur + 9, u = a === 0 ? 1 : clamp((t - t0) / clamp(0.22 * (t1 - t0), 0.7, Math.min(1.6, 4 * (an.period || 0.5))), 0, 1);   /* (v347) a short roam opens faster: a 3.5 s passage spent 1.6 s getting to its frame */
   return { t0, t1, a, b, k: u * u * (3 - 2 * u) };
 }
 const MUS_SETUP = [[0.96, 0], [1.1, 1], [1.1, -1], [1.1, -1], [0.92, 0], [0.92, 0], null, [1.13, 0]];   /* per bar of the phrase: zoom, lean (1 toward the call's flank, -1 the response's) */

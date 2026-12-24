@@ -1,5 +1,5 @@
 {
- "current_best": 346,
+ "current_best": 347,
  "versions": [
   {
    "version": 0,
@@ -4163,6 +4163,18 @@
    "featured": false,
    "note": "In a quiet part the standing men on one flank now take a step in toward his place on the bar line (11 units in the drawing, weight onto the front foot), hold it for half the unit and give it back; the next unit the other flank. The unit is a bar, or two bars when a bar is under 1.8 s. Not a man who is entering, swinging, marked or frozen; nothing under reduced motion. First tried at 7 units over one bar: measured in the logs but not to be seen on a phone-size film, so enlarged. Honest size of the result: small. Counted in the logs, Doog Goes Round's 36 s opening has five such steps, because most of its men are still walking in when they are cut; Country Yeet's closing part, where four men stand round him, has four in 7 s. Filmed there: nothing collides, swings still come from 33 to 40 units. Kept because it costs nothing and is in time with the song; it is not a headline. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v346/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 347,
+   "cycle": 58,
+   "title": "A short quiet passage gets to its wide frame sooner",
+   "direction": "layout",
+   "hypothesis": "The frame took up to 1.6 s to open whatever the passage's length; in a passage of 3.5 s that is nearly half of it spent on the way out, and the wide picture is the point.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Looked at the four short quiet passages (Country Yeet 10.6 to 14.1 s, Doog Goes Round 49.8 to 54 s, Chord's Prayer 19.3 to 26.9 s, Benjamin Button Disease's last 5 s) in the logs: each has movement (4, 3, 9 and 3 moves) and one or two cuts, so a two-bar passage is long enough to be worth treating. What was thin was the frame: in Country Yeet's it reached its widest 1.5 s in and began closing for the next verse 0.8 s later. The opening now takes 22% of the passage's length (never under 0.7 s, never over the old 1.6 s). Measured: Country Yeet's short passage is within a hair of its widest for 1.78 s instead of 1.17 s; passages of 7 s and more are unchanged. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
+   "path": "versions/v347/index.html",
    "date": "2026-12-24"
   }
  ]
