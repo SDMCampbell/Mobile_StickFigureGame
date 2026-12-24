@@ -667,7 +667,9 @@ function ambUpdate() {
   AMB.wind.g.gain.setTargetAtTime(windV, t, 0.4); AMB.wind.fl.frequency.setTargetAtTime([420, 300, 520, 650][pl] * (0.8 + 0.5 * gust), t, 0.6);
   AMB.rain.g.gain.setTargetAtTime(rainV, t, 0.6);
 }
-function buzz(ms) { if (SET && SET.shake && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+function buzz(ms, tap) {   /* Make It Your Own: while he taps along, the phone answers his taps and keeps quiet for the game's own cuts, which fall at other moments */
+  if (!tap) { let rec = false; try { rec = MIO.on && G.mode === 'play'; } catch (e) {} if (rec) return; }
+  if (SET && SET.shake && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
 function duck(to, ms) { if (!AC || !MASTER) return; const t = AC.currentTime; MASTER.gain.cancelScheduledValues(t); MASTER.gain.setValueAtTime(MASTER.gain.value, t); MASTER.gain.linearRampToValueAtTime(to * 1.13 * (G.music ? MUS.sfx : 1), t + ms / 1000); }
 const SFX = {
   // the draw: steel leaving the saya
@@ -1165,6 +1167,9 @@ addEventListener('keydown', e => {
   if (e.repeat && (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'KeyM' || e.code === 'KeyQ' || e.code === 'KeyU' || e.code === 'KeyO')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   /* a held key is one press: auto-repeat never flickers the pause, flips the sound or confirms a leave */
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') G.mode = 'pause'; else if (G.mode === 'pause') resumePlay(); else if (G.mode === 'over') overToTitle(); e.preventDefault(); return; }
   if (e.code === 'KeyM') { SET.sound = !SET.sound; applySettings(); return; }
+  if (e.code === 'KeyT' && G.music && G.mode === 'play' && mioOK() && mioTopOK()) { if (!e.repeat) mioTop(); e.preventDefault(); return; }   /* T: from the top, box still ticked */
+  if (e.code === 'KeyV' && G.music && G.mode === 'play' && mioOK() && (MIO.play || MIO.taps.length && !MIO.on)) { if (!e.repeat) { if (MIO.play) mioBack(true); else mioMine(); } e.preventDefault(); return; }   /* V: My version, and back */
+  if (e.code === 'KeyY' && G.music && G.mode === 'play' && mioOK() && !MIO.play) { if (!e.repeat) mioSet(!MIO.on); e.preventDefault(); return; }   /* Y: Make It Your Own */
   if (e.repeat || keySide[e.code]) { if (keySide[e.code]) e.preventDefault(); return; }
   let side = null;
   if (KEYS_L.includes(e.code)) side = 'L';
@@ -1173,6 +1178,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'ArrowDown') side = P.face < 0 ? 'L' : 'R';
   if (!side) return;
   e.preventDefault();
+  if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); mioTap(null, null, e); keySide[e.code] = 'tap'; return; }   /* ticked: any of the keys that draw is a tap along */
   keySide[e.code] = sidePress(side);
 });
 addEventListener('keyup', e => {
@@ -1188,7 +1194,11 @@ cv.addEventListener('pointerdown', e => {
     if (G.music) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }   /* Music Play: no draws to protect, so it pauses at once */
     PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
-  if (G.music && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
+  if (G.music && mioBtnAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; if (MIO.play) mioBack(true); else if (MIO.btn.k === 'top') mioTop(); else mioMine(); return; }   /* My version / Back to tapping, on the box's row */
+  const flow = G.music && G.mode === 'play' && MIO.on && mioOK() && performance.now() - MIO.tapAt < 1200;   /* in the middle of tapping (a tap in the last 1.2 s) a press that lands on the box or on the song's line, where thumbs are, is one more tap: it must not untick the box or throw the song elsewhere */
+  if (G.music && !flow && mioBoxAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioSet(!MIO.on); return; }   /* the tick box: Make It Your Own */
+  if (G.music && !flow && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
+  if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioTap(x, y, e); return; }   /* ticked: a press anywhere else is a tap along */
   MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
   if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; } }   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
   if (G.mode === 'pause' && MENU.rects.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of MENU.rects) { if (r.id === 'sound' && r.y < H * 0.2) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); } if (x >= x0 - 12 * DPR && x <= x1 + 12 * DPR && y >= y0 && y <= y1) { ptrSide[e.pointerId] = 'menu'; return; } }   /* a near miss between the pause plates does nothing; the open painting around them still resumes */
@@ -1213,7 +1223,8 @@ cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', pt
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
 addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 addEventListener('blur', () => { for (const k in keySide) delete keySide[k]; for (const s of ['L', 'R']) if (held[s]) { held[s].dead = true; held[s] = null; } active = null; if (G.mode === 'play' && !G.music) G.mode = 'pause'; });   /* Music Play keeps going when the window loses focus: the song is playing and he fights on his own, so there is nothing to protect by stopping it; a hidden page still pauses */
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') G.mode = 'pause'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') G.mode = 'pause'; if (document.hidden) mioSave(); });
+window.addEventListener('pagehide', () => mioSave());
 
 /* =========================================================================
    ENEMIES
@@ -2306,7 +2317,7 @@ function mvMidare(dir) {
   if (tsu) seq = G.musSub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
     id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Midare · Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
-    dir, x0: P.x, cuts: G.musSub ? [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub] : [60, 115, 170, 225, 280, 345], ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
+    dir, x0: P.x, cuts: G.musSub ? (G.musSubs ? [60, 115, 115 + G.musSubs[0], 115 + G.musSubs[0] + G.musSubs[1], 115 + G.musSubs[0] + G.musSubs[1] + G.musSubs[2]] : [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub]) : [60, 115, 170, 225, 280, 345],   /* musSubs: My version's Midare over four taps, each cut on its own tap */ ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
     upd(m) {
       if (m.t < 60) { P.x = lerp(m.x0, m.x0 + dir * 26, easeOut(m.t / 60)); setPose('stance', Infinity); }
       while (m.ci < m.cuts.length && m.t >= m.cuts[m.ci]) {
@@ -5347,7 +5358,7 @@ function menuSpeak() {   /* what a screen reader hears: the live line names the 
   const sel = menuSel(), o = MENU_ORDER[G.mode], lab = sel ? (sel === 'sound' ? 'Sound, ' + (SET.sound ? 'on' : 'off') : sel === 'music' && G.mode === 'pause' ? (G.music ? 'Another song (ends this one)' : 'Music Play (leaves this run)') : MENU_SAY[sel] + (sel === 'quit' && G.music ? ' (end song)' : '')) : '', pos = sel && o ? ', ' + (o.indexOf(sel) + 1) + ' of ' + o.length + '.' : '.';
   if (G.mode === 'title') { menuSay('Title. ' + (MENU.kb ? lab + pos : 'Left or right begins.')); menuHelp('Up and down choose, Enter presses. Left or right begins. U: Music Play. O: moves and settings. M: sound ' + (SET.sound ? 'on' : 'off') + '.'); }
   else if (G.mode === 'pause') { menuSay('Paused. ' + (quitArmed() ? 'Press again to ' + (G.music ? 'end the song. ' : 'quit. ') : armed('music') ? 'Press again to leave for Music Play. ' : '') + (MENU.kb ? lab + pos : touchUI() ? 'Resume is the first button.' : 'Escape resumes.')); menuHelp('Escape resumes. Up and down choose, Enter presses. Q quits. O: moves and settings. M: sound. U: Music Play.'); }
-  else if (G.mode === 'play') { menuSay(G.music ? 'Music Play: ' + (MUS.name || 'song') + '.' : 'Wave ' + G.wave + '.'); menuHelp(G.music ? 'The samurai fights to the song on his own. Escape pauses.' : 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'); }
+  else if (G.mode === 'play') { menuSay(G.music ? (MIO.on && MIO.sn ? 'Make It Your Own:' + mioSayN() : 'Music Play: ' + (MUS.name || 'song') + '.' + (MIO.play ? ' My version: ' + (MUS.plan && MUS.plan.mio ? MUS.plan.mio.ts.length : 0) + ' cuts, each on your tap.' + (mioTail() ? ' Your taps end here. V goes back to tapping to add more.' : '') : MIO.on ? ' Make It Your Own is ticked: tap along to make your own.' + mioSayN() : MIO.taps.length && mioOK() ? ' ' + MIO.taps.length + ' taps of yours are kept for this song.' : '')) : 'Wave ' + G.wave + '.'); menuHelp(G.music ? 'The samurai fights to the song on his own. ' + (mioOK() && !MIO.play ? (MIO.on ? 'Make It Your Own is ticked: Space, the arrow keys, A and D are taps; Y unticks it. ' + (mioTopOK() ? 'T starts the song again from the top. ' : '') : 'Y: Make It Your Own, tap out your own version. ') + (MIO.taps.length && !MIO.on ? 'V: My version, the song played from your ' + MIO.taps.length + ' taps. ' : '') : mioOK() ? 'V: back to tapping. ' : '') + 'Escape pauses.' : 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'); }
   else if (G.mode === 'over') { menuSay('You have fallen. Score ' + G.score + '.' + (MENU.kb && G.modeT > 1600 ? ' ' + MENU_SAY[menuSel()] + pos : '')); menuHelp('Enter: again. Escape or any direction: the title.'); }
 }
 addEventListener('keydown', e => {
@@ -5515,21 +5526,22 @@ function pauseMenuLayout(items, coarse) {
   if (wide) { const r = Math.min(H * 0.17, W * 0.12); return { out, r, ecx: W * 0.29, ecy: top + (H - top - mb) * 0.45 - 14 * FS, lift: 0 }; }
   /* upright: the painting lifts until the samurai's feet clear the first plate, and the ensō takes the sky between the HUD and his hat */
   const ly = cam.ly || 0, feet = screenOf(P.x, Math.max(0, P.y || 0))[1] + ly, hat = screenOf(P.x, Math.max(0, P.y || 0) + 100)[1] + ly;
-  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; G.pSongC = !!G.music && room < 84 * FS + 2.15 * 34 * d; const lab = (G.music && !G.pSongC ? 84 : 46) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
+  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; const mioR = 18 * mioRow(); G.pSongC = !!G.music && room < (84 + mioR) * FS + 2.15 * 34 * d; const lab = (G.music && !G.pSongC ? 84 + mioR : 46) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
   const r = clamp((room - lab) / 2.15, (G.pSongC ? 24 : 34) * d, Math.min(W * 0.2, 190 * d)), ecy = top + Math.max(0, (room - lab - 2 * r) * 0.5) + r;
   return { out, r, ecx: W / 2, ecy, lift };
 }
-function pauseSongLine(cx, y, a) {   /* Music Play pause: which song, and where in it (the sky title steps aside while the painting is lifted) */
+function pauseSongLine(cx, y, a, lim) {   /* Music Play pause: which song, and where in it (the sky title steps aside while the painting is lifted) */
   const an = MUS.an, t = Math.max(0, musClock()), f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
   const sz = labSz(12, 13) * menuK(), maxW = Math.min(W * 0.84, 420 * DPR); let name = '♪ ' + (MUS.name || 'song');
   ctx.font = `700 ${Math.round(sz * FS)}px ${FONT}`; while (name.length > 6 && ctx.measureText(name).width > maxW) name = name.slice(0, -2) + '…';
   const y1 = y + 28 * FS * menuK(); txt(name, cx, y1, sz, 'rgba(239,230,210,.86)', 'center', 700, a);
   if (an.live || !an.dur) return;
-  const bw = Math.min(maxW, 220 * DPR * menuK()), y2 = y1 + 16 * FS * menuK(), k = clamp(t / an.dur, 0, 1);
-  MUS.pbar = { x0: cx - bw / 2, x1: cx + bw / 2, y: y2, at: T.real };
+  const mio = mioRow(), bw = Math.min(maxW, (mio ? Math.max(220, Math.min(300, (lim || 1e9) / (DPR * menuK()))) : 220) * DPR * menuK()), y2 = y1 + (16 + 18 * mio) * FS * menuK(), k = clamp(t / an.dur, 0, 1);   /* Make It Your Own: his whole-song line stands on the bar, which is wider for it */
+  MUS.pbar = { x0: cx - bw / 2, x1: cx + bw / 2, y: y2, at: T.real, up: mio ? 16 * FS * menuK() : 0 };
+  if (mio) mioWhole(cx - bw / 2, cx + bw / 2, y2 - 5 * DPR, a, 9);
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(239,230,210,.28)'; ctx.fillRect(cx - bw / 2, y2, bw, Math.max(1, DPR));
   ctx.fillStyle = '#c8302a'; ctx.fillRect(cx - bw / 2, y2 - DPR * 0.5, bw * k, 2 * DPR); ctx.fillStyle = COL.gold; for (const dr of an.drops || []) ctx.fillRect(cx - bw / 2 + bw * clamp(dr / an.dur, 0, 1) - DPR * 0.5, y2 - 3 * DPR, DPR, 7 * DPR); ctx.restore();
-  txt(f(t) + ' / ' + f(an.dur), cx, y2 + 14 * FS * menuK(), labSz(11, 12) * menuK(), 'rgba(239,230,210,.72)', 'center', 700, a);
+  txt(f(t) + ' / ' + f(an.dur) + (mio && MIO.taps.length ? '  ·  ' + (MIO.taps.length === 1 ? '1 cut of yours' : MIO.taps.length + ' cuts of yours') : ''), cx, y2 + 14 * FS * menuK(), labSz(11, 12) * menuK(), 'rgba(239,230,210,.72)', 'center', 700, a);
 }
 const PLIFT = { v: 0, from: 0, tg: 0, ts: 0 };
 function pauseLiftStep() {
@@ -5551,7 +5563,8 @@ function drawPause(fade) {
   ctx.save(); ctx.translate(cx, cy); ensoStroke(r, -Math.PI * 0.4, -Math.PI * 0.4 + Math.PI * 1.85 * ek, r * 0.16, 'rgba(239,230,210,.85)'); ctx.restore();
   txt('止', cx, cy + r * 0.04, Math.round(r / FS * 0.95), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
   txt('PAUSED', cx, cy + r + 26 * FS, labSz(16, 17) * menuK(), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
-  if (G.music && MUS.an && !G.pSongC) pauseSongLine(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1));
+  if (G.music && MUS.an && !G.pSongC) pauseSongLine(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1), L.out[0][1] > cx ? 2 * Math.min(L.out[0][1] - 12 * DPR - cx, cx - 12 * DPR - SAFE.l * DPR) : 0);   /* beside the plates the wider bar stops short of them */
+  else if (G.music && G.pSongC && mioRow()) mioFootRow(fa * clamp(ek * 1.5, 0, 1));
   ctx.restore(); ctx.globalAlpha = HUDA;
   if (out) return;
   menuClear(); const d = DPR;
@@ -5646,7 +5659,7 @@ function panelFit(root) {   /* the panel's card is sized by the viewport, but a 
   c.style.zoom = ''; c.style.maxHeight = '';
   const sg = c.querySelector('.songs'); if (sg) { sg.style.maxHeight = ''; sg.classList.remove('scr', 'end'); }
   const z0 = parseFloat(getComputedStyle(c).zoom) || 1, inner = c.querySelector('.mvk'), over = () => Math.max(c.scrollHeight - c.clientHeight, inner ? inner.scrollHeight - inner.clientHeight : 0);
-  for (let i = 0; i < 2; i++) { const o = over(); if (o <= 1) break; const cur = parseFloat(c.style.zoom) || z0, k = Math.max(0.84 * z0, cur * c.clientHeight / (c.clientHeight + o)); if (k >= cur - 0.005) break; c.style.zoom = k; c.style.maxHeight = `calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / ${k})`; }
+  for (let i = 0; i < 4; i++) { const o = over(); if (o <= 1) break; const cur = parseFloat(c.style.zoom) || z0, k = Math.max(0.84 * z0, cur * c.clientHeight / (c.clientHeight + o)); if (k >= cur - 0.001) break; c.style.zoom = k; c.style.maxHeight = `calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / ${k})`; }
   /* THE SONG LIST SCROLLS (v364): with nine example songs the picker is taller than a short phone even at the smallest zoom. The list of songs alone scrolls then - 'Choose a song' above it and
      'Back' below it stay where they are - and its foot fades out while there is more below, so it reads as a list that goes on. Not in the landscape layout, where the songs lie three to a row and fit. */
   if (sg && getComputedStyle(sg).display !== 'contents') { const o = c.scrollHeight - c.clientHeight; if (o > 1) { sg.style.maxHeight = Math.max(96, sg.clientHeight - o - 2) + 'px'; sg.classList.add('scr'); sg.onscroll = () => sg.classList.toggle('end', sg.scrollTop + sg.clientHeight >= sg.scrollHeight - 4); } }
@@ -6082,7 +6095,7 @@ const MUS_LEAD = { senko: 0.03, stop: 0.25, midare: 0.117, meteor: 0.317, kaze: 
 const MUS_BOTH = { kama: 1, kasumi: 1, senba: 1, mugen: 1 };
 function musDone(h) {   // seconds after the release until his last planned hit is in and he can draw again
   const k = h.kind, L = h.lead0;
-  return k === 'senko' ? (!h.stand && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
+  return k === 'senko' ? (!h.stand && !(h.mio && h.thin) && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
     : k === 'kama' ? 0.33 : k === 'kasumi' ? Math.max(0.55, 0.07 + 3.5 * (h.sub || 0) + 0.1) : k === 'senba' ? 1.27 : k === 'mugen' ? L + 0.75 : 0.2;
 }
 function musClear(h) {   // after a draw that empties the ground near him, the next rank needs this long (s) to come in
@@ -6347,9 +6360,9 @@ function musCut(h, t, e) {   // release now: the first cut lands on h.t
   } else {
     if (k === 'senba') G.meter = Math.max(G.meter, 50); else if (k === 'mugen') G.meter = 100; else if (G.meter >= 100) G.meter = 99;
     if (MUS_BOTH[k]) P.face = h.side;
-    G.musSub = h.sub ? h.sub * 1000 : 0;
+    G.musSub = h.sub ? h.sub * 1000 : 0; G.musSubs = h.gaps && k === 'midare' ? h.gaps.map(g => g * 1000) : null;
     execRelease({ side: MUS_BOTH[k] && k !== 'mugen' ? 'B' : h.side < 0 ? 'L' : 'R', ms: { midare: 250, meteor: 600, kaze: 900, kama: 60, kasumi: 300, senba: 700, mugen: 1300 }[k] });
-    G.musSub = 0;
+    G.musSub = 0; G.musSubs = null;
   }
   MUS.pend = T.real + musDone(h) * 1000; if (P.act) { h.vr = P.act.vs ? 'shuku' : P.act.vr || P.act.id; if (e) h.d0 = Math.round(Math.abs(e.x - P.act.x0 || 0)); }
   T.slowUntil = T.real; T.slowF = 1; T.sm = 1;
@@ -6362,7 +6375,7 @@ function musForm(h, s2) {   /* where the men of side s2 should stand (distances 
   const k = h.kind, n = h.n || 1, V = VIEW;
   if (k === 'senko' || k === 'stop') return null;
   if (!MUS_BOTH[k] && h.side !== s2) return [];
-  if (k === 'midare') return [40, 56, 72].slice(0, n);
+  if (k === 'midare') return [40, 56, 72, 88].slice(0, n);   /* the fourth man is for My version's Midare over four taps */
   if (k === 'meteor') { const D = clamp(170 * R, 120, V * 0.72); return Array.from({ length: n }, (_, j) => D + (j - (n - 1) / 2) * 13); }
   if (k === 'kaze') { const z = Math.min(330 * R, V * 0.92); return Array.from({ length: n }, (_, j) => 60 + (z - 60) * j / Math.max(1, n - 1)); }
   if (k === 'kama') return [42 * R, 78 * R].slice(0, n);
@@ -6396,7 +6409,7 @@ function musScore(an, pl) {
     for (const s of [-1, 1]) {
       const n = musNeed(h, s); if (!n) continue;
       const dist = Math.max(30, halfOf(Rr) - 40) * Rr, pvh = pl[pl.indexOf(h) - 1], te0 = r - 0.4 - dist / v, te1 = te0 - (h.rm && !SET.reduce && pvh ? clamp(h.t - pvh.t, 0, 4.5) : 0), te = te1 < 0.25 && te0 >= 0.25 ? Math.max(0.3, te1) : te1;   /* from the frame's edge, where he enters (musEnter), to his mark. THE ROAM'S MEN (run 12): a roam's man comes in a whole cut early, so there is somebody on the field to move among while the man before him is still standing */
-      if (te < 0.25) { if (h.t < 30 && (h.stand || an.energy[h.i] < 0.5)) h.drop = 1; else out.push({ t: 0.25, side: s, n, h, why: 'open' }); continue; }   /* nobody could walk in for it: a quiet opening waits for its first man */
+      if (te < 0.25) { if (h.t < 30 && !h.mio && (h.stand || an.energy[h.i] < 0.5)) h.drop = 1; else out.push({ t: 0.25, side: s, n, h, why: 'open' }); continue; }   /* nobody could walk in for it: a quiet opening waits for its first man */
       const big = h.kind === 'stop' || h.kind === 'mugen' || h.peak === 2;
       if (big && n >= 3) {   /* a crowd gathers bar by bar for the big draw */
         let i = beatBefore(te, true) + 2, left = n, gi = 0; if (i >= B.length || B[i] > te) i -= 2;   /* in on the half bars, the last of them as late as they can still walk it */
@@ -6964,7 +6977,9 @@ function musTick(rdt) {
     const h = pl[MUS.hi]; if (h.t - t > 0.4 + Math.max(h.lead0 || 0, (h.stopMs || 0) / 1000)) break;
     MUS.stopMs = h.stopMs || 0;
     if (h.kind === 'senko' && T.real < (G.flowT || 0)) G.flowT = Math.max(G.flowT, T.real + 250);   /* steps on the beat are in rhythm: the chain cannot lapse while his next step is being timed */
-    MUS.tNow = t; const lat = musLead(h, fdt), pc = t + (lat === null ? 0 : lat);   // where the first cut would land if released now
+    MUS.tNow = t; let lat = musLead(h, fdt);
+    if (lat === null && h.mio && h.kind !== 'senko' && h.kind !== 'stop' && t + (h.lead0 || 0.3) + fdt * 0.5 >= h.t) { const rest = h.gaps || (h.run > 1 ? Array(h.run - 1).fill(h.sub) : null); h.kind = 'senko'; h.lead0 = MUS_LEAD.senko; h.n = 1; h.thin = 1; h.show = 0; h.cine = {}; h.fell = 1; h.run = 0; h.gaps = null; if (rest) { let x = h.t, j = MUS.hi; for (const g of rest) { x += g; pl.splice(++j, 0, Object.assign({}, h, { t: x, cine: {} })); } }   /* a draw that stood for several taps: each of its other taps gets its own quick cut too */ lat = musLead(h, fdt); }   /* My version: the moment to begin a great draw has come and the men are not where it needs them (his last step carried him too far from them): the tap gets a quick cut instead of nothing */
+    const pc = t + (lat === null ? 0 : lat);   // where the first cut would land if released now
     if (pc + fdt * 0.5 < h.t) break;   // the next frame lands closer
     MUS.hi++;
     if (lat === null || pc - h.t > 0.1) { h.miss = lat === null ? 'none' : 'late'; continue; }
@@ -7023,14 +7038,15 @@ function musTrim(B) {   /* a quiet song gets quieter effects: the sword sits the
   return clamp(Math.sqrt(s / Math.max(1, n)) / 0.19, 0.3, 1);
 }
 function musStart(at) {   // the world of the normal game, without its waves: the director brings the men (at: start from this second of the song, see musSeek)
+  MIO.pass = null;   /* Make It Your Own: a new start or a skip ends his take, so taps made after it replace only the stretch he taps over */
   at = at > 0 ? at : 0; musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
   startGame();
   Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
   G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
   duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, ro: null });
+  Object.assign(MUS, { stand: null, dots: null, plan: MIO.play ? mioPlan(MUS.an, MIO.taps) : musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, ro: null });
   { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
-  if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; } else MUS.score = null;
+  if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph, pm = MUS.plan.mio; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; if (pm) MUS.plan.mio = pm; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
   if (AC) {
     if (!MUS.gain) { MUS.gain = AC.createGain(); MUS.gain.connect(AC.destination); }
@@ -7055,11 +7071,11 @@ function musSeek(ts) {
 }
 function musSeekAt(x, y) {   /* the second of the song under a press, or null: the line at the foot in play (a finger gets a taller strip than a mouse), the bar of the pause screen */
   const an = MUS.an, b = G.mode === 'pause' ? MUS.pbar : G.mode === 'play' ? MUS.fbar : null; if (!G.music || !an || an.live || !b || MUS.ended || T.real - b.at > 250) return null;
-  const pad = (touchSeen ? 18 : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
+  const pad = (touchSeen ? (MIO.on && G.mode === 'play' ? 9 : 18) : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad - (b.up || 0) || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
   return clamp((x - b.x0) / Math.max(1, b.x1 - b.x0), 0, 1) * an.dur;
 }
 function musToTitle() {
-  musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; G.music = null; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
+  mioSong(); musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; G.music = null; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
   G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
   if (AC && AC.state === 'suspended') AC.resume();
 }
@@ -7320,10 +7336,18 @@ function musUI() {
 #mu .go{background:#9e0f18;border-color:#c8171f}#mu .go small{color:#f0dcc0}#mu .demo{border-color:#d9b45c;background:#2e2618}#mu .drop{border:1px dashed #5a514a;border-radius:4px;padding:12px;text-align:center;color:#a89c88;font-size:13px;margin:6px 0}
 #mu.over .drop{border-color:#d9b45c;color:#efe6d2;background:#2a2522}#mu .bar{height:6px;background:#2e2825;border-radius:3px;overflow:hidden;margin:12px 0 6px}#mu .bar i{display:block;height:100%;width:0;background:#d9b45c;transition:width .15s}
 #mu .err{color:#ff8a7a}#mu canvas.poster{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:3px;margin:0 0 8px;box-shadow:0 2px 10px rgba(0,0,0,.4)}#mu .rows{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 10px}#mu .rows b{color:#d9b45c;font-size:12px;text-align:right;align-self:center}
+#mu .rows canvas.strip{grid-column:1/3;display:block;width:100%;height:22px;margin:1px 0 0}
+#mu .rows span.mio{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#mu .rows button.lnk{width:auto;min-height:36px;margin:0;padding:3px 10px;font-size:12px;text-align:center;white-space:nowrap;background:transparent;border:1px solid rgba(239,230,210,.38);color:rgba(239,230,210,.86)}
+#mu .rows button.lnk.arm{border-color:#c8302a;color:#efe6d2;background:rgba(158,15,24,.28)}
+#mu .card:has(canvas.strip) canvas.poster{max-height:max(196px,calc(100dvh - 396px))}
 #mu .foot{position:sticky;bottom:-11px;margin:4px -11px -11px;padding:2px 11px 5px;background:linear-gradient(rgba(26,22,20,0),#1a1614 10px);z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:0 8px}#mu .foot button{margin:4px 0;text-align:center}
+#mu .foot button.wide{grid-column:1/3}
+#mu .card:has(button.wide) canvas.poster{max-height:max(180px,calc(100dvh - 462px))}
+@media (max-height:620px) and (max-width:559px){#mu .card:has(canvas.strip) canvas.poster{max-height:max(150px,calc(100dvh - 462px))}#mu .card:has(canvas.strip) .rows>span:nth-child(6){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 #mu canvas.poster{width:auto;max-width:100%;max-height:max(220px,calc(100dvh - 352px));margin:0}
 #mu .pk{position:relative;width:fit-content;max-width:calc(100% - 14px);margin:2px auto 10px;padding:9px 0 11px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}#mu .pk::before,#mu .pk::after{content:'';position:absolute;left:-7px;right:-7px;height:9px;border-radius:4px;background:linear-gradient(90deg,#b08a3e 0 9px,transparent 9px calc(100% - 9px),#b08a3e calc(100% - 9px)),linear-gradient(#4a3424,#2a1d14 55%,#140d08)}#mu .pk::before{top:0}#mu .pk::after{bottom:0;height:11px}#mu .pk canvas.poster{max-width:calc(100% - 16px);border:solid #6a1f1a;border-width:10px 7px 12px;box-sizing:content-box;border-radius:0;padding:1px;background:#c9a456;box-shadow:none}
-@media (min-width:700px) and (min-height:960px),(min-width:700px) and (min-height:700px) and (pointer:coarse){#mu .card{zoom:1.22;max-height:calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / 1.22)}}
+@media (min-width:700px) and (min-height:960px),(min-width:700px) and (min-height:700px) and (pointer:coarse){#mu .card{zoom:1.22;max-height:calc((100dvh - max(16px,var(--sat)) - max(16px,var(--sab))) / 1.22)}#mu canvas.poster{max-height:max(220px,calc(100dvh / 1.22 - 352px))}#mu .card:has(canvas.strip) canvas.poster{max-height:max(196px,calc(100dvh / 1.22 - 396px))}#mu .card:has(button.wide) canvas.poster{max-height:max(180px,calc(100dvh / 1.22 - 462px))}}   /* the card is drawn 1.22 times larger there, so the height left for the poster is the screen's divided by that (it was not, and on a tablet held sideways the rows ran under the buttons) */
 @media (max-height:520px) and (min-width:560px){#mu .card{width:min(760px,100%)}#mu .card:has(canvas.poster){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:start}#mu .card:has(canvas.poster) .pk{grid-row:1/span 3;margin:0 7px}#mu .card:has(canvas.poster) canvas.poster{height:calc(100dvh - 82px - max(16px,var(--sat)) - max(16px,var(--sab)));max-height:none;width:auto;margin:0}#mu .card:has(canvas.poster) .foot{position:static;margin:0;padding:0;background:none}
 #mu .card:has(.drop){display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:10px;align-items:start}#mu .card:has(.drop)>h2,#mu .card:has(.drop)>p{grid-column:1/-1}#mu .card:has(.drop) .songs{display:contents}#mu .card:has(.drop)>.eg{display:none}#mu .card:has(.drop) .drop:not(.nod){align-self:stretch;display:flex;align-items:center;justify-content:center}#mu .card:has(.drop)>button,#mu .card:has(.drop) .songs>button{align-self:stretch}#mu button{min-height:46px;margin:4px 0}#mu .card:has(.drop)>h2{grid-column:1/3;grid-row:1}#mu .card:has(.drop)>button[data-a=back]{grid-column:3;grid-row:1;justify-self:end;align-self:center;width:auto;min-width:112px;min-height:44px;margin:0 0 6px;text-align:center}}`;
   document.head.appendChild(st);
@@ -7332,7 +7356,7 @@ function musUI() {
   const inp = MUS.inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.style.display = 'none'; document.body.appendChild(inp);
   inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) musFile(f); inp.value = ''; });
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a; audioOn();
-    if (a === 'file') inp.click(); else if (a === 'demo') musDemo(+b.dataset.i || 0); else if (a === 'back' || a === 'menu') musToTitle(); else if (a === 'again') { if (MUS.an && MUS.an.live) { musToTitle(); musLivePick(); } else musStart(); } else if (a === 'live' || a === 'pick') { if (a === 'pick') { MUS.tok = {}; musPick(); } else musLivePick(); } else if (a === 'livetab') musLiveGo('tab'); else if (a === 'livemic') musLiveGo('mic'); else if (a === 'another') { musToTitle(); musPick(); } else if (a === 'poster') musSavePoster(); });
+    if (a === 'file') inp.click(); else if (a === 'demo') musDemo(+b.dataset.i || 0); else if (a === 'back' || a === 'menu') musToTitle(); else if (a === 'again') { if (MUS.an && MUS.an.live) { musToTitle(); musLivePick(); } else musStart(); } else if (a === 'live' || a === 'pick') { if (a === 'pick') { MUS.tok = {}; musPick(); } else musLivePick(); } else if (a === 'livetab') musLiveGo('tab'); else if (a === 'livemic') musLiveGo('mic'); else if (a === 'another') { musToTitle(); musPick(); } else if (a === 'poster') musSavePoster(); else if (a === 'mioclear') mioClear(b); else if (a === 'mine') mioMine(); else if (a === 'mioback') mioBack(); });
   ['pointerdown', 'touchstart'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   return el;
 }
@@ -7441,6 +7465,311 @@ async function musLoad(ab, name) {
     if (MUS.tok !== tok) return; await musLoadBuf(buf, name, tok);
   } catch (e) { if (MUS.tok === tok) musPick('That file is not audio this browser can decode.'); }
 }
+/*MUSMIO{*/
+/* MAKE IT YOUR OWN (run 13) — a tick box at the foot of Music Play, just above the song's line. Ticked, the player taps along with the song and each tap is kept as a
+   place for a cut; when he has tapped the song through, "My version" plays it again with his taps as the key for the attacks. This block holds the box, his taps, their
+   line and the plan made from them. With the box not ticked nothing here runs and Music Play is as it was. Not while listening along (there is no song to keep time by).
+   MAP — State: MIO (taps: seconds into the song, sorted; on: the box is ticked; play: My version is playing; pass: the take in progress).
+   Taps: mioTap (a press, or a draw key, while ticked; tapping over a stretch again replaces what was there); kept by mioSave and mioLoad.
+   Drawn: mioHUD (the row: box, count, From the top, My version / Back to tapping), mioLane (the close-up line), mioWhole (the whole-song row on the pause screen;
+   mioFootRow on phones too short for it), mioSky and mioWords (the sky), mioFx (the ring where a tap lands). End card: mioCardRows, mioStrip, mioFoot, mioClear.
+   My version: mioMine starts it; mioPlan writes the director's plan from the taps (mioBias first takes out a hand that is steadily early or late); mioBack returns to tapping.
+   Steady tapping is read in FIGURES (v402, in mioPlan): steps, Kamaitachi, Kasumi, Tsuiraku and a Midare over four taps, so that one kind of cut does not answer every tap.
+   Outside this block: musStart takes mioPlan when MIO.play; musTick gives a tap a quick cut when its great draw has no men in reach (h.mio only); mvMidare takes each cut's
+   time from G.musSubs for a Midare over four taps, and musForm stands a fourth man for it; musDone, musScore, buzz,
+   musPoster, pauseSongLine, musSeekAt, panelFit's second call in musResults, the pointerdown and keydown handlers (Y, V, T and the draw keys) and menuSpeak each carry a line
+   for it. MIO.var is a test switch, never set in play. */
+const MIO = { play: false, on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
+function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
+function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
+function mioSet(on) { MIO.on = !!on && mioOK() && !MIO.play; MIO.pass = null; }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
+function mioSong() { mioSave(); MIO.play = false; MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; MIO.kept = 0; MIO.cleared = false; MIO.armAt = 0; }   /* a new song: its own taps */
+/* KEPT ON THE DEVICE — his taps for a song stay in this browser (localStorage 'iai_mio_v1', nothing leaves the device), under the song's
+   name and length, as hundredths of a second; the twelve songs tapped most recently are kept. They are written when play stops
+   (pause, the end, another song, the page hidden) and every few seconds while he taps, and read when the song is picked again. */
+const MIO_KEY = 'iai_mio_v1', MIO_MAX = 4000;
+function mioId() { const an = MUS.an; return an && !an.live && an.dur ? (MUS.name || 'song') + '|' + Math.round(an.dur * 10) : null; }
+function mioStore() { try { const o = JSON.parse(localStorage.getItem(MIO_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function mioSave() {
+  if (!MIO.dirty) return; MIO.dirty = false; MIO.savedAt = performance.now(); const id = mioId(); if (!id) return;
+  try { const o = mioStore(); if (MIO.taps.length) o[id] = { at: Date.now(), c: MIO.taps.slice(0, MIO_MAX).map(t => Math.round(t * 100)) }; else delete o[id];
+    const ks = Object.keys(o); if (ks.length > 12) { ks.sort((a, b) => ((o[a] && o[a].at) || 0) - ((o[b] && o[b].at) || 0)); for (const k of ks.slice(0, ks.length - 12)) delete o[k]; }
+    localStorage.setItem(MIO_KEY, JSON.stringify(o)); } catch (e) {}
+}
+function mioLoad() {
+  const id = mioId(); if (!id) return; const r = mioStore()[id]; if (!r || !Array.isArray(r.c)) return; const dur = MUS.an.dur, out = [];
+  for (const t of r.c.filter(c => typeof c === 'number' && c >= 0 && c / 100 <= dur).map(c => c / 100).sort((a, b) => a - b)) if (!out.length || t - out[out.length - 1] >= 0.05) out.push(t);   /* whatever is in the store: only numbers inside the song, in order, no two within a twentieth of a second */
+  MIO.taps = out.slice(0, MIO_MAX); MIO.kept = MIO.taps.length;
+}
+function mioKeep() { if (MIO.dirty && (G.mode !== 'play' || MUS.ended || performance.now() - MIO.savedAt > 3000)) mioSave(); }
+addEventListener('resize', () => { MIO.skyY = undefined; MIO.box = null; MIO.btn = null; });   /* the phone is turned: the sky words take their new place at once (they used to glide there across the fight), and the row's old press areas are forgotten */
+function mioTopOK() { return MIO.on && !MIO.play && !MIO.taps.length && mioOK() && MUS.an.dur > 12 && !MUS.ended && musClock() > 6; }
+function mioTop() { if (!mioTopOK()) return; MIO.sn = 0; MIO.msg = null; musSeek(0); }
+function mioBtnAt(x, y) { const b = MIO.btn; return !!(b && G.mode === 'play' && mioOK() && T.real - b.at < 250 && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); }
+function mioBoxAt(x, y) { const b = MIO.box; return !!(b && G.mode === 'play' && mioOK() && T.real - b.at < 250 && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h); }
+/* A TAP — a press anywhere but the pause seal, the box and the song's line (or Space, Enter or a direction key) while the box is ticked. It is kept as a second of the
+   song: the song's clock as it is being heard, taken back by the time the press waited to be handled (a press can wait most of a frame). Two presses within a twentieth
+   of a second are one (two fingers landing together, a key that bounces). A PASS is one unbroken go at tapping: from the first tap after the box is ticked, the song is
+   skipped or begun again. The taps of an earlier pass that lie between this pass's first tap and its latest are replaced by it, so a part can be tapped again. */
+function mioTap(x, y, ev) {
+  if (!MIO.on || !mioOK() || G.mode !== 'play') return false;
+  let t = musClock(); if (MUS.manual === null && ev && ev.timeStamp > 0) { const lag = (performance.now() - ev.timeStamp) / 1000; if (lag > 0 && lag < 0.15) t -= lag; }
+  if (!(t >= 0) || t > MUS.an.dur) return false;
+  const P0 = MIO.pass, T = MIO.taps;
+  if (P0 && t - P0.t1 < 0.05 && t >= P0.t1) return true;
+  if (!P0 || t < P0.t1) { MIO.pass = { t0: t, t1: t }; for (let i = T.length - 1; i >= 0; i--) if (Math.abs(T[i] - t) < 0.05) T.splice(i, 1); }
+  else { for (let i = T.length - 1; i >= 0; i--) if (T[i] > P0.t1 && T[i] <= t + 0.05) T.splice(i, 1); P0.t1 = t; }
+  let i = T.length; while (i > 0 && T[i - 1] > t) i--; T.splice(i, 0, t); if (T.length > MIO_MAX) T.length = MIO_MAX; MIO.dirty = true; MIO.cleared = false; MIO.sn++; MIO.tapAt = performance.now(); buzz(10, true);
+  MIO.fx.push({ x: x === null || x === undefined ? W / 2 : x, y: y === null || y === undefined ? (MIO.skyY || GY * 0.6) + 86 * DPR : y, t0: performance.now() }); if (MIO.fx.length > 12) MIO.fx.shift();
+  return true;
+}
+function mioFx() {   /* each tap is felt where it landed: a ring that opens and is gone in a third of a second (reduced motion: it only fades) */
+  if (!MIO.fx.length) return; const now = performance.now(), d = DPR;
+  ctx.save();
+  for (let i = MIO.fx.length - 1; i >= 0; i--) { const f = MIO.fx[i], u = (now - f.t0) / 340; if (u >= 1 || u < 0) { MIO.fx.splice(i, 1); continue; }
+    const r = (SET.reduce ? 22 : 10 + 22 * easeOut(u)) * d, a = (1 - u) * HUDA;
+    ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#efe6d2'; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = a * 0.9; ctx.strokeStyle = COL.red; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = a * 0.5; ctx.strokeStyle = 'rgba(11,9,9,1)'; ctx.lineWidth = 1.2 * d; ctx.beginPath(); ctx.arc(f.x, f.y, r * 1.55, 0, TAU); ctx.stroke(); }
+  ctx.restore(); ctx.globalAlpha = HUDA;
+}
+/* HIS LINE, CLOSE UP — while the song plays his taps are shown on a line of their own above the song's: the last six seconds and the next two, the present fixed three
+   quarters of the way across, a brushed slash where each tap fell, sliding left as the song goes on (the newest in red). The song's beats are ticked faintly along its
+   foot, the bar lines a little taller, so he can see how his taps sit on them. The song's own line under it still shows the whole song. */
+/* THE WHOLE SONG — paused (and, later, with the song over) his line is no longer the last few seconds but the song from end to end,
+   on the same left and right ends as the song's own bar, so a slash stands over its place in the song. At under a pixel a second
+   close taps run together into a band, which is the point here: where he has tapped and where he has not. */
+function mioRow() { const an = MUS.an; return G.music && an && !an.live && an.dur && (MIO.on || MIO.taps.length) ? 1 : 0; }
+function mioWhole(x0, x1, y, a, hh) {
+  const d = DPR, an = MUS.an, w = x1 - x0, T2 = MIO.taps, h = (hh || 9) * d, last = MIO.pass ? MIO.pass.t1 : -1;
+  ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = a * 0.32; ctx.fillStyle = '#efe6d2'; ctx.fillRect(x0, y, w, Math.max(1, d));
+  ctx.lineWidth = 1.6 * d; ctx.strokeStyle = '#efe6d2'; ctx.globalAlpha = a * 0.9; ctx.beginPath();
+  for (let i = 0; i < T2.length; i++) { if (T2[i] === last) continue; const x = x0 + w * clamp(T2[i] / an.dur, 0, 1); ctx.moveTo(x - h * 0.14, y - 2 * d); ctx.lineTo(x + h * 0.14, y - 2 * d - h); }
+  ctx.stroke();
+  if (last >= 0 && T2.length) { const x = x0 + w * clamp(last / an.dur, 0, 1); ctx.strokeStyle = '#f0604c'; ctx.lineWidth = 2 * d; ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x - h * 0.16, y - 2 * d); ctx.lineTo(x + h * 0.16, y - 2 * d - h * 1.15); ctx.stroke(); }
+  ctx.restore();
+}
+/* THE SONG IS OVER — the end card gets a row for his taps: how many, from where to where, and under it the whole song with a slash
+   for each (the same picture as on the pause screen). */
+function mioCardRows() {
+  const an = MUS.an; if (!an || an.live || !an.dur || !(MIO.on || MIO.taps.length || MIO.cleared)) return ''; mioSave();
+  const T2 = MIO.taps, n = T2.length, f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+  if (!n) return '<b>YOUR TAPS</b><span>' + (MIO.cleared ? 'Cleared. ' : 'None yet. ') + (MIO.on ? 'Press Again and tap along' : 'Press Again, tick Make It Your Own and tap along') + '</span>';
+  const say = (n === 1 ? '1 cut' : n + ' cuts') + ' · ' + f(T2[0]) + ' to ' + f(T2[n - 1]);
+  return `<b>YOUR TAPS</b><span class="mio"><span>${say}</span><button class="lnk" data-a="mioclear">Start over</button></span><canvas class="strip" role="img" aria-label="Your taps across the song: ${say} of ${f(an.dur)}"></canvas>`;
+}
+/* START OVER — beside the count: the first press asks ('Press again to clear'), the second within four seconds clears this song's taps
+   here and on the device. (Changing one part needs no clearing: tapping over it replaces it.) */
+function mioClear(b) {
+  const now = performance.now();
+  if (!MIO.armAt || now - MIO.armAt > 4000) { MIO.armAt = now; b.textContent = 'Press again to clear'; b.classList.add('arm'); menuSay('Press again to clear your ' + MIO.taps.length + ' cuts for this song.');
+    setTimeout(() => { if (b.isConnected && MIO.armAt && performance.now() - MIO.armAt >= 3990) { MIO.armAt = 0; b.textContent = 'Start over'; b.classList.remove('arm'); } }, 4000); return; }
+  MIO.armAt = 0; MIO.taps = []; MIO.pass = null; MIO.sn = 0; MIO.msg = null; MIO.cleared = true; MIO.dirty = true; mioSave();
+  if (MUS.el && MUS.open) musResults();   /* the card again: the row says cleared, My version is gone from the buttons, focus is on Again */
+  menuSay('Your taps for this song are cleared.');
+}
+function mioStrip(cv) {
+  const an = MUS.an, k = Math.min(3, window.devicePixelRatio || 1), w = Math.max(80, Math.round(cv.getBoundingClientRect().width || 280)), h = 22, T2 = MIO.taps;
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k); const c = cv.getContext('2d'); c.scale(k, k);
+  const x0 = 3, x1 = w - 3, y = h - 5, sh = 12; c.lineCap = 'round';
+  c.fillStyle = 'rgba(239,230,210,.3)'; c.fillRect(x0, y, x1 - x0, 1);
+  c.fillStyle = '#d9b45c'; for (const dr of an.drops || []) c.fillRect(x0 + (x1 - x0) * clamp(dr / an.dur, 0, 1) - 0.5, y - 2, 1, 5);
+  c.strokeStyle = '#efe6d2'; c.lineWidth = 1.5; c.globalAlpha = 0.92; c.beginPath();
+  for (let i = 0; i < T2.length; i++) { const x = x0 + (x1 - x0) * clamp(T2[i] / an.dur, 0, 1); c.moveTo(x - sh * 0.14, y - 3); c.lineTo(x + sh * 0.14, y - 3 - sh); }
+  c.stroke();
+}
+function mioFootRow(a) {   /* a screen too short for the song's bar on the pause screen: his whole-song line stands on the song's own line at the foot, under the plates (shown, not pressed: END SONG is 5 px away) */
+  const d = DPR, pad = 16 * d, x0 = pad + SAFE.l * d, x1 = W - pad - SAFE.r * d, y = H - 8 * d - SAFE.b * d, k = clamp(musClock() / MUS.an.dur, 0, 1);
+  mioWhole(x0, x1, y, a, 8); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#c8302a'; ctx.fillRect(x0, y - d * 0.5, (x1 - x0) * k, 2 * d); ctx.restore();
+}
+function mioLane(x0, x1, y, lf) {
+  const d = DPR, an = MUS.an, t = musClock(), base = y - 9 * d, w = x1 - x0, span = 8, at = 0.75, xn = x0 + w * at, pps = w / span, tL = t - span * at, tR = t + span * (1 - at), A = HUDA * lf;
+  const xa = tt => xn + (tt - t) * pps, edge = x => clamp((x - x0) / (w * 0.1), 0, 1) * clamp((x1 - x) / (w * 0.04), 0, 1);
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.globalAlpha = A * 0.4; ctx.fillStyle = '#efe6d2'; ctx.fillRect(x0, base, w, d);
+  if (!an.free && an.beats) { const B = an.beats; let lo = 0, hi = B.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (B[m] < tL) lo = m + 1; else hi = m; }
+    for (let i = lo; i < B.length && B[i] <= tR; i++) { const x = xa(B[i]), dn = ((i - an.down) % 4 + 4) % 4 === 0; ctx.globalAlpha = A * (dn ? 0.5 : 0.3) * edge(x); ctx.fillRect(x - d / 2, base + d, d, (dn ? 5 : 3) * d); } }
+  const pv = MIO.play && MUS.plan, T2 = pv ? (pv.mio ? pv.mio.ts : pv.ts || (pv.ts = pv.map(h => h.t))) : MIO.taps, P0 = pv ? null : MIO.pass, last = P0 ? P0.t1 : -1; let lo = 0, hi = T2.length; while (lo < hi) { const m = (lo + hi) >> 1; if (T2[m] < tL) lo = m + 1; else hi = m; }
+  const bigS = pv && pv.mio ? pv.mio.big : null;
+  for (let i = lo; i < T2.length && T2[i] <= tR; i++) { const tt = T2[i], x = xa(tt), bg = !!(bigS && bigS.has(i)), nw = tt === last, age = t - tt, pop = nw && !SET.reduce ? 1 + 0.35 * clamp(1 - age / 0.15, 0, 1) : 1, h = (nw ? 19 : bg ? 21 : 15) * d * pop;   /* My version: a great draw is coming where the mark stands tall and gold */
+    ctx.globalAlpha = A * (pv ? (tt > t ? 0.95 : 0.4) : tt > t ? 0.5 : 0.92) * edge(x); ctx.strokeStyle = nw ? '#f0604c' : bg ? '#e3c069' : '#efe6d2'; ctx.lineWidth = (nw || bg ? 3.4 : 2.8) * d;
+    ctx.beginPath(); ctx.moveTo(x - h * 0.16, base - 2 * d); ctx.lineTo(x + h * 0.16, base - 2 * d - h); ctx.stroke(); }
+  ctx.globalAlpha = A * 0.95; ctx.fillStyle = '#efe6d2'; ctx.fillRect(xn - 0.75 * d, base - 23 * d, 1.5 * d, 27 * d);   /* now */
+  ctx.restore(); ctx.globalAlpha = HUDA;
+}
+function mioPill(lab, x1, cy, minX) {   /* a small outlined button on the box's row, its right end at x1 (press area 44 css px tall) */
+  const d = DPR; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`; const tw = ctx.measureText(lab).width, w = tw + 20 * d, h = 30 * d, x = x1 - w; if (x < minX) return null;
+  const b = { x: x - 6 * d, y: cy - 22 * d, w: w + 12 * d, h: 44 * d, at: T.real }, mp = MENU.mp, hov = !!(mp && mp[0] >= b.x && mp[0] <= b.x + b.w && mp[1] >= b.y && mp[1] <= b.y + b.h);
+  ctx.save(); ctx.globalAlpha = HUDA; ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d; ctx.fillStyle = 'rgba(11,9,9,.42)'; ctx.strokeStyle = hov ? '#d9b45c' : 'rgba(239,230,210,.8)'; ctx.lineWidth = 1.5 * d;
+  const r = 5 * d, y = cy - h / 2; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+  ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lab, x + w / 2, cy + 0.5 * d); ctx.restore(); ctx.globalAlpha = HUDA; return b;
+}
+function mioHUD(x0, x1, y) {   /* x0..x1: the song's line; y: its height */
+  if (!mioOK() || G.mode !== 'play') { MIO.box = null; MIO.btn = null; return; }
+  if (MIO.play) { MIO.box = null; MIO.lift = 1; const d = DPR, cy = y - 52 * d, pl = MUS.plan || [], px = H > W ? 14 : 15;
+    mioLane(x0, x1, y, 1);
+    ctx.save(); ctx.globalAlpha = HUDA; ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#f0604c'; ctx.lineWidth = 3 * d; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0 + 3 * d, cy + 7 * d); ctx.lineTo(x0 + 9 * d, cy - 8 * d); ctx.stroke();
+    ctx.fillStyle = '#efe6d2'; ctx.font = `700 ${Math.round(px * d)}px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText('My version', x0 + 20 * d, cy + 0.5 * d); const tw = ctx.measureText('My version').width;
+    ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`; ctx.fillStyle = 'rgba(239,230,210,.8)'; const TS = pl.mio ? pl.mio.ts : null, tn = TS ? TS.length : pl.length, tq = musClock(); let done = 0; if (TS) { let lo = 0, hi = TS.length; while (lo < hi) { const m = (lo + hi) >> 1; if (TS[m] <= tq) lo = m + 1; else hi = m; } done = lo; } else done = Math.min(MUS.hi, pl.length);
+    const cnt = '·  cut ' + done + ' of ' + tn; ctx.fillText(cnt, x0 + 28 * d + tw, cy + 0.5 * d); const cw = ctx.measureText('·  cut ' + tn + ' of ' + tn).width;
+    ctx.restore(); ctx.globalAlpha = HUDA;
+    MIO.btn = mioPill('Back to tapping' + (touchUI() ? '' : ' (V)'), x1, cy, x0 + 36 * d + tw + cw) || mioPill('Back', x1, cy, x0 + 36 * d + tw + cw); return; }   /* the way out without waiting for the end */
+  const d = DPR, s = 18 * d; { const now = T.real, dtm = Math.min(100, Math.max(0, now - (MIO.liftAt || now))); MIO.liftAt = now; MIO.lift = SET.reduce ? +MIO.on : clamp((MIO.lift || 0) + (MIO.on ? dtm : -dtm) / 160, 0, 1); }   /* ticked, the row steps up 16 px to make room for his line under it (its press area still covers where it was) */
+  const lf = easeOut(MIO.lift || 0), cy = y - (36 + 16 * lf) * d, bx = x0, by = cy - s / 2, lab = 'Make It Your Own' + (touchUI() ? '' : ' (Y)'), px = H > W ? 14 : 15;
+  ctx.save(); ctx.globalAlpha = HUDA;
+  ctx.font = `700 ${Math.round(px * d)}px ${FONT}`; const tw = ctx.measureText(lab).width;
+  MIO.box = { x: bx - 10 * d, y: cy - 22 * d, w: s + 9 * d + tw + 20 * d, h: (44 + 16 * lf) * d, at: T.real };
+  if (lf > 0.02) mioLane(x0, x1, y, lf);
+  const mp = MENU.mp, hov = !!(mp && mioBoxAt(mp[0], mp[1]));
+  ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d;
+  ctx.lineWidth = 1.5 * d; ctx.strokeStyle = hov ? '#d9b45c' : 'rgba(239,230,210,.92)'; ctx.fillStyle = MIO.on ? '#efe6d2' : 'rgba(11,9,9,.35)';
+  const rr = (x, y2, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y2); ctx.arcTo(x + w, y2, x + w, y2 + h, r); ctx.arcTo(x + w, y2 + h, x, y2 + h, r); ctx.arcTo(x, y2 + h, x, y2, r); ctx.arcTo(x, y2, x + w, y2, r); ctx.closePath(); };
+  rr(bx + 0.75 * d, by + 0.75 * d, s - 1.5 * d, s - 1.5 * d, 3 * d); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+  if (MIO.on) { ctx.strokeStyle = COL.red; ctx.lineWidth = 2.6 * d; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(bx + 4 * d, by + 9.5 * d); ctx.lineTo(bx + 7.4 * d, by + 12.9 * d); ctx.lineTo(bx + 14.2 * d, by + 5 * d); ctx.stroke(); }
+  ctx.shadowColor = 'rgba(11,9,9,.6)'; ctx.shadowBlur = 5 * d; ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(lab, bx + s + 9 * d, cy + 0.5 * d);
+  const top = mioTopOK();
+  if (MIO.on && !top) { const n = MIO.taps.length; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(239,230,210,.88)'; ctx.fillText(n === 1 ? '1 cut' : n + ' cuts', x1, cy + 0.5 * d); }
+  ctx.restore(); ctx.globalAlpha = HUDA;
+  /* ticked with the song already under way and nothing tapped yet: one press takes it back to the first bar, box still ticked, so the whole song can be his */
+  if (top) { const key = touchUI() ? '' : ' (T)', minX = bx + s + 9 * d + tw + 14 * d; MIO.btn = mioPill('\u21ba From the top' + key, x1, cy, minX) || mioPill('\u21ba Top' + key, x1, cy, minX); if (MIO.btn) MIO.btn.k = 'top'; return; }
+  /* taps kept and the box not ticked: his version is one press away, without playing the song to its end first (not while he taps: then every press is a tap) */
+  if (!MIO.on && MIO.taps.length && lf < 0.5) { const n = MIO.taps.length, c = n === 1 ? '1 cut' : n + ' cuts', key = touchUI() ? '' : ' (V)', minX = bx + s + 9 * d + tw + 14 * d; MIO.btn = mioPill('▶ My version · ' + c + key, x1, cy, minX) || mioPill('▶ My version' + key, x1, cy, minX) || mioPill('▶ Mine', x1, cy, minX); } else MIO.btn = null;
+}
+/* THE WORDS IN THE SKY — ticked, the sky says what to do: "Tap along to make your own" and a line under it. Held upright the words sit under the moon's ring and over the
+   heads of the samurai and the men (where the moon stands behind him, on a short or a wide upright screen, just over his head); held sideways or on a desktop the moon is
+   off to one side, so they go in the open sky over him, under the slot the kill captions use. They are drawn over the picture, not in it: the hills cross the foot of the moon. */
+/* THE WORDS ANSWER HIM — once he is tapping the instruction has done its work and makes way for a word of encouragement, which changes as his count grows and marks the
+   middle and the last stretch of the song; after twenty taps the second line (what a tap does) is dropped, so less stands over the fight. If he stops for eight seconds
+   the instruction comes back. One line gives way to the next in a quarter of a second. */
+function mioTail() { const pm = MIO.play && MUS.plan && MUS.plan.mio, t = musClock(); return !!(pm && pm.ts.length && MUS.an.dur - pm.end > 14 && t > pm.end + 2.5 && t < pm.end + 10.5); }   /* My version, his last tap is behind and the song has a good way to go */
+function mioWords() {
+  if (MIO.play && mioTail()) return ['Your taps end here', 'Back to tapping adds more' + (touchUI() ? '' : ' (V)')];
+  if (MIO.play) { const pm = MUS.plan && MUS.plan.mio, m = pm ? pm.ts.length : MUS.plan ? MUS.plan.length : 0; return ['My version', (m === 1 ? '1 cut' : m + ' cuts') + ', each on your tap']; }
+  const n = MIO.sn, idle = performance.now() - MIO.tapAt > 8000, k = clamp(musClock() / Math.max(1, MUS.an.dur), 0, 1);
+  if (!n && MIO.taps.length) return ['Tap along to make your own', (MIO.taps.length === 1 ? 'Your 1 cut is kept.' : 'Your ' + MIO.taps.length + ' cuts are kept.') + ' Tap over a part to change it'];   /* ticked again with taps from before */
+  if (idle && MIO.taps.length) return ['Tap along to make your own', (MIO.taps.length === 1 ? '1 cut' : MIO.taps.length + ' cuts') + ' so far, kept for My version'];   /* he has stopped: what he has is safe, and what it is for */
+  if (!n || idle) return ['Tap along to make your own', touchUI() ? 'Tap anywhere, in time with the song' : 'Click anywhere or press Space, in time with the song'];
+  const l1 = k >= 0.965 && n >= 12 ? 'My version is next' : k >= 0.88 && n >= 12 ? 'Nearly there' : k >= 0.5 && k < 0.56 && n >= 12 ? 'Halfway there' : n < 6 ? 'That\u2019s it' : n < 20 ? 'Keep it going' : n < 50 ? 'You\u2019ve got it' : n < 100 ? 'This one is yours' : ['Don\u2019t stop now', 'Keep it going', 'This one is yours'][Math.floor((n - 100) / 60) % 3];
+  return [l1, n < 20 ? 'Every tap becomes a cut' : n < 60 && k < 0.88 ? 'My version plays them back at the end' : ''];   /* first what a tap is, then what the taps are for, then nothing over the fight */
+}
+function mioSky() {
+  const now = T.real, dtm = Math.min(100, Math.max(0, now - (MIO.skyAt || now))); MIO.skyAt = now;
+  const want = (MIO.on || MIO.play && (musClock() < 4.5 || mioTail())) && mioOK() && G.mode === 'play' ? (bigCut() || G.roll ? 0.45 : 1) : 0;   /* a quiet standoff does not dim them (a song's intro is where he first reads them); only a cut-in does */
+  MIO.skyA = SET.reduce ? want : clamp((MIO.skyA || 0) + clamp(want - (MIO.skyA || 0), -dtm / 200, dtm / 300), 0, 1);
+  if (!(MIO.skyA > 0.01)) { MIO.skyY = undefined; return; }
+  const M = musSky(), d = DPR, k = clamp(Math.min(W / d / 390, H / d / 520), 1, 1.45), h1 = 19 * k * d, h2 = 12.5 * k * d, gap = 4 * k * d, bh = h1 * 1.15 + gap * 2 + 2 * d + h2 * 1.25;
+  const gs = Math.max(0.13 * M.mr, 11.5 * d), foot = M.my + M.mr * 1.05 + gs * 1.62, head = GY - 70 * S * cam.bz, cap = (M.up ? H * 0.125 : Math.max(96 * FS, GY * 0.3)) + 34 * k * d;
+  const top = Math.max(cap, M.up ? Math.min(foot + 6 * d, head - 6 * d - bh) : head - bh - 0.07 * H);
+  MIO.skyY = MIO.skyY === undefined ? top : MIO.skyY + (top - MIO.skyY) * Math.min(1, dtm / 400);
+  const y = MIO.skyY, rim = pal().rim, ink = rim ? '232,234,242' : '11,9,9', halo = rim ? 'rgba(11,9,9,.9)' : 'rgba(239,230,210,.95)', a0 = MIO.skyA * HUDA;
+  const wd = mioWords(), pn = performance.now(); if (!MIO.msg || MIO.msg.l1 !== wd[0] || MIO.msg.l2 !== wd[1]) MIO.msg = { l1: wd[0], l2: wd[1], t0: MIO.msg ? pn : -1e9 };
+  const l1 = MIO.msg.l1, l2 = MIO.msg.l2, a = a0 * (SET.reduce ? 1 : clamp((pn - MIO.msg.t0) / 250, 0, 1));
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = halo; ctx.shadowBlur = 4 * d;
+  const put = (s, yy, px, w, al) => { ctx.font = `${w} ${Math.round(px)}px ${FONT}`; ctx.fillStyle = `rgba(${ink},${al})`; ctx.globalAlpha = a; ctx.fillText(s, W / 2, yy); ctx.fillText(s, W / 2, yy); };   /* twice: the halo builds up under the letters */
+  put(l1, y + h1 * 0.575, h1, 800, 1); ctx.font = `800 ${Math.round(h1)}px ${FONT}`; const tw = ctx.measureText(l1).width;
+  ctx.shadowBlur = 0; ctx.globalAlpha = a * 0.9; brushBar(W / 2 - tw * 0.32, y + h1 * 1.15 + gap, tw * 0.64, 2.2 * k * d, 1, 'rgba(158,15,24,.9)');
+  if (l2) { ctx.shadowBlur = 4 * d; put(l2, y + h1 * 1.15 + gap * 2 + 2 * d + h2 * 0.625, h2, 700, 0.9); }
+  ctx.restore(); ctx.globalAlpha = HUDA;
+}
+/* The way in is the end card ('a button at the end'): My version, full width above the others, as soon as there is a tap. It plays the
+   song again with MIO.play set: no tick box and no tapping, his line shows the cuts coming, the row above it counts them. Its own
+   end card offers it again, or Back to tapping (the game's version, with the box ticked). */
+function mioMine() { if (!MUS.an || MUS.an.live || !MIO.taps.length) return; mioSave(); MIO.on = false; MIO.play = true; MIO.playAt = performance.now(); musStart(); }
+function mioBack(here) { const t = here && MUS.on && !MUS.ended ? musClock() - 3 : 0; MIO.play = false; musStart(); MIO.on = mioOK(); MIO.sn = 0; MIO.msg = null; if (t > 6) musSeek(t); }   /* from the row while his version plays: the song goes on from the bar line three seconds back, box ticked, so the part he was watching is the part he can redo; from the end card: from the top */   /* the sky tells him his cuts are kept and how to change a part */
+function mioAnswered() { const pl = MUS.plan || []; let a = 0, lost = pl.mio ? pl.mio.skipped : 0; for (const h of pl) { if (h.ct !== undefined) a += h.run || 1; else if (!h.skip) lost += h.run || 1; } const n = a + lost; return a + ' of ' + n + (n === 1 ? ' tap' : ' taps') + ' cut'; }   /* taps passed over by a skip along the song's line are not counted either way */   /* My version's first row: how many of his taps were answered */
+function mioSayN() { const n = MIO.sn, m = n >= 25 ? Math.floor(n / 25) * 25 : n >= 10 ? 10 : n >= 1 ? 1 : 0; return !m ? '' : m === 1 ? ' First tap counted.' : ' ' + m + ' taps counted.'; }   /* for a screen reader: the taps are being counted, said at the first, the tenth and every twenty-fifth (not every tap) */
+function mioFoot() {   /* the end card's buttons */
+  const n = MIO.taps.length, live = MUS.an && MUS.an.live, tt = touchUI() ? '◂ Title' : '◂ Title (Esc)', rest = `<button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${tt}</button>`;
+  if (live || !n) return `<button class="go" data-a="again">Again</button>` + rest;
+  if (MIO.play) return `<button class="go wide" data-a="mine">My version again</button><button data-a="mioback">Back to tapping</button>` + rest;
+  return `<button class="go wide" data-a="mine">My version · ${n === 1 ? '1 cut' : n + ' cuts'}</button><button data-a="again">Again</button>` + rest;
+}
+/* MY VERSION — the song played with his taps as the key: the director's plan is not read from the music but written from the taps,
+   one cut for each, landing on the moment he tapped. The rest of the machinery is the game's own: the score walks a man in for
+   every cut, and each release is timed from where that man stands so that the blade arrives on the tap (musTick).
+   A tap too close on the one before for him to have his blade back is left out of the plan (plan.skipped counts them). */
+/* WHICH DRAW A TAP GETS — the taps say when; what he does there is read the way the game reads the song:
+   - a tap on one of the game's own moments (within half a beat of a draw in the game's plan for this song) takes that draw, with its men, its
+     side and its camera, moved onto the tap, provided he has his blade back from the tap before and will have it back for the tap after;
+   - a tap after a silence (four beats or more with no tap) is a standoff: letterbox, his eyes, one man, one cut;
+   - a fast run of taps (each under 0.19 s after the one before, too close for separate draws) is one draw whose hits fall on the taps:
+     a line cut down one man a tap (Kazekiri, two to ten taps), or for exactly four taps the flurry (Midare), spaced at the run's own pace;
+   - where the song is up and a tap has room before and after, every other one takes a draw that lands in one moment: Kamaitachi to both
+     sides, or the falling star (never a draw that goes on cutting after the tap: his rhythm is the point);
+   - any other tap is a step: through the rank where the field is wide and the next tap leaves time, else a quick single cut. */
+/* A CONSTANT DELAY — between what he hears and where his finger lands there is a delay that is the same for every tap (the touch screen,
+   the speakers or headphones, his own habit of tapping a little late or early). Played back as tapped, every cut of his version would be
+   that much off the music. So: measure how far each tap lies from the nearest beat (or half beat, in slower songs). If at least three
+   taps in five lie within 35 ms of the median distance, that median is the delay, and the plan is written with every tap moved by it
+   (at most 120 ms; the kept taps are not changed). If his taps do not gather like that (free time, a rhythm across the beat) nothing is moved. */
+function mioBias(an, taps) {
+  const B = an.beats || []; if (an.free || B.length < 8 || taps.length < 12) return 0;
+  const p = an.period || 0.5, halfG = p >= 0.36, off = []; let bi = 0;
+  for (const t of taps) { while (bi + 1 < B.length && B[bi + 1] <= t) bi++; const b0 = B[bi], b1 = B[bi + 1] !== undefined ? B[bi + 1] : b0 + p; if (t < b0 - p || t > b1 + p) continue;
+    const g = halfG ? [b0, (b0 + b1) / 2, b1] : [b0, b1]; let o = 9; for (const x of g) if (Math.abs(t - x) < Math.abs(o)) o = t - x; off.push(o); }
+  if (off.length < 12) return 0; const s = off.slice().sort((a, b) => a - b), m = s[s.length >> 1], near = off.filter(o => Math.abs(o - m) <= 0.035).length;
+  return near >= 0.6 * off.length && Math.abs(m) >= 0.012 ? clamp(m, -0.12, 0.12) : 0;
+}
+function mioPlan(an, taps) {
+  const bias = MIO.var === 'nobias' ? 0 : mioBias(an, taps); if (bias) taps = taps.map(t => t - bias);
+  const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0);
+  const T2 = taps.filter(t => t >= 0.95 && t <= an.dur - 0.2), free = an.free || !B.length, own = new Map(), tol = clamp(p * 0.5, 0.1, 0.22);
+  /* how soon after a draw's first cut the next may be released. For the draws a steady hand is given (the quick step, and the figures below) this is measured, not reckoned:
+     with a tap every 0.23 s each of them, and the tap after it, still landed on time. The game's own reckoning (musDone + musClear) is kept for everything else. */
+  const busy = a => a.kind === 'senko' && a.thin ? (MIO.tb || 0.07) : a.run && a.kind === 'midare' ? 3 * a.sub + (MIO.mb || 0.17) : a.run && a.kind === 'kaze' ? (a.run - 1) * a.sub + (MIO.kb || 0.17) : !a.fg ? null : a.kind === 'kama' ? 0.19 : a.kind === 'kasumi' ? 0.22 : null;
+  const after = (a, h) => { if (!a) return true; const bz = (h.kind === 'senko' && h.thin) || h.fg ? busy(a) : null;   /* only for a light draw: a line of ten still needs the ground refilled */ return bz !== null ? a.t + bz <= rel(h) + 1e-6 : rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h); };
+  const rf = musRng((T2.length * 7919 + Math.round((T2[0] || 0) * 1000) + Math.round(an.dur * 10)) | 0); let cool = 0, lastFig = '', stepsLeft = 0, nKama = 0, nMid = 0, nMet = 0, nStep = 0;
+  if (!free && MIO.var !== 'plain') { let j = 0; for (const b of base) { while (j + 1 < T2.length && Math.abs(T2[j + 1] - b.t) <= Math.abs(T2[j] - b.t)) j++;
+    if (T2.length && Math.abs(T2[j] - b.t) <= tol) { const o = own.get(j); if (!o || Math.abs(o.t - T2[j]) > Math.abs(b.t - T2[j])) own.set(j, b); } } }
+  let bi = 0, last = null, side = 1, voc = 0, skipped = taps.length - T2.length;
+  for (let k = 0; k < T2.length; k++) {
+    const t = T2[k]; let run = 1; while (k + run < T2.length && run < 10 && T2[k + run] - T2[k + run - 1] < 0.19) run++;
+    const nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b0 = run > 1 ? null : own.get(k), b = b0 && b0.kind === 'senko' && !b0.stand && MIO.var !== 'novoc' ? null : b0;   /* the game's plain step is no draw to take: the figures below decide */ while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
+    const i = free ? -1 : bi, quick = () => ({ t, i, pos: free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1, thin: 1 });
+    let h = null;
+    const rg = run > 1 ? (T2[k + run - 1] - t) / (run - 1) : 0;
+    if (run > 1 && MIO.var !== 'norun') for (const kind of run === 4 ? ['midare', 'kaze'] : rg >= 0.1 ? ['kaze'] : ['kaze', 'midare']) {   /* Midare always makes four cuts, so it is the first choice only for four taps. Where the line (one man a tap) has no room for its wind-up, taps a tenth of a second apart or more are each a quick step (measured: they land), and only a faster flurry falls back on Midare */
+      const c = quick(), g = clamp((T2[k + run - 1] - t) / (run - 1), 0.07, 0.17); delete c.thin; c.kind = kind; c.lead0 = MUS_LEAD[kind]; c.n = run; c.sub = g; c.run = run;
+      if (rel(c) > 0.9 && after(last, c)) { h = c; k += run - 1; break; } }
+    if (b) { const c = Object.assign({}, b, { t, i, mio: 1, cine: Object.assign({}, b.cine) }); delete c.echo; delete c.ecT; delete c.rm; delete c.vs; delete c.drop;
+      if (rel(c) > 0.9 && after(last, c) && (nx > 90 || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) h = c; }
+    if (!h && !free && (!last || t - last.t - (last.run ? (last.run - 1) * last.sub : 0) >= Math.max(1.6, 4 * p))) { const c = quick(); delete c.thin; c.stand = true; if (after(last, c)) h = c; }   /* after a silence: a standoff */
+    /* FIGURES (v402) — a steady hand used to get the same quick step on almost every tap (93% of them at a tap a beat), because the planner reckoned every other draw too long
+       to fit between two taps. Measured, five of them fit. So where a tap has no draw yet, the taps are read in figures, and no figure follows itself: a few quick steps;
+       a step that is seen as Uragiri (gone, and behind his man); Kamaitachi or Kasumi on one tap, likelier on a bar line and where the song is loud; Tsuiraku where there is
+       room for its leap; and a Midare stretched over four even taps, a different cut on each, standing his ground. The dice are seeded by the taps: the same taps, the same fight. */
+    if (!h && MIO.var !== 'novoc' && MIO.var !== 'plain') {
+      const pg = k > 0 ? t - T2[k - 1] : 99, en = free ? 0.5 : an.energy[bi] || 0, db = !free && ((bi - an.down) % 4 + 4) % 4 === 0 && Math.abs(B[bi] - t) < 0.2 * p, fig4 = () => { if (k + 3 >= T2.length) return null; const g = [T2[k + 1] - t, T2[k + 2] - T2[k + 1], T2[k + 3] - T2[k + 2]], lo = Math.min(...g), hi = Math.max(...g); return lo >= 0.2 && hi <= 0.62 && hi <= lo * 1.6 && (k + 4 >= T2.length || T2[k + 4] - T2[k + 3] >= 0.2) ? g : null; };
+      let name = 'steps';
+      if (cool > 0) { lastFig = 'steps'; stepsLeft = Math.floor(rf() * 3); }   /* after a great draw: one to three steps */
+      else if (stepsLeft > 0) stepsLeft--;
+      else { const acc = !!last && pg >= 0.3 && nx >= 0.3, can = [];
+        if (acc && lastFig !== 'kama') can.push(['kama', db ? 3 : 1.5]);
+        if (acc && !free && lastFig !== 'kasumi' && en >= 0.2) can.push(['kasumi', (db ? 3 : 1) * (en >= 0.5 ? 1 : 0.4)]);
+        if (acc && !free && lastFig !== 'meteor' && pg >= 0.5 && nx >= 0.57 && en >= 0.45) can.push(['meteor', 2.5]);
+        if (!!last && pg >= 0.25 && lastFig !== 'midare' && fig4()) can.push(['midare', db ? 4 : 2.5]);
+        if (lastFig !== 'steps' || !can.length) can.push(['steps', 3]);
+        let tot = 0; for (const c of can) tot += c[1]; let r = rf() * tot; name = can[can.length - 1][0]; for (const c of can) { r -= c[1]; if (r < 0) { name = c[0]; break; } }
+        if (name === 'steps') stepsLeft = can.length > 1 ? Math.floor(rf() * 3) : 0; lastFig = name; }
+      const c = quick(); c.fn = name;
+      if (name === 'steps' && !free && nx >= 0.45 && musScl(t) >= 1.25) { delete c.thin; c.lead0 = 0.167; }   /* room for a step through the rank */
+      if (name === 'steps') c.show = nStep++ % 2;   /* every other step may be seen as Uragiri, where one man stands alone before him */
+      else if (name === 'kama') { delete c.thin; c.kind = 'kama'; c.lead0 = MUS_LEAD.kama; c.n = en >= 0.6 ? 2 : 1; c.show = nKama++ % 2; c.fg = 1; }
+      else if (name === 'kasumi') { delete c.thin; c.kind = 'kasumi'; c.lead0 = MUS_LEAD.kasumi; c.n = 3; c.fg = 1; }
+      else if (name === 'meteor') { delete c.thin; c.kind = 'meteor'; c.lead0 = MUS_LEAD.meteor; c.n = 2; c.show = nMet++ % 2; }
+      else if (name === 'midare') { delete c.thin; c.kind = 'midare'; c.lead0 = MUS_LEAD.midare; c.n = 4; c.run = 4; c.gaps = fig4(); c.sub = (c.gaps[0] + c.gaps[1] + c.gaps[2]) / 3; c.show = nMid++ % 2; c.fg = 1; }
+      if (rel(c) > 0.9 && after(last, c) && (name !== 'meteor' || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) { h = c; if (c.run) k += c.run - 1; if (name === 'steps') cool--; else cool = nx < 0.36 ? 2 : 1; }
+    }
+    if (!h) { const c = quick(); if (after(last, c)) { h = c; cool--; } }
+    if (!h) { skipped++; continue; }
+    out.push(h); last = h; side = -(h.side || side);
+  }
+  /* the marks of his line in My version: one for every tap that is answered (each tap of a fast run has its own), and where his taps end */
+  const ts = [], big = new Set(); for (const h of out) { if (h.gaps) { let x = h.t; ts.push(x); for (const g of h.gaps) { x += g; ts.push(x); } } else if (h.run) for (let j = 0; j < h.run; j++) ts.push(h.t + j * h.sub); else { if (h.kind === 'stop' || h.kind === 'mugen' || h.kind === 'senba' || h.peak === 2) big.add(ts.length); ts.push(h.t); } }   /* big: the taps that fell on the game's great moments (Setsuna, Mugen, Senba, a phrase's peak) */
+  out.ph = base.ph; out.mio = { ts, big, skipped, bias, end: ts.length ? ts[ts.length - 1] : 0 }; return out;
+}
+/*}MUSMIO*/
 /*MUSSONG{*/
 /* THE EXAMPLE SONG — a real track kept beside the page in music/ and fetched only when it is picked, so the page itself still opens at once.
    bpm is the tempo the game's own listener finds in a song, so the picker and the results sheet agree; 0 where it finds no steady beat and the row leaves the tempo out. More songs go in this list. */
@@ -7489,7 +7818,7 @@ async function musLoadBuf(buf, name, tok) {
     const an = await musAnalyze(mono, sr, k => musProg(0.1 + 0.9 * k, k < 0.75 ? 'Finding the beat…' : k < 0.9 ? 'Counting the tempo…' : 'Marking the bars and the drops…'), () => new Promise(r => setTimeout(r, 0)));
     if (MUS.tok !== tok) return;
     an.ms = Math.round(performance.now() - t0);
-    Object.assign(MUS, { buf, an, name });
+    Object.assign(MUS, { buf, an, name }); mioSong(); mioLoad();
     musStart();
     if (!an.free && !MUS.plan.length) { musToTitle(); musPick('That clip is too short to fight to — pick a song of at least ten seconds.'); }
   }
@@ -7510,6 +7839,7 @@ function musPoster(c) {
   let y = 110 + fs * 0.8; for (const l of L) { x.fillText(l, 60, y); y += fs * 1.04; }
   if (tg.artist) { x.font = `700 40px ${FONT}`; x.fillStyle = '#4a3c33'; x.fillText('— ' + tg.artist, 64, y + 4); y += 44; }
   x.fillStyle = RED; x.fillRect(60, y + 14, 120, 5);
+  if (MIO.play) { x.font = `800 26px ${FONT}`; x.fillStyle = RED; x.fillText('MY VERSION', 196, y + 26); }   /* Make It Your Own: the poster of his version says so, beside the red rule */
   /* the song's momentum as hills, the kills above them */
   const gx = 60, gw = Wp - 120, gy = 700, gh = Math.min(200, 700 - 50 - Math.max(440, y + 30)), dur = an.dur || 1, X = t => gx + gw * clamp(t / dur, 0, 1), bs = an.bars || [];
   x.save(); x.beginPath(); x.moveTo(gx, gy);
@@ -7524,23 +7854,25 @@ function musPoster(c) {
   /* the count */
   x.textAlign = 'left'; x.fillStyle = INK; x.font = `800 150px ${FONT}`; const kn = String(s.kills || 0); x.fillText(kn, 56, 945); const kw = x.measureText(kn).width;
   x.fillStyle = RED; x.font = `800 84px ${FONT}`; x.fillText('斬', 70 + kw, 940);
-  const pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0, cols = [[pct + '%', an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'], [(s.swath || 0) + ' 人', 'BEST SINGLE DRAW'], an.free ? ['—', 'NO STEADY BEAT'] : [Math.round(an.bpm || 0) + '', 'BPM']];
+  const pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0, cols = [[pct + '%', an.live ? 'ON PREDICTED BEAT' : MIO.play ? 'ON MY TAPS' : 'ON THE BEAT'], [(s.swath || 0) + ' 人', 'BEST SINGLE DRAW'], an.free ? ['—', 'NO STEADY BEAT'] : [Math.round(an.bpm || 0) + '', 'BPM']];
   cols.forEach(([v, k], i) => { const cx = 60 + i * (gw / 3); x.fillStyle = INK; x.font = `800 46px ${FONT}`; x.textAlign = 'left'; x.fillText(v, cx, 1016); x.fillStyle = '#6b5a4c'; x.font = `700 18px ${FONT}`; x.fillText(k, cx, 1042); });
-  x.fillStyle = '#6b5a4c'; x.font = `700 20px ${FONT}`; x.textAlign = 'left'; x.fillText('居合 IAI · MUSIC PLAY', 60, 1080);
+  x.fillStyle = '#6b5a4c'; x.font = `700 20px ${FONT}`; x.textAlign = 'left'; x.fillText(MIO.play ? '居合 IAI · MUSIC PLAY · MY VERSION' : '居合 IAI · MUSIC PLAY', 60, 1080);
   x.save(); x.translate(Wp - 112, 960); x.rotate(-0.06); x.fillStyle = RED; x.fillRect(0, 0, 64, 92); x.fillStyle = PAPER; x.font = `800 38px ${FONT}`; x.textAlign = 'center'; x.fillText('居', 32, 42); x.fillText('合', 32, 84); x.restore();   /* the seal */
   return c;
 }
 /* inside a claude.ai artifact a page cannot download directly: there the poster goes through the viewer's 'downloads' capability; on its own site the plain link is used */
 let MUS_DL = null;
 try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { MUS_DL = d; }, () => {}); } catch (e) {}
-function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.poster'); if (!c) return; const tg = MUS.tag || { title: MUS.name }, name = 'IAI - ' + String(tg.title || 'song').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60) + '.png';
+function musSavePoster() { const c = MUS.el && MUS.el.querySelector('canvas.poster'); if (!c) return; const tg = MUS.tag || { title: MUS.name }, name = 'IAI - ' + String(tg.title || 'song').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 60) + (MIO.play ? ' (my version)' : '') + '.png';
   if (MUS_DL) { c.toBlob(b => { if (b) MUS_DL.save({ filename: name, data: b }).catch(() => {}); }, 'image/png'); return; }
   const a = document.createElement('a'); a.download = name; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); }
 function musResults() {
   const s = MUS.stats, pct = s.planned ? Math.round(100 * s.beats / s.planned) : 0;
-  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${s.kills} cut down, ${pct}% on the ${MUS.an && MUS.an.live ? 'predicted ' : ''}beat"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : 'ON THE BEAT'}</b><span>${s.beats} / ${s.planned} draws</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span></div>
-<div class="foot"><button class="go" data-a="again">Again</button><button data-a="another">Another song</button><button data-a="poster">Save poster</button><button data-a="menu">${touchUI() ? '◂ Title' : '◂ Title (Esc)'}</button></div>`);
+  musShow(`<div class="pk"><canvas class="poster" role="img" aria-label="${musEsc(MUS.name)}: ${MIO.play ? 'My version, ' : ''}${s.kills} cut down, ${pct}% on ${MIO.play ? 'your taps' : 'the ' + (MUS.an && MUS.an.live ? 'predicted ' : '') + 'beat'}"></canvas></div><div class="rows"><b>${MUS.an && MUS.an.live ? 'ON PREDICTED BEAT' : MIO.play ? 'ON YOUR TAPS' : 'ON THE BEAT'}</b><span>${MIO.play ? mioAnswered() : s.beats + ' / ' + s.planned + ' draws'}</span><b>MAX COMBO</b><span>${s.combo} 連</span><b>DRAWS</b><span>${Object.entries(s.mix || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${{ senko: 'Senkō', stop: 'Setsuna', midare: 'Midare', meteor: 'Tsuiraku', kaze: 'Kazekiri', kama: 'Kamaitachi', kasumi: 'Kasumi', senba: 'Senba', mugen: 'Mugen' }[k] || k} ${n}`).join(' · ')}</span>${mioCardRows()}</div>
+<div class="foot">${mioFoot()}</div>`, '.foot button');
   const pc = MUS.el.querySelector('canvas.poster'); if (pc) try { musPoster(pc); } catch (e) { pc.remove(); }
+  panelFit(MUS.el);   /* again, now that the poster has its drawn size: where its width is not set by the card (a tablet), the card was measured with an empty canvas and the taps' rows could run under the buttons */
+  const sc = MUS.el.querySelector('canvas.strip'); if (sc) try { mioStrip(sc); } catch (e) { sc.remove(); }
 }
 function quitToTitle() {   /* leave a paused game for the title: the same clean slate as after a death, without the results */
   if (G.music) { musToTitle(); return; }
@@ -7765,6 +8097,7 @@ function drawMusHUD() {
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, yy, x1 - x0, th);
   ctx.fillStyle = COL.red; ctx.fillRect(x0, yy, (x1 - x0) * k, th);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
+  mioHUD(x0, x1, y); mioSky(); mioFx(); mioKeep();
   if (hov) { const ts = musSeekAt(mp[0], mp[1]), mx = clamp(mp[0], x0 + 18 * DPR, x1 - 18 * DPR); ctx.fillStyle = hudInk(.85); ctx.fillRect(clamp(mp[0], x0, x1) - DPR, y - 5 * DPR, 2 * DPR, 12 * DPR); txt(Math.floor(ts / 60) + ':' + String(Math.floor(ts % 60)).padStart(2, '0'), mx, y - 16 * DPR, 11, hudInk(.85), 'center', 700); }
 }
 addEventListener('keydown', e => {
