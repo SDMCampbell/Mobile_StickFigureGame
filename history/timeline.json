@@ -1,5 +1,5 @@
 {
- "current_best": 340,
+ "current_best": 341,
  "versions": [
   {
    "version": 0,
@@ -4091,6 +4091,18 @@
    "featured": false,
    "note": "Filmed at full size (2.85 to 3.95 s of Doog Goes Round, every thirtieth of a second). Found: the man's stroke was drawn at the place the samurai had stood, 24 units from where the sway left him, so the white arc lay across his body and the dodge read as a hit; and the sway began three hundredths of a second before the beat, with the blade already falling. Now the stroke is drawn at the reach of the man's own blade (it falls short of him), the sway carries him 36 units instead of 24 and begins nine hundredths before the beat. Filmed again: the man reddens and rears up for four tenths of a second, the samurai's body goes back with the front foot trailing as the arm comes down, and the arc falls in the gap between them. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms; roam counts as v339.",
    "path": "versions/v340/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 341,
+   "cycle": 57,
+   "title": "The movement has its own small sounds",
+   "direction": "sound",
+   "hypothesis": "A flash step, a leap, a landing and a dodge each need a voice, or the roam is a silent film laid over the song; but every one must sit far under a cut so the few cuts still own the passage.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Measured first: the footstep the leap used is 60 dB down, which is to say silent, and the flash step made no sound at all. Four new voices: flit (air snapping shut, then a foot) for the flash step, hop for the take-off, thud for the landing, cloth for the sway. Rendered offline and measured over their loudest twentieth of a second: flit -30 dB, hop -30, thud -32, cloth -37, against a cut at -13 and a man's swing at -22, so the loudest of them is 16 dB under a cut and 8 under the swing it answers. Flit cannot sound twice within 60 ms. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms, no script errors. Not verified: I measured these sounds, I did not hear them; whether they sit well in the mix of each song is for a listener.",
+   "path": "versions/v341/index.html",
    "date": "2026-12-24"
   }
  ]
