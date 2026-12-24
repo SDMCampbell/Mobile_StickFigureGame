@@ -7067,7 +7067,7 @@ function musSeek(ts) {
 }
 function musSeekAt(x, y) {   /* the second of the song under a press, or null: the line at the foot in play (a finger gets a taller strip than a mouse), the bar of the pause screen */
   const an = MUS.an, b = G.mode === 'pause' ? MUS.pbar : G.mode === 'play' ? MUS.fbar : null; if (!G.music || !an || an.live || !b || MUS.ended || T.real - b.at > 250) return null;
-  const pad = (touchSeen ? 18 : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad - (b.up || 0) || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
+  const pad = (touchSeen ? (MIO.on && G.mode === 'play' ? 9 : 18) : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad - (b.up || 0) || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
   return clamp((x - b.x0) / Math.max(1, b.x1 - b.x0), 0, 1) * an.dur;
 }
 function musToTitle() {

@@ -1,5 +1,5 @@
 {
- "current_best": 392,
+ "current_best": 393,
  "versions": [
   {
    "version": 0,
@@ -4703,6 +4703,18 @@
    "featured": false,
    "note": "Tested at 390x844 with the store set by hand before picking the song: not JSON, an array, an entry of the wrong shape: the song starts with no taps and no error; an entry with numbers, text, negatives, a time past the song's end and unsorted values: only the valid times are read, in order (1.0, 1.01 dropped as a double, 3.0, 5.0). Fourteen entries stored, one of them null: after a save twelve remain, this song's among them, the oldest and the broken one gone (before this round a null entry made the tidy-up throw and nothing was saved). Storage made to throw on every call: 20 taps recorded, pause and resume fine, My version plays them; they are lost when the page closes, which is the most that can be done. The cap: 4000 taps 9.5 ms apart are planned in 15 ms as 197 steps. No errors in any case.",
    "path": "versions/v392/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 393,
+   "cycle": 65,
+   "title": "Speed measured; a thinner skip strip while tapping",
+   "direction": "core interaction",
+   "hypothesis": "Two open points from the edge-case rounds. The new drawing (row, line, sky words, ripples) must not cost frames on a phone. And the first tap after a pause can still land on the song's line and skip the song: a thinner press strip while the box is ticked makes that less likely.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Speed: the same frame of Doog Goes Round drawn 120 times, alternately with the box off and with it ticked (row up, line with a tap on every beat, sky words, a ripple), the canvas forced to finish each time: 390x844 at 2x: 33.5 ms against 34.3 ms (+2.4%); at 3x: 31.3 against 31.8 (+1.6%); 1280x800: 81.3 against 82.4 (+1.4%). These are software-rendered frames in the test machine, slow in themselves; the difference is what counts. The line with 4000 taps costs the same (it only looks at the taps in view); the pause screen's whole-song row with 4000 marks takes 0.2 ms; planning 4000 taps takes 15 ms once. Strip: while the box is ticked, a finger's press strip on the song's line is 9 px either side instead of 18 (everything below the line still counts). A first press 14 px above the line is now a tap (it was a skip); a deliberate press on the line after a pause still skips (to 29.1 s in the test). No errors. Not measured: frame time on a real phone's GPU.",
+   "path": "versions/v393/index.html",
    "date": "2026-12-24"
   }
  ]
