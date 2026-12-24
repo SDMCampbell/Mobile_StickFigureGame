@@ -1,5 +1,5 @@
 {
- "current_best": 357,
+ "current_best": 358,
  "versions": [
   {
    "version": 0,
@@ -4295,6 +4295,18 @@
    "featured": false,
    "note": "First a last look at the solos, untouched since v332: showpieces in solos are 33 of 52 cuts in Doog Goes Round, 15 of 22 in Dani's Eyebrow, 10 of 14 in Chord's Prayer, 5 of 8 in Country Yeet, against 0 to 4 in the sung parts; nine seconds of Doog Goes Round's long solo filmed (171 to 180 s): ranks, Tsumuji, the vanishing step, Kasumi's four figures, Kagero's mirage; it reads as the show it is meant to be and I changed nothing. Then the camera setting, with a new switch in the play-through tool. At light and cine the quiet parts play as at max. At off the frame still drew back: now it stays where the player has put it and the movement fits itself to the narrower picture (23 flash steps, 9 leaps, 4 ducks in Doog Goes Round's quiet parts; never nearer than 41 px to the screen's edge; landscape 206 px). All planned cuts made at every setting. FOUND, NOT THIS RUN'S: with the camera setting off, the time-stop set piece lands 465 ms before its beat (Doog Goes Round 209.8 s, Country Yeet 136.0 s), and on a landscape screen 64 of Doog Goes Round's steps land about 145 ms early. The run's first version (v327) does exactly the same, so it predates the instrumental-parts work; next round looks at it. Six songs at the default setting, 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v357/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 358,
+   "cycle": 60,
+   "title": "With the camera setting off, cuts land on the beat again",
+   "direction": "timing",
+   "hypothesis": "The early cuts found last round have one cause: the timing model assumes the camera's hold on a rank, which the off setting removes.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Cause found by reading the step itself: with the camera setting off, a step through a rank never holds the rank frozen (mvSenko's own switch), it cuts as it passes. The song's timing model did not know: it released those steps a rank's hold early (about 145 ms), and released the time-stop set piece its whole stop early (465 ms), though with the setting off there is no stop. On an upright phone Music Play rarely stands men in ranks deep enough for the first, so there it showed only in the set piece; on a landscape or desktop screen it was dozens of cuts. Older than this run (v327 does the same, so main does). Fix, three conditions that only apply when the setting is off: the model does not count a rank's hold, does not wait for a rank to form, and times the set piece as the plain step it then is. Measured with the setting off: Doog Goes Round 390x844 worst cut 465 ms early to 17 ms; at 844x390 67 cuts over 30 ms off (mean 60 ms early) to none; Country Yeet's set piece 466 ms early to on time; Dani's Eyebrow at 1280x800 mean 42 ms early, worst 465, to mean 1 ms, worst 18; the other songs unchanged and on time. All six songs with the setting off: all planned cuts made, misses 0, largest distance from the beat 24 ms. Default setting, six songs at 390x844: identical to before (all cuts made, misses 0, 24 ms). Light and cine were already right.",
+   "path": "versions/v358/index.html",
    "date": "2026-12-24"
   }
  ]

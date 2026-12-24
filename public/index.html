@@ -6312,12 +6312,12 @@ function musGeo(dir, thin) {   // where a Senkō toward dir would end and who st
   if (R > 1.02 && !thin) { const sp = 190 * (R - 1) * (1 + 0.16 * f); let far = 0; for (const e of enemies) { if (e.dead || e.frozen || e.y > 75 || e === tgt) continue; const d = (e.x - tgt.x) * dir; if (d > 0 && d <= sp) { far = Math.max(far, d); swath++; } } x1 = tgt.x + dir * (far + 46); }
   const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
   const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b);
-  return { f, tgt, x1, sw: swath >= 2, n: path.length };
+  return { f, tgt, x1, sw: swath >= 2 && SET.kcam !== 'off', n: path.length };   /* (v358) with the camera setting off mvSenko never holds a rank (its sw1): the step cuts as it passes, so it must be timed as a plain step, not released a rank's hold early */
 }
 function musLat(e, fdt, kind, thin) {   // how long after the release the first cut lands, at full speed, in whole frames
   const fr = v => Math.max(1, Math.ceil(v / fdt - 1e-6)) * fdt, dir = sgn(e.x - P.x) || 1, g = musGeo(dir, thin); if (!g) return 0;
   const mdt = Math.max(68, 105 - 9 * g.f) / 1000;
-  if (kind === 'stop') { const trav = clamp(120 + 6 * g.n, 130, 195) * (g.f ? 0.9 : 1); return fr(Math.max(34 + trav + (g.f || (g.n < 2 && R >= 1.3) || SET.kcam === 'light' ? 66 : 84), MUS.stopMs || 0) / 1000); }
+  if (kind === 'stop' && SET.kcam !== 'off') { const trav = clamp(120 + 6 * g.n, 130, 195) * (g.f ? 0.9 : 1); return fr(Math.max(34 + trav + (g.f || (g.n < 2 && R >= 1.3) || SET.kcam === 'light' ? 66 : 84), MUS.stopMs || 0) / 1000); }
   if (g.sw) return fr(mdt) + fr(0.045);   // through a rank: they are frozen as he passes, and the first falls 45 ms after he arrives
   const d = Math.abs(g.tgt.x - P.x), need = d - 22 - 10 * g.tgt.d.sc; if (need <= 0) return 0;
   const k = 1 - Math.cbrt(1 - Math.min(0.999, need / Math.abs(g.x1 - P.x)));
@@ -6538,7 +6538,7 @@ function musLead(h, fdt) {   /* seconds from a release now to the draw's first k
     if (!h.thin) {
       if (g && g.sw) return musLat(e, fdt, k);
       const swLat = fr(Math.max(68, 105 - 9 * (g ? g.f : 0)) / 1000) + fr(0.045);
-      if (R > 1.02 && MUS.tNow + swLat + fdt * 0.5 < h.t) return swLat;   // still time for the rank to form
+      if (R > 1.02 && SET.kcam !== 'off' && MUS.tNow + swLat + fdt * 0.5 < h.t) return swLat;   // still time for the rank to form
       h.thin = 1;
     }
     return musLat(e, fdt, k, true);
