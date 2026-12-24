@@ -5529,13 +5529,13 @@ function pauseMenuLayout(items, coarse) {
   const r = clamp((room - lab) / 2.15, (G.pSongC ? 24 : 34) * d, Math.min(W * 0.2, 190 * d)), ecy = top + Math.max(0, (room - lab - 2 * r) * 0.5) + r;
   return { out, r, ecx: W / 2, ecy, lift };
 }
-function pauseSongLine(cx, y, a) {   /* Music Play pause: which song, and where in it (the sky title steps aside while the painting is lifted) */
+function pauseSongLine(cx, y, a, lim) {   /* Music Play pause: which song, and where in it (the sky title steps aside while the painting is lifted) */
   const an = MUS.an, t = Math.max(0, musClock()), f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
   const sz = labSz(12, 13) * menuK(), maxW = Math.min(W * 0.84, 420 * DPR); let name = '♪ ' + (MUS.name || 'song');
   ctx.font = `700 ${Math.round(sz * FS)}px ${FONT}`; while (name.length > 6 && ctx.measureText(name).width > maxW) name = name.slice(0, -2) + '…';
   const y1 = y + 28 * FS * menuK(); txt(name, cx, y1, sz, 'rgba(239,230,210,.86)', 'center', 700, a);
   if (an.live || !an.dur) return;
-  const mio = mioRow(), bw = Math.min(maxW, (mio ? 300 : 220) * DPR * menuK()), y2 = y1 + (16 + 18 * mio) * FS * menuK(), k = clamp(t / an.dur, 0, 1);   /* Make It Your Own: his whole-song line stands on the bar, which is wider for it */
+  const mio = mioRow(), bw = Math.min(maxW, (mio ? Math.max(220, Math.min(300, (lim || 1e9) / (DPR * menuK()))) : 220) * DPR * menuK()), y2 = y1 + (16 + 18 * mio) * FS * menuK(), k = clamp(t / an.dur, 0, 1);   /* Make It Your Own: his whole-song line stands on the bar, which is wider for it */
   MUS.pbar = { x0: cx - bw / 2, x1: cx + bw / 2, y: y2, at: T.real, up: mio ? 16 * FS * menuK() : 0 };
   if (mio) mioWhole(cx - bw / 2, cx + bw / 2, y2 - 5 * DPR, a, 9);
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(239,230,210,.28)'; ctx.fillRect(cx - bw / 2, y2, bw, Math.max(1, DPR));
@@ -5562,7 +5562,8 @@ function drawPause(fade) {
   ctx.save(); ctx.translate(cx, cy); ensoStroke(r, -Math.PI * 0.4, -Math.PI * 0.4 + Math.PI * 1.85 * ek, r * 0.16, 'rgba(239,230,210,.85)'); ctx.restore();
   txt('止', cx, cy + r * 0.04, Math.round(r / FS * 0.95), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
   txt('PAUSED', cx, cy + r + 26 * FS, labSz(16, 17) * menuK(), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
-  if (G.music && MUS.an && !G.pSongC) pauseSongLine(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1));
+  if (G.music && MUS.an && !G.pSongC) pauseSongLine(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1), L.out[0][1] > cx ? 2 * Math.min(L.out[0][1] - 12 * DPR - cx, cx - 12 * DPR - SAFE.l * DPR) : 0);   /* beside the plates the wider bar stops short of them */
+  else if (G.music && G.pSongC && mioRow()) mioFootRow(fa * clamp(ek * 1.5, 0, 1));
   ctx.restore(); ctx.globalAlpha = HUDA;
   if (out) return;
   menuClear(); const d = DPR;
@@ -7560,6 +7561,10 @@ function mioStrip(cv) {
   c.strokeStyle = '#efe6d2'; c.lineWidth = 1.5; c.globalAlpha = 0.92; c.beginPath();
   for (let i = 0; i < T2.length; i++) { const x = x0 + (x1 - x0) * clamp(T2[i] / an.dur, 0, 1); c.moveTo(x - sh * 0.14, y - 3); c.lineTo(x + sh * 0.14, y - 3 - sh); }
   c.stroke();
+}
+function mioFootRow(a) {   /* a screen too short for the song's bar on the pause screen: his whole-song line stands on the song's own line at the foot, under the plates (shown, not pressed: END SONG is 5 px away) */
+  const d = DPR, pad = 16 * d, x0 = pad + SAFE.l * d, x1 = W - pad - SAFE.r * d, y = H - 8 * d - SAFE.b * d, k = clamp(musClock() / MUS.an.dur, 0, 1);
+  mioWhole(x0, x1, y, a, 8); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#c8302a'; ctx.fillRect(x0, y - d * 0.5, (x1 - x0) * k, 2 * d); ctx.restore();
 }
 function mioLane(x0, x1, y, lf) {
   const d = DPR, an = MUS.an, t = musClock(), base = y - 9 * d, w = x1 - x0, span = 8, at = 0.75, xn = x0 + w * at, pps = w / span, tL = t - span * at, tR = t + span * (1 - at), A = HUDA * lf;

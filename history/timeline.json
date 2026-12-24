@@ -1,5 +1,5 @@
 {
- "current_best": 393,
+ "current_best": 394,
  "versions": [
   {
    "version": 0,
@@ -4715,6 +4715,18 @@
    "featured": false,
    "note": "Speed: the same frame of Doog Goes Round drawn 120 times, alternately with the box off and with it ticked (row up, line with a tap on every beat, sky words, a ripple), the canvas forced to finish each time: 390x844 at 2x: 33.5 ms against 34.3 ms (+2.4%); at 3x: 31.3 against 31.8 (+1.6%); 1280x800: 81.3 against 82.4 (+1.4%). These are software-rendered frames in the test machine, slow in themselves; the difference is what counts. The line with 4000 taps costs the same (it only looks at the taps in view); the pause screen's whole-song row with 4000 marks takes 0.2 ms; planning 4000 taps takes 15 ms once. Strip: while the box is ticked, a finger's press strip on the song's line is 9 px either side instead of 18 (everything below the line still counts). A first press 14 px above the line is now a tap (it was a skip); a deliberate press on the line after a pause still skips (to 29.1 s in the test). No errors. Not measured: frame time on a real phone's GPU.",
    "path": "versions/v393/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 394,
+   "cycle": 65,
+   "title": "Whole-song line on every pause screen",
+   "direction": "layout",
+   "hypothesis": "The owner asked that when paused the tap line becomes the whole-song line. On phones too short for the pause screen's song bar (375x553, 320x568, 360x640) there was none, and on a landscape phone the wider bar ran behind the plates. Both can be met without moving a plate.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Short upright phones: the whole-song row now stands on the song's own line at the foot of the frame, under the plates, with the played part in red (shown only; it is 5 px from END SONG, so it takes no press). Seen at 375x553, 320x568 and 360x640: 35 marks in place, plates unmoved. Landscape: the bar is 300 px wide only where there is room beside the plates, otherwise it narrows to as little as the 220 px it had before the feature: 256 px at 667x375, 220 px at 568x320, 300 px at 844x390, 390x844 and 1280x800. A press on the row still skips there (27.7 s, 35 taps kept) at all five sizes. Found, older than this run and left alone: at 568x320 the END SONG plate runs off the bottom of the frame (the same in v365).",
+   "path": "versions/v394/index.html",
    "date": "2026-12-24"
   }
  ]
