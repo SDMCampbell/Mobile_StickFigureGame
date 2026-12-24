@@ -1,5 +1,5 @@
 {
- "current_best": 376,
+ "current_best": 377,
  "versions": [
   {
    "version": 0,
@@ -4511,6 +4511,18 @@
    "featured": true,
    "note": "The end card has 'My version \u00b7 50 cuts' as its main button, full width above Again, as soon as the song has a tap. It plays the song again from his taps: the sky says 'My version / 50 cuts, each on your tap' for the first seconds, the tick box row becomes 'My version' with 'cut 18 of 50', and his line shows the cuts coming toward the playhead (bright ahead, dim behind). A press or Y does nothing while it plays (taps stayed 50, box off); pause shows the whole-song row; the song's line still skips. Its own end card says ON YOUR TAPS 50 / 50 cuts and offers 'My version again', 'Back to tapping' (the game's version with the box ticked and his taps kept), Another song, Save poster, Title. Whole path run at 390x844 (touch) and 1280x800 (keys) on the 58 s song: 50 taps, 50 cuts, none missed, no errors. The poster gives up another 58 px for the button row so the card still fits 390x844 and 1280x800. It does not need the full song (the owner left that to me): one tap is enough, and the song plays through with cuts only where he tapped.",
    "path": "versions/v376/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 377,
+   "cycle": 62,
+   "title": "Each tap gets a draw of its own kind",
+   "direction": "content",
+   "hypothesis": "My version with fifty identical steps shows his timing and nothing else. If a tap on one of the game's own moments takes the game's draw for it, and a tap after a silence is staged as a standoff, his version has the game's variety where he and the game agree, and his own shape where they do not.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Three rules, in this order. A tap within half a beat of a draw in the game's plan takes that draw (kind, men, side, camera) moved onto the tap, if he has his blade back from the tap before and will have it back for the tap after; otherwise his taps win and it is a step. A tap after four beats or more of silence is a standoff (letterbox, his eyes, one man). Any other tap is a step through the rank where the field is wide and the next tap is 0.45 s or more away, else a quick single cut. Measured at 390x844: taps placed on the game's own moments with 40 ms of scatter give the game's own mix back (long song: 168 cuts, the Setsuna, the Mugen, both Senba, 32 flurries, as the game's 167); a human-like pattern on the same song: 331 taps, 331 cuts, 48 standoffs, 9 of the game's draws; every second beat on the 58 s song: 61 of 61 with 22 of the game's draws including its Setsuna. In all seven runs every tap in the plan was cut, the largest distance from the tap 19.3 ms (one cut; the rest within 8.3 ms), he was never hit, no errors. With the box never touched the game still plays exactly as v365 (Look It Up: plan and cuts equal, 0 of 5607 frames differ).",
+   "path": "versions/v377/index.html",
    "date": "2026-12-24"
   }
  ]

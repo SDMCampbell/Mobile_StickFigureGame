@@ -28,9 +28,9 @@ The title is a close-up of the samurai smoking a pipe in the rain, with one line
 ## What's in the repo
 
 - `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v376), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow, Benjamin Button Disease, Maybe JFK's Head and the two versions of Athena Bean, the owner's own).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v377), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow, Benjamin Button Disease, Maybe JFK's Head and the two versions of Athena Bean, the owner's own).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v376 (v363 was a testing build that was not released and has no snapshot).
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v377 (v363 was a testing build that was not released and has no snapshot).
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
   - `history/reports/`: write-ups of individual iteration runs.

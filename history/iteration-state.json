@@ -8,23 +8,24 @@
  "run_number": 13,
  "run_start_version": 365,
  "target_version": 401,
- "last_completed_version": 376,
- "strongest_version": 376,
+ "last_completed_version": 377,
+ "strongest_version": 377,
  "in_progress_round": null,
- "next_round_brief": "The owner's whole ask now works end to end. What is thin: every cut in My version is the same quick step (DRAWS: Senk\u014d 50), taps closer than 0.19 s are dropped, and a tap after a long silence gets no build-up. Next: kinds of attack from the taps themselves: the game's own draw where a tap falls on one of its moments and fits, a standoff before a tap that follows a silence, a flurry for a fast run of taps, a big draw on the song's drop if he tapped it.",
+ "next_round_brief": "Cycle 2 closed with the owner's ask working end to end and My version reading as a fight, not a metronome. Cycle 3: fast taps (closer than 0.19 s are still dropped: make runs of them flurries whose hits fall on the taps), more variety for taps that are not on the game's moments, My version from the pause screen, the end card on a short phone, the poster's words for My version.",
  "last_cycle_review": {
-  "cycle": 61,
-  "versions": "v366-v371",
-  "strongest": 371,
+  "cycle": 62,
+  "versions": "v372-v377",
+  "strongest": 377,
   "directions_tried": [
-   "core interaction: a press anywhere is a tap, with redoing a stretch (v368)",
-   "layout: tick box row that steps up for a close-up line (v366, v369), whole-song row on the pause screen (v371)",
-   "content: sky words that change with the count (v367, v370)"
+   "core interaction: taps kept per song on the device (v372), guarded start over (v374), a plan written from the taps (v375)",
+   "layout: his taps on the end card (v373)",
+   "navigation: the My version button, its screen and its end card, back to tapping (v376)",
+   "content: which draw a tap gets (v377)"
   ],
-  "what_worked": "Everything the owner listed up to 'symbols will appear on the timeline' is in and was kept each round: box above the song's line, words under the moon, a blank line that fills with slashes, close-up while playing and whole song when paused. With the box unticked the game plays as v365 (plan and cuts equal on two songs).",
-  "what_did_not": "The whole-song row has no place on the pause screen of a very short phone (375x553). Nothing is kept yet when the song ends or the page closes, and there is no My version.",
-  "next_cycle": "Keeping taps on the device per song, their place on the end card, starting over, what unticking and ticking again do, then one look at a different mark style.",
-  "plan_change": "Order changed from the first plan: the pause screen's whole-song row came in cycle 1 (it is the owner's own answer), so cycle 2 is persistence and the end card."
+  "what_worked": "Writing the director's plan from the taps and leaving everything else to the game: every tap is answered by a cut within a frame, with no special timing code. Taking the game's own draw where a tap falls on one of its moments gives variety for free.",
+  "what_did_not": "Standoffs before every cut (tried in v375) crowd the picture; kept only after a silence. Taps closer than 0.19 s are dropped. The end card is taller than a 375x553 screen.",
+  "next_cycle": "Flurries for fast taps; variety for other taps; My version from the pause screen; short-phone end card; poster words.",
+  "plan_change": "Playback was pulled forward from cycle 3 into cycle 2 because it was the riskiest part; cycles 3 and 4 now refine it."
  },
  "unverified": [
   "All audio (taiko, breath swells, slam thuds) judged by offline render statistics only, not by ear",
@@ -60,6 +61,6 @@
   "Run 13: Make It Your Own was tested with scripted presses in headless Chromium only; tap timing on a real touch screen (latency, feel) and the look on a real phone are not verified"
  ],
  "next_run_starting_brief": null,
- "updated": "2026-12-24T10:38:35-05:00",
+ "updated": "2026-12-24T10:41:47-05:00",
  "run_focus": "Run 13 (6 x 6), owner 2026-12-24: 'New mechanic/feature will be a checkbox on the bottom, just above the progression bar, that says \"Make It Your Own\" - when you click the checkbox, text is going to appear in the sky below the moon above the samurai/men that says \"Tap along to make your own\" + encouraging the user to tap. These taps are going to ultimately be used to make a version of the song/playthrough where the samurai slashes/attacks/moves along to the beat that the user tapped out. When the user checks the checkbox, a new (initially blank) timeline will appear above the current one at the bottom of the screen. As the user taps, symbols will appear on the timeline for the song showing where the slashes are going to be. Once they've done the full song, they can press a button at the end for \"My version\" that will play through using their taps as the key for attacking.' He approved a mockup of the states with three answers: the tap line is a close-up of the last few seconds while the song plays and becomes the whole-song line when the game is paused or the song is over; his taps are kept on the device; whether My version needs the whole song first is left to me. My assumptions, shown to him with the mockup and not objected to: while he taps the samurai keeps fighting the game's own version; a tap anywhere counts except the pause seal, the tick box and the lines; a press on the song's line still jumps there, and taps made after a jump replace the old ones in that stretch; unticking hides his line and keeps his taps; in My version each tap is a cut at that moment and the game still picks which attack and walks the men in. Protect: with the box not ticked Music Play is exactly v365 (the nine songs' cuts, misses 0, distances from the beat), the battle (untouched), the blade rule, reduced motion, the flash guard, frame cost. v363 to v365 were post-run additions (songs); this run starts from v365."
 }

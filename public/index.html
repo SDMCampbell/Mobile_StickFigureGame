@@ -6088,7 +6088,7 @@ const MUS_LEAD = { senko: 0.03, stop: 0.25, midare: 0.117, meteor: 0.317, kaze: 
 const MUS_BOTH = { kama: 1, kasumi: 1, senba: 1, mugen: 1 };
 function musDone(h) {   // seconds after the release until his last planned hit is in and he can draw again
   const k = h.kind, L = h.lead0;
-  return k === 'senko' ? (!h.stand && !h.mio && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
+  return k === 'senko' ? (!h.stand && !(h.mio && h.thin) && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
     : k === 'kama' ? 0.33 : k === 'kasumi' ? Math.max(0.55, 0.07 + 3.5 * (h.sub || 0) + 0.1) : k === 'senba' ? 1.27 : k === 'mugen' ? L + 0.75 : 0.2;
 }
 function musClear(h) {   // after a draw that empties the ground near him, the next rank needs this long (s) to come in
@@ -7641,16 +7641,29 @@ function mioFoot() {   /* the end card's buttons */
    one cut for each, landing on the moment he tapped. The rest of the machinery is the game's own: the score walks a man in for
    every cut, and each release is timed from where that man stands so that the blade arrives on the tap (musTick).
    A tap too close on the one before for him to have his blade back is left out of the plan (plan.skipped counts them). */
+/* WHICH DRAW A TAP GETS — the taps say when; what he does there is read the way the game reads the song:
+   - a tap on one of the game's own moments (within half a beat of a draw in the game's plan for this song) takes that draw, with its men, its
+     side and its camera, moved onto the tap, provided he has his blade back from the tap before and will have it back for the tap after;
+   - a tap after a silence (four beats or more with no tap) is a standoff: letterbox, his eyes, one man, one cut;
+   - any other tap is a step: through the rank where the field is wide and the next tap leaves time, else a quick single cut. */
 function mioPlan(an, taps) {
-  const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - h.lead0;
-  let bi = 0, last = null, side = 1, skipped = 0;
-  for (const t of taps) {
-    if (!(t >= 0.95) || t > an.dur - 0.2) { skipped++; continue; }
-    while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
-    const h = { t, i: an.free || !B.length ? -1 : bi, pos: an.free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: an.free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1 };
-    if (MIO.var === 'stand') h.stand = true;
-    if (last && rel(last) + musDone(last) + 0.03 > rel(h)) { skipped++; continue; }
-    out.push(h); last = h; side = -side;
+  const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0);
+  const T2 = taps.filter(t => t >= 0.95 && t <= an.dur - 0.2), free = an.free || !B.length, own = new Map(), tol = clamp(p * 0.5, 0.1, 0.22);
+  const after = (a, h) => !a || rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h);
+  if (!free && MIO.var !== 'plain') { let j = 0; for (const b of base) { while (j + 1 < T2.length && Math.abs(T2[j + 1] - b.t) <= Math.abs(T2[j] - b.t)) j++;
+    if (T2.length && Math.abs(T2[j] - b.t) <= tol) { const o = own.get(j); if (!o || Math.abs(o.t - T2[j]) > Math.abs(b.t - T2[j])) own.set(j, b); } } }
+  let bi = 0, last = null, side = 1, skipped = T2.length - taps.length;
+  for (let k = 0; k < T2.length; k++) {
+    const t = T2[k], nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b = own.get(k); while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
+    const i = free ? -1 : bi, quick = () => ({ t, i, pos: free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1, thin: 1 });
+    let h = null;
+    if (b) { const c = Object.assign({}, b, { t, i, mio: 1, cine: Object.assign({}, b.cine) }); delete c.echo; delete c.ecT; delete c.rm; delete c.vs; delete c.drop;
+      if (rel(c) > 0.9 && after(last, c) && (nx > 90 || rel(c) + musDone(c) + musClear(c) + 0.03 <= T2[k + 1] - MUS_LEAD.senko)) h = c; }
+    if (!h && !free && (!last || t - last.t >= Math.max(1.6, 4 * p))) { const c = quick(); delete c.thin; c.stand = true; if (after(last, c)) h = c; }   /* after a silence: a standoff */
+    if (!h && !free && nx >= 0.45 && musScl(t) >= 1.25) { const c = quick(); delete c.thin; c.lead0 = 0.167; if (after(last, c)) h = c; }   /* room for a step through the rank */
+    if (!h) { const c = quick(); if (after(last, c)) h = c; }
+    if (!h) { skipped++; continue; }
+    out.push(h); last = h; side = -(h.side || side);
   }
   out.ph = base.ph; out.skipped = skipped; return out;
 }
