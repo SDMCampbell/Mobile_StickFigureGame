@@ -2317,7 +2317,7 @@ function mvMidare(dir) {
   if (tsu) seq = G.musSub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
     id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Midare · Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
-    dir, x0: P.x, cuts: G.musSub ? [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub] : [60, 115, 170, 225, 280, 345], ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
+    dir, x0: P.x, cuts: G.musSub ? (G.musSubs ? [60, 115, 115 + G.musSubs[0], 115 + G.musSubs[0] + G.musSubs[1], 115 + G.musSubs[0] + G.musSubs[1] + G.musSubs[2]] : [60, 115, 115 + G.musSub, 115 + 2 * G.musSub, 115 + 3 * G.musSub]) : [60, 115, 170, 225, 280, 345],   /* musSubs: My version's Midare over four taps, each cut on its own tap */ ci: 0, counter: !!ct, one: !!G.musSub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
     upd(m) {
       if (m.t < 60) { P.x = lerp(m.x0, m.x0 + dir * 26, easeOut(m.t / 60)); setPose('stance', Infinity); }
       while (m.ci < m.cuts.length && m.t >= m.cuts[m.ci]) {
@@ -6360,9 +6360,9 @@ function musCut(h, t, e) {   // release now: the first cut lands on h.t
   } else {
     if (k === 'senba') G.meter = Math.max(G.meter, 50); else if (k === 'mugen') G.meter = 100; else if (G.meter >= 100) G.meter = 99;
     if (MUS_BOTH[k]) P.face = h.side;
-    G.musSub = h.sub ? h.sub * 1000 : 0;
+    G.musSub = h.sub ? h.sub * 1000 : 0; G.musSubs = h.gaps && k === 'midare' ? h.gaps.map(g => g * 1000) : null;
     execRelease({ side: MUS_BOTH[k] && k !== 'mugen' ? 'B' : h.side < 0 ? 'L' : 'R', ms: { midare: 250, meteor: 600, kaze: 900, kama: 60, kasumi: 300, senba: 700, mugen: 1300 }[k] });
-    G.musSub = 0;
+    G.musSub = 0; G.musSubs = null;
   }
   MUS.pend = T.real + musDone(h) * 1000; if (P.act) { h.vr = P.act.vs ? 'shuku' : P.act.vr || P.act.id; if (e) h.d0 = Math.round(Math.abs(e.x - P.act.x0 || 0)); }
   T.slowUntil = T.real; T.slowF = 1; T.sm = 1;
@@ -6375,7 +6375,7 @@ function musForm(h, s2) {   /* where the men of side s2 should stand (distances 
   const k = h.kind, n = h.n || 1, V = VIEW;
   if (k === 'senko' || k === 'stop') return null;
   if (!MUS_BOTH[k] && h.side !== s2) return [];
-  if (k === 'midare') return [40, 56, 72].slice(0, n);
+  if (k === 'midare') return [40, 56, 72, 88].slice(0, n);   /* the fourth man is for My version's Midare over four taps */
   if (k === 'meteor') { const D = clamp(170 * R, 120, V * 0.72); return Array.from({ length: n }, (_, j) => D + (j - (n - 1) / 2) * 13); }
   if (k === 'kaze') { const z = Math.min(330 * R, V * 0.92); return Array.from({ length: n }, (_, j) => 60 + (z - 60) * j / Math.max(1, n - 1)); }
   if (k === 'kama') return [42 * R, 78 * R].slice(0, n);
@@ -6978,7 +6978,7 @@ function musTick(rdt) {
     MUS.stopMs = h.stopMs || 0;
     if (h.kind === 'senko' && T.real < (G.flowT || 0)) G.flowT = Math.max(G.flowT, T.real + 250);   /* steps on the beat are in rhythm: the chain cannot lapse while his next step is being timed */
     MUS.tNow = t; let lat = musLead(h, fdt);
-    if (lat === null && h.mio && h.kind !== 'senko' && h.kind !== 'stop' && t + (h.lead0 || 0.3) + fdt * 0.5 >= h.t) { h.kind = 'senko'; h.lead0 = MUS_LEAD.senko; h.n = 1; h.thin = 1; h.show = 0; h.cine = {}; h.fell = 1; lat = musLead(h, fdt); }   /* My version: the moment to begin a great draw has come and the men are not where it needs them (his last step carried him too far from them): the tap gets a quick cut instead of nothing */
+    if (lat === null && h.mio && h.kind !== 'senko' && h.kind !== 'stop' && t + (h.lead0 || 0.3) + fdt * 0.5 >= h.t) { const rest = h.gaps || (h.run > 1 ? Array(h.run - 1).fill(h.sub) : null); h.kind = 'senko'; h.lead0 = MUS_LEAD.senko; h.n = 1; h.thin = 1; h.show = 0; h.cine = {}; h.fell = 1; h.run = 0; h.gaps = null; if (rest) { let x = h.t, j = MUS.hi; for (const g of rest) { x += g; pl.splice(++j, 0, Object.assign({}, h, { t: x, cine: {} })); } }   /* a draw that stood for several taps: each of its other taps gets its own quick cut too */ lat = musLead(h, fdt); }   /* My version: the moment to begin a great draw has come and the men are not where it needs them (his last step carried him too far from them): the tap gets a quick cut instead of nothing */
     const pc = t + (lat === null ? 0 : lat);   // where the first cut would land if released now
     if (pc + fdt * 0.5 < h.t) break;   // the next frame lands closer
     MUS.hi++;
@@ -7474,7 +7474,9 @@ async function musLoad(ab, name) {
    Drawn: mioHUD (the row: box, count, From the top, My version / Back to tapping), mioLane (the close-up line), mioWhole (the whole-song row on the pause screen;
    mioFootRow on phones too short for it), mioSky and mioWords (the sky), mioFx (the ring where a tap lands). End card: mioCardRows, mioStrip, mioFoot, mioClear.
    My version: mioMine starts it; mioPlan writes the director's plan from the taps (mioBias first takes out a hand that is steadily early or late); mioBack returns to tapping.
-   Outside this block: musStart takes mioPlan when MIO.play; musTick gives a tap a quick cut when its great draw has no men in reach (h.mio only); musDone, musScore, buzz,
+   Steady tapping is read in FIGURES (v402, in mioPlan): steps, Kamaitachi, Kasumi, Tsuiraku and a Midare over four taps, so that one kind of cut does not answer every tap.
+   Outside this block: musStart takes mioPlan when MIO.play; musTick gives a tap a quick cut when its great draw has no men in reach (h.mio only); mvMidare takes each cut's
+   time from G.musSubs for a Midare over four taps, and musForm stands a fourth man for it; musDone, musScore, buzz,
    musPoster, pauseSongLine, musSeekAt, panelFit's second call in musResults, the pointerdown and keydown handlers (Y, V, T and the draw keys) and menuSpeak each carry a line
    for it. MIO.var is a test switch, never set in play. */
 const MIO = { play: false, on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
@@ -7713,31 +7715,58 @@ function mioPlan(an, taps) {
   const bias = MIO.var === 'nobias' ? 0 : mioBias(an, taps); if (bias) taps = taps.map(t => t - bias);
   const base = musPlan(an), out = [], B = an.beats || [], p = an.period || 0.5, sub = clamp(p * (p < 0.4 ? 0.5 : 0.25), 0.07, 0.17), rel = h => h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0);
   const T2 = taps.filter(t => t >= 0.95 && t <= an.dur - 0.2), free = an.free || !B.length, own = new Map(), tol = clamp(p * 0.5, 0.1, 0.22);
-  const after = (a, h) => !a || rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h);
+  /* how soon after a draw's first cut the next may be released. For the draws a steady hand is given (the quick step, and the figures below) this is measured, not reckoned:
+     with a tap every 0.23 s each of them, and the tap after it, still landed on time. The game's own reckoning (musDone + musClear) is kept for everything else. */
+  const busy = a => a.kind === 'senko' && a.thin ? (MIO.tb || 0.07) : a.run && a.kind === 'midare' ? 3 * a.sub + (MIO.mb || 0.17) : a.run && a.kind === 'kaze' ? (a.run - 1) * a.sub + (MIO.kb || 0.17) : !a.fg ? null : a.kind === 'kama' ? 0.19 : a.kind === 'kasumi' ? 0.22 : null;
+  const after = (a, h) => { if (!a) return true; const bz = (h.kind === 'senko' && h.thin) || h.fg ? busy(a) : null;   /* only for a light draw: a line of ten still needs the ground refilled */ return bz !== null ? a.t + bz <= rel(h) + 1e-6 : rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h); };
+  const rf = musRng((T2.length * 7919 + Math.round((T2[0] || 0) * 1000) + Math.round(an.dur * 10)) | 0); let cool = 0, lastFig = '', stepsLeft = 0, nKama = 0, nMid = 0, nMet = 0, nStep = 0;
   if (!free && MIO.var !== 'plain') { let j = 0; for (const b of base) { while (j + 1 < T2.length && Math.abs(T2[j + 1] - b.t) <= Math.abs(T2[j] - b.t)) j++;
     if (T2.length && Math.abs(T2[j] - b.t) <= tol) { const o = own.get(j); if (!o || Math.abs(o.t - T2[j]) > Math.abs(b.t - T2[j])) own.set(j, b); } } }
   let bi = 0, last = null, side = 1, voc = 0, skipped = taps.length - T2.length;
   for (let k = 0; k < T2.length; k++) {
     const t = T2[k]; let run = 1; while (k + run < T2.length && run < 10 && T2[k + run] - T2[k + run - 1] < 0.19) run++;
-    const nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b = run > 1 ? null : own.get(k); while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
+    const nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b0 = run > 1 ? null : own.get(k), b = b0 && b0.kind === 'senko' && !b0.stand && MIO.var !== 'novoc' ? null : b0;   /* the game's plain step is no draw to take: the figures below decide */ while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
     const i = free ? -1 : bi, quick = () => ({ t, i, pos: free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1, thin: 1 });
     let h = null;
-    if (run > 1 && MIO.var !== 'norun') for (const kind of run === 4 ? ['midare', 'kaze'] : ['kaze', 'midare']) {   /* Midare always makes four cuts, so it is the first choice only for four taps; the line (one man a tap) has the longer wind-up and may not fit */
+    const rg = run > 1 ? (T2[k + run - 1] - t) / (run - 1) : 0;
+    if (run > 1 && MIO.var !== 'norun') for (const kind of run === 4 ? ['midare', 'kaze'] : rg >= 0.1 ? ['kaze'] : ['kaze', 'midare']) {   /* Midare always makes four cuts, so it is the first choice only for four taps. Where the line (one man a tap) has no room for its wind-up, taps a tenth of a second apart or more are each a quick step (measured: they land), and only a faster flurry falls back on Midare */
       const c = quick(), g = clamp((T2[k + run - 1] - t) / (run - 1), 0.07, 0.17); delete c.thin; c.kind = kind; c.lead0 = MUS_LEAD[kind]; c.n = run; c.sub = g; c.run = run;
       if (rel(c) > 0.9 && after(last, c)) { h = c; k += run - 1; break; } }
     if (b) { const c = Object.assign({}, b, { t, i, mio: 1, cine: Object.assign({}, b.cine) }); delete c.echo; delete c.ecT; delete c.rm; delete c.vs; delete c.drop;
       if (rel(c) > 0.9 && after(last, c) && (nx > 90 || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) h = c; }
-    if (!h && !free && (!last || t - last.t >= Math.max(1.6, 4 * p))) { const c = quick(); delete c.thin; c.stand = true; if (after(last, c)) h = c; }   /* after a silence: a standoff */
-    if (!h && !free && MIO.var !== 'novoc' && last && t - last.t >= 0.5 && nx >= 0.55 && (an.energy[bi] || 0) >= 0.45) {   /* room on both sides, and the song is up: every other such tap takes a draw that lands in one moment */
-      const kind = [null, 'kama', null, 'meteor'][voc++ % 4]; if (kind) { const c = quick(); delete c.thin; c.kind = kind; c.lead0 = MUS_LEAD[kind]; c.n = kind === 'meteor' ? 2 : 1; c.show = 1;
-        if (rel(c) > 0.9 && after(last, c) && rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko) h = c; } }
-    if (!h && !free && nx >= 0.45 && musScl(t) >= 1.25) { const c = quick(); delete c.thin; c.lead0 = 0.167; if (after(last, c)) h = c; }   /* room for a step through the rank */
-    if (!h) { const c = quick(); if (after(last, c)) h = c; }
+    if (!h && !free && (!last || t - last.t - (last.run ? (last.run - 1) * last.sub : 0) >= Math.max(1.6, 4 * p))) { const c = quick(); delete c.thin; c.stand = true; if (after(last, c)) h = c; }   /* after a silence: a standoff */
+    /* FIGURES (v402) — a steady hand used to get the same quick step on almost every tap (93% of them at a tap a beat), because the planner reckoned every other draw too long
+       to fit between two taps. Measured, five of them fit. So where a tap has no draw yet, the taps are read in figures, and no figure follows itself: a few quick steps;
+       a step that is seen as Uragiri (gone, and behind his man); Kamaitachi or Kasumi on one tap, likelier on a bar line and where the song is loud; Tsuiraku where there is
+       room for its leap; and a Midare stretched over four even taps, a different cut on each, standing his ground. The dice are seeded by the taps: the same taps, the same fight. */
+    if (!h && MIO.var !== 'novoc' && MIO.var !== 'plain') {
+      const pg = k > 0 ? t - T2[k - 1] : 99, en = free ? 0.5 : an.energy[bi] || 0, db = !free && ((bi - an.down) % 4 + 4) % 4 === 0 && Math.abs(B[bi] - t) < 0.2 * p, fig4 = () => { if (k + 3 >= T2.length) return null; const g = [T2[k + 1] - t, T2[k + 2] - T2[k + 1], T2[k + 3] - T2[k + 2]], lo = Math.min(...g), hi = Math.max(...g); return lo >= 0.2 && hi <= 0.62 && hi <= lo * 1.6 && (k + 4 >= T2.length || T2[k + 4] - T2[k + 3] >= 0.2) ? g : null; };
+      let name = 'steps';
+      if (cool > 0) { lastFig = 'steps'; stepsLeft = Math.floor(rf() * 3); }   /* after a great draw: one to three steps */
+      else if (stepsLeft > 0) stepsLeft--;
+      else { const acc = !!last && pg >= 0.3 && nx >= 0.3, can = [];
+        if (acc && lastFig !== 'kama') can.push(['kama', db ? 3 : 1.5]);
+        if (acc && !free && lastFig !== 'kasumi' && en >= 0.2) can.push(['kasumi', (db ? 3 : 1) * (en >= 0.5 ? 1 : 0.4)]);
+        if (acc && !free && lastFig !== 'meteor' && pg >= 0.5 && nx >= 0.57 && en >= 0.45) can.push(['meteor', 2.5]);
+        if (!!last && pg >= 0.25 && lastFig !== 'midare' && fig4()) can.push(['midare', db ? 4 : 2.5]);
+        if (lastFig !== 'steps' || !can.length) can.push(['steps', 3]);
+        let tot = 0; for (const c of can) tot += c[1]; let r = rf() * tot; name = can[can.length - 1][0]; for (const c of can) { r -= c[1]; if (r < 0) { name = c[0]; break; } }
+        if (name === 'steps') stepsLeft = can.length > 1 ? Math.floor(rf() * 3) : 0; lastFig = name; }
+      const c = quick(); c.fn = name;
+      if (name === 'steps' && !free && nx >= 0.45 && musScl(t) >= 1.25) { delete c.thin; c.lead0 = 0.167; }   /* room for a step through the rank */
+      if (name === 'steps') c.show = nStep++ % 2;   /* every other step may be seen as Uragiri, where one man stands alone before him */
+      else if (name === 'kama') { delete c.thin; c.kind = 'kama'; c.lead0 = MUS_LEAD.kama; c.n = en >= 0.6 ? 2 : 1; c.show = nKama++ % 2; c.fg = 1; }
+      else if (name === 'kasumi') { delete c.thin; c.kind = 'kasumi'; c.lead0 = MUS_LEAD.kasumi; c.n = 3; c.fg = 1; }
+      else if (name === 'meteor') { delete c.thin; c.kind = 'meteor'; c.lead0 = MUS_LEAD.meteor; c.n = 2; c.show = nMet++ % 2; }
+      else if (name === 'midare') { delete c.thin; c.kind = 'midare'; c.lead0 = MUS_LEAD.midare; c.n = 4; c.run = 4; c.gaps = fig4(); c.sub = (c.gaps[0] + c.gaps[1] + c.gaps[2]) / 3; c.show = nMid++ % 2; c.fg = 1; }
+      if (rel(c) > 0.9 && after(last, c) && (name !== 'meteor' || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) { h = c; if (c.run) k += c.run - 1; if (name === 'steps') cool--; else cool = nx < 0.36 ? 2 : 1; }
+    }
+    if (!h) { const c = quick(); if (after(last, c)) { h = c; cool--; } }
     if (!h) { skipped++; continue; }
     out.push(h); last = h; side = -(h.side || side);
   }
   /* the marks of his line in My version: one for every tap that is answered (each tap of a fast run has its own), and where his taps end */
-  const ts = [], big = new Set(); for (const h of out) { if (h.run) for (let j = 0; j < h.run; j++) ts.push(h.t + j * h.sub); else { if (h.kind === 'stop' || h.kind === 'mugen' || h.kind === 'senba' || h.peak === 2) big.add(ts.length); ts.push(h.t); } }   /* big: the taps that fell on the game's great moments (Setsuna, Mugen, Senba, a phrase's peak) */
+  const ts = [], big = new Set(); for (const h of out) { if (h.gaps) { let x = h.t; ts.push(x); for (const g of h.gaps) { x += g; ts.push(x); } } else if (h.run) for (let j = 0; j < h.run; j++) ts.push(h.t + j * h.sub); else { if (h.kind === 'stop' || h.kind === 'mugen' || h.kind === 'senba' || h.peak === 2) big.add(ts.length); ts.push(h.t); } }   /* big: the taps that fell on the game's great moments (Setsuna, Mugen, Senba, a phrase's peak) */
   out.ph = base.ph; out.mio = { ts, big, skipped, bias, end: ts.length ? ts[ts.length - 1] : 0 }; return out;
 }
 /*}MUSMIO*/

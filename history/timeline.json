@@ -1,5 +1,5 @@
 {
- "current_best": 401,
+ "current_best": 402,
  "versions": [
   {
    "version": 0,
@@ -4811,6 +4811,18 @@
    "featured": false,
    "note": "The report is in history/reports/run-13-report.md and the next run's starting brief is in the state file. The game file is v400's, unchanged. All 36 rounds were kept; four ideas were moved away from inside rounds (a plain step for every tap, Midare for every fast run, a My version plate on the pause screen, the first speed figures). Featured versions v366, v368, v369, v371, v375, v376 and v400 were opened and used in v400.",
    "path": "versions/v401/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 402,
+   "cycle": 66,
+   "title": "After run 13: steady tapping is read in figures, so My version stops repeating one cut",
+   "direction": "core interaction",
+   "hypothesis": "The owner tapped Chordy's Got a Kid in Sumter steadily (205 taps) and at least nine cuts in ten of My version were the same quick slash, one way and back. If the planner's reckoning of how long each draw keeps him busy is measured instead of assumed, more of the draws the game already has should fit between steady taps, and the fight should stop repeating without any new animation.",
+   "outcome": "kept",
+   "featured": true,
+   "note": "Reproduced: a tap on every beat of that song (0.43 s apart, 30 ms of jitter, a few extra half-beat taps) gave 169 quick steps in 181 draws (93%) and passed over 11 taps. Cause: the planner allowed a draw only if the game's own reckoning said the samurai would be free again before the next tap, and by that reckoning nothing but the thin quick step fits between taps under about 0.6 s. Measured instead (each kind forced into steady tapping at 0.43, 0.32 and 0.23 s): Kamaitachi, Kasumi, the step through a rank and a Midare stretched over four taps all land on their tap and leave the next tap on time; Tsuiraku needs about 0.57 s; Kazekiri over steady taps misses and is not used. So taps with no draw of their own are now read in figures, and no figure follows itself: one to three quick steps (every other one may be seen as Uragiri where one man stands alone), then Kamaitachi or Maikaze, Kasumi, Tsuiraku or Kuruma where there is room, or a Midare or Tsumuji over four even taps with each cut on its own tap (the cut times come from the taps; a fourth man stands for it). Bar lines and loud passages favour the great draws. The dice are seeded by the taps, so the same taps give the same fight. The passed-over taps followed a fast pair or triple that had become a four-cut Midare whose reckoned length swallowed the next tap: two or three fast taps are now quick steps, and what follows a run is measured. After: the same tapping on that song gives 93 plain steps in 198 taps (47%), 17 Uragiri, 17 Kamaitachi (8 Maikaze), 13 Kasumi, 14 Midare over four taps (7 Tsumuji), 1 Kazekiri; no tap passed over; 197 of 198 taps have a kill within 25 ms. All ten songs, steady tapping: 3,772 taps, all but 2 with a kill within 25 ms, plain steps 38 to 51% of taps, 5 taps passed over (all on Doog Goes Round at 174 BPM, each within 0.1 s of the tap before or inside a combo). Human-like tapping on ten songs: 1,836 of 1,837. Found and fixed on the way: a figure that fell back to a quick cut left its other three taps without one (each now gets its own); the fourth cut of a four-tap Midare had no man (a fourth now stands); in a song with no steady beat Kasumi left the next step without a man (not used there). Whole path at 390x844 and 1280x800, skipping and pausing in My version, the delay correction, fast runs (133 of 133 taps within 25 ms, 123 in v401), a free-time song (39 of 39) and reduced motion pass. With the box untouched all ten songs keep v365's plan and cut times, and a play-through made alone differs in 0 of 3,689 frames. Not verified: how the denser mix reads and feels on a real phone; which figures the owner likes. The mix and its weights are a first choice, his to judge.",
+   "path": "versions/v402/index.html",
    "date": "2026-12-24"
   }
  ]
