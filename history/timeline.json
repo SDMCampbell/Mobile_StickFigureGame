@@ -1,5 +1,5 @@
 {
- "current_best": 350,
+ "current_best": 351,
  "versions": [
   {
    "version": 0,
@@ -4211,6 +4211,18 @@
    "featured": true,
    "note": "The cycle check (landscape and desktop play-throughs, reduced motion, skipping about, quitting mid-leap, 52 battle situations at two sizes against v326) found nothing to fix: all cuts made, swings from standing men 34 to 40 units away at every size, he stays 257 px or more from the edge of a wide screen, battle state the same. So the round went to the dodges. First try: the round of answers made five long with three dodges in it. Counted: no more dodges than before (6 in six songs), because a quiet part's cut cycle leaves room for one answer and most men's cuts fall on the unit where he has to go home. Second try, kept with the first: a cut that falls on that last unit is ducked first, and he is home a quarter of a second after the beat, provided the release is 0.62 s or more away. Counted: Doog Goes Round goes from 2 dodges to 7 (6 ducks, 1 sway) out of 8 cuts at him; the other songs are unchanged at 1 or 2. He is still home 0.43 s or more before every release and never off his mark in a draw. Filmed (9.55 to 10.75 s): flurry, the man rears, he folds under the stroke, and he is home before the cut. Six songs at 390x844: all planned cuts made, misses 0, largest distance from the beat 24 ms.",
    "path": "versions/v350/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 351,
+   "cycle": 59,
+   "title": "Frame cost measured; the movement thins itself on a struggling device",
+   "direction": "performance",
+   "hypothesis": "Flash steps, afterimages, a wider frame with more men in it: the quiet parts may cost more to draw than they did, and a phone that is already dropping frames should not pay for decoration.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "New tool perf12.js: update and draw time for every frame of a window of a song. Doog Goes Round's quiet opening (3 to 35 s, 1,920 frames, 390x844 at 2x): median 2.9 to 3.1 ms a frame against v326's 3.2 to 3.3, 95th percentile 6.9 to 7.6 against 6.3 to 8.3 (two runs each); at 1280x800 2.4 against 2.8. Country Yeet's closing quiet part: 5.1 against 3.9 ms median, the price of four men standing in frame where there were two. So the movement costs nothing that shows; the wide frame's smaller figures pay for it. About 85 frames in that window take over 16.7 ms in this headless browser in both builds alike (the same frames; software drawing), so that is not this run's doing. The change: at the game's lowest quality level, which it drops to by itself when frames run long, a flash step leaves one afterimage instead of three and the leap leaves none. Played three songs with that level forced: all cuts made, same movement, swings from 34 to 43 units. Measured gain from the thinning: none I could detect (1.2 against 1.1 ms); it is a precaution. Six songs at the normal level: all planned cuts made, misses 0, largest distance from the beat 24 ms. Not verified: a real phone; these are desktop-processor timings.",
+   "path": "versions/v351/index.html",
    "date": "2026-12-24"
   }
  ]
