@@ -1062,6 +1062,11 @@ function setPose(name, rate, ms) {
 const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4, shuku: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
 let CRS = 0x2545f491; function crnd() { CRS ^= CRS << 13; CRS >>>= 0; CRS ^= CRS >>> 17; CRS ^= CRS << 5; CRS >>>= 0; return CRS / 4294967296; }   /* dice for things that are only drawn (dust, small gestures): they never touch the game's dice or the variations' */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
+function varGo(k, last) {   /* is this draw's chance variation taken? In the battle: the dice, never twice running. In Music Play the part of the song has decided (h.show, see THE PARTS): the tests' 0 and 1 in VAR still silence and force */
+  const h = G.music ? MUS.cur : null, sh = h ? h.show : undefined;
+  if (sh === 0 && VAR[k] < 1) return false;
+  return !last && vrnd() < VAR[k];
+}
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
 function bladeAt(d) { const p = P.pose; return toWorld(p.hF[0] + Math.cos(p.sw) * d, p.hF[1] + Math.sin(p.sw) * d, P.x, P.y, P.face, 1, 0); }
@@ -2030,7 +2035,7 @@ function mvSenko(dir) {
     const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
     const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !G.music && G.mode === 'play';   // one man, alone on his patch of ground
     /* Music Play's Uragiri: the step itself is untouched (same sweep, same place to stand), so the cut cannot leave its beat; only what is seen differs */
-    um = !!G.music && G.forceVar === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && !G.uraLast && vrnd() < VAR.ura;
+    um = !!G.music && G.forceVar === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && varGo('ura', G.uraLast);
     if (G.forceVar) vr = G.forceVar;
     else if (uraOK && !G.uraLast && vrnd() < (isTell(tgt) ? VAR.kawa : VAR.ura)) vr = 'ura';   /* a man caught mid-swing is the likeliest to find him gone */
     else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
@@ -2287,7 +2292,7 @@ function mvMidare(dir) {
   let seq = pick([['cutHi', 'cutLo', 'cutRise', 'cutSpin', 'cutMid', 'cutHi'], ['cutLo', 'cutHi', 'cutSpin', 'cutRise', 'cutLo', 'cutMid'], ['cutRise', 'cutMid', 'cutLo', 'cutSpin', 'cutHi', 'cutBack']]);
   /* TSUMUJI - by chance the same six cuts are thrown as a whirl: he turns on the spot, back and front by turns, and the blade goes round him in a rising spiral.
      Only the drawing differs: the cut times, the reach and the damage are Midare's. */
-  const tsu = G.mode === 'play' && !G.tsuLast && vrnd() < VAR.tsu; G.tsuLast = tsu;
+  const tsu = G.mode === 'play' && varGo('tsu', G.tsuLast); G.tsuLast = tsu;
   if (tsu) seq = G.musSub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
     id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : ct ? 'COUNTER · MIDARE' : 'MIDARE', sub: tsu ? 'Midare · Whirlwind' : 'Thousand Leaves', t: 0, dur: 520, cancelAt: 390, inv: false,
@@ -2352,7 +2357,7 @@ function mvKaze(dir) {
   const ct = counterFor(dir, 380 * R);
   /* KAGERO - by chance there is no run to see: he is gone from where he stood, a pale image of him is cutting beside every man of the line at once,
      and he is standing at its far end. The line is marked, held and falls exactly as Kazekiri's does. */
-  const kg = G.mode === 'play' && !SET.reduce && !G.kageLast && vrnd() < VAR.kage; G.kageLast = kg;
+  const kg = G.mode === 'play' && !SET.reduce && varGo('kage', G.kageLast); G.kageLast = kg;
   const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
     id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Kazekiri · Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
@@ -2455,7 +2460,7 @@ function mvMeteor(dir) {
   const tx = ct ? ct.x : thickest(dir, VIEW * 0.92, rad * 0.8), cx = tx === null ? P.x + dir * 150 * R : tx, gy = fmHillY(cx);   // gy: he falls onto a rise if there is one
   /* KURUMA - by chance he does not drop straight: he comes down turning over, twice, the blade out like the rim of a wheel.
      He appears, falls and lands exactly when and where Tsuiraku does; only the drawing differs. */
-  const kuru = G.mode === 'play' && !SET.reduce && !G.kuruLast && vrnd() < VAR.kuru; G.kuruLast = kuru;
+  const kuru = G.mode === 'play' && !SET.reduce && varGo('kuru', G.kuruLast); G.kuruLast = kuru;
   return {
     id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : ct ? 'COUNTER · TSUIRAKU' : 'TSUIRAKU', sub: kuru ? 'Tsuiraku · Falling Wheel' : 'Falling Star', t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
     dir, x0, cx, counter: !!ct, stage: 0, camX: x0, hit: new Set(),
@@ -2527,7 +2532,7 @@ function mvKamaitachi() {
   const ct = chordCounter(160 * R), ANG = [0.5, 1.05, 0.3];
   /* MAIKAZE - by chance the draw is seen: he goes up on the spot and over backwards once, the blade drawing a hoop round him, and comes down on the knee
      Kamaitachi ends on. The click and the cuts come when and where Kamaitachi's do. */
-  const mk = G.mode === 'play' && !SET.reduce && !G.maiLast && vrnd() < VAR.mai; G.maiLast = mk;
+  const mk = G.mode === 'play' && !SET.reduce && varGo('mai', G.maiLast); G.maiLast = mk;
   return {
     id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : ct ? 'COUNTER · KAMAITACHI' : 'KAMAITACHI', sub: mk ? 'Kamaitachi · Dancing Wind' : 'Sickle Wind · stationary', t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {
@@ -6212,6 +6217,8 @@ function musPlan(an) {
     if (h.peak === 2) c.imp = c.cut = c.inh = 1; else if (h.peak === 1) c.imp = 1;
     if (h.kind === 'senko' && !h.off && !h.stand && (h.p8 === 6 && h.pos % 2 === 0 || h.p8 === 2 && h.pos === 0)) c.whip = 1;   /* the build's strong beats, and the cut to the reverse shot */
   }
+  /* 6. the parts: where it is sung he keeps to the plain cut (h.show 0: no chance variation); elsewhere the dice, as before */
+  { const pt = musParts(an); if (pt) for (const h of out) { const k = clamp(h.i >= 0 ? barOf(h.i) : 0, 0, pt.length - 1); h.part = h.ec ? h.ec.part : pt[k]; if (h.part === 'S') h.show = 0; } out.parts = pt; }
   out.ph = bs.map((_, k) => phOf(k)); for (const k in ecBar) out.ph[k] = out.ph[ecBar[k]];
   out.forEach(h => { if (h.ec) { h.echo = 1; delete h.ec; } });
   return out;
@@ -7330,6 +7337,24 @@ function musSec(t) {   // the movement now: 序 before the first peak while it i
   let k = 0; while (k + 1 < o.length && o[k + 1].t0 <= t) k++;
   return o[k] || { g: '序', t0: 0 };
 }
+/* THE PARTS (run 12) — a song is not only loud and quiet: it is sung, or it is not. Since v326 the game hears the voice bar by bar (an.bars[k].v), and the owner chose what each
+   part is for: where it is SUNG the voice leads and he keeps to his plainer cuts; a loud instrumental part is his SOLO (the showpiece versions of his draws); a quiet
+   instrumental part is the ROAM (the camera draws back, the cuts thin out and he moves). Once per song, per bar: 'S' sung, 'L' solo, 'Q' roam, and 'N' for a quiet bar or
+   two without the voice that is too short to be a part of its own (it is staged as it always was). A lone unsung bar between two sung ones that still half-hears the voice
+   (v >= 0.3) is a breath in the line, not a solo. A song the game cannot hear the voice of (another sample rate, a live source, no pulse) has no parts: null. */
+function musParts(an) {
+  if (MUS.prt && MUS.prt.an === an) return MUS.prt.pt;
+  let pt = null;
+  if (an.voc && !an.free && !an.live && an.bars.length) {
+    const bs = an.bars, lv = musMoves(an).lv, n = bs.length, sg = bs.map(b => b.v >= 0.5);
+    for (let k = 1; k < n - 1; k++) if (!sg[k] && sg[k - 1] && sg[k + 1] && bs[k].v >= 0.3) sg[k] = true;
+    pt = bs.map((b, k) => sg[k] ? 'S' : lv[k] >= 1 ? 'L' : 'q');
+    for (let k = 0; k < n; ) { if (pt[k] !== 'q') { k++; continue; } let j = k; while (j < n && pt[j] === 'q') j++;   /* a roam needs room: two bars and three and a half seconds */
+      const dur = (j < n ? bs[j].t : an.dur) - bs[k].t, c = j - k >= 2 && dur >= 3.5 ? 'Q' : 'N'; for (let i = k; i < j; i++) pt[i] = c; k = j; }
+  }
+  MUS.prt = { an, pt }; return pt;
+}
+function musPartAt(t) { const an = MUS.an, pt = an ? musParts(an) : null; if (!pt) return ''; const bs = an.bars; let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++; return pt[k]; }
 function musMoves(an) {   /* once per song: each bar's movement — 0 序/間 (quiet), 1 破 (middle), 2 急 (full force) — and the glyph runs for the sky */
   if (MUS.mov && MUS.mov.an === an) return MUS.mov;
   const bs = an.bars, lv = bs.map(x => x.e >= 0.85 ? 2 : x.e >= 0.5 ? 1 : 0);
