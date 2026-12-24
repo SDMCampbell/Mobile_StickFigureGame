@@ -1,5 +1,5 @@
 {
- "current_best": 358,
+ "current_best": 359,
  "versions": [
   {
    "version": 0,
@@ -4307,6 +4307,18 @@
    "featured": true,
    "note": "Cause found by reading the step itself: with the camera setting off, a step through a rank never holds the rank frozen (mvSenko's own switch), it cuts as it passes. The song's timing model did not know: it released those steps a rank's hold early (about 145 ms), and released the time-stop set piece its whole stop early (465 ms), though with the setting off there is no stop. On an upright phone Music Play rarely stands men in ranks deep enough for the first, so there it showed only in the set piece; on a landscape or desktop screen it was dozens of cuts. Older than this run (v327 does the same, so main does). Fix, three conditions that only apply when the setting is off: the model does not count a rank's hold, does not wait for a rank to form, and times the set piece as the plain step it then is. Measured with the setting off: Doog Goes Round 390x844 worst cut 465 ms early to 17 ms; at 844x390 67 cuts over 30 ms off (mean 60 ms early) to none; Country Yeet's set piece 466 ms early to on time; Dani's Eyebrow at 1280x800 mean 42 ms early, worst 465, to mean 1 ms, worst 18; the other songs unchanged and on time. All six songs with the setting off: all planned cuts made, misses 0, largest distance from the beat 24 ms. Default setting, six songs at 390x844: identical to before (all cuts made, misses 0, 24 ms). Light and cine were already right.",
    "path": "versions/v358/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 359,
+   "cycle": 60,
+   "title": "The code's notes and the README say what the run built",
+   "direction": "documentation",
+   "hypothesis": "Thirty rounds of changes left the notes describing the movement as it was at v339, and the README saying nothing about instrumental parts; the next person to open either (Samuel, or a later session) should find what is there now.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "README: the Music Play paragraph now says, in three clauses, how sung, loud instrumental and quiet instrumental passages are staged. In the game file: the head of the movement block gains a map of its parts as they stand (the frame, where he may go, how he goes, what the men do, the order, the sounds, the plan's side) with the names of the functions that hold each, and the choreography note is corrected (the answers are a round of five, with the duck before going home). No change to what the game does: Doog Goes Round and Country Yeet replayed at 390x844, all planned cuts made, misses 0, the same 17 and 22 ms.",
+   "path": "versions/v359/index.html",
    "date": "2026-12-24"
   }
  ]
