@@ -1,5 +1,5 @@
 {
- "current_best": 389,
+ "current_best": 390,
  "versions": [
   {
    "version": 0,
@@ -4667,6 +4667,18 @@
    "featured": false,
    "note": "While the box is ticked and his last tap is less than 1.2 s old, a press on the box or on the song's line is one more tap. Once he has paused his tapping for longer, the box unticks and the line skips as before. Tested at 390x844 and 844x390: 25 presses in rhythm, a third each on the open screen, the song's line and the box: 25 taps, box still ticked, song not moved; 2.5 s after the last tap a press on the line skipped the song (to 40.1 s) and a press on the box unticked it. What it cannot catch: the first tap after a pause, if it lands on the line. No errors.",
    "path": "versions/v389/index.html",
+   "date": "2026-12-24"
+  },
+  {
+   "version": 390,
+   "cycle": 65,
+   "title": "Keyboard only and screen reader, start to finish",
+   "direction": "navigation",
+   "hypothesis": "A player who cannot see the screen ticks the box with Y and taps with the keyboard, but nothing told him his taps were being counted, and the help text did not say which keys tap. If the live line counts at the first, tenth and every twenty-fifth tap, and the help names the keys, he can make a version without seeing the line.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "While the box is ticked the canvas's description reads 'Make It Your Own is ticked: Space, the arrow keys, A and D are taps; Y unticks it', and the live line says 'Make It Your Own: First tap counted', '10 taps counted', '25 taps counted' and so on every 25 (short, so the song's name is not read again each time). Unticked with taps kept it says '40 taps of yours are kept for this song' and the help adds 'V: My version, the song played from your 40 taps'; in My version 'V: back to tapping'. Run with the keyboard alone at 1280x800: Y, forty taps on Space, both arrows, A and D (40 of 40 counted), Y, V, V. Also run under reduced motion at 390x844, whole path: the row steps up at once, the sky words appear at once, the tap ring does not grow, and My version cut 58 of 58 within 0.2 ms; nothing needed changing there. No errors.",
+   "path": "versions/v390/index.html",
    "date": "2026-12-24"
   }
  ]
