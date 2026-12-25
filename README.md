@@ -30,9 +30,9 @@ Make It Your Own: in Music Play a tick box just above the song's line lets the p
 ## What's in the repo
 
 - `wrangler.jsonc`: tells Cloudflare to serve `public/` as the site.
-- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v404), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow, Benjamin Button Disease, Maybe JFK's Head, the two versions of Athena Bean and Chordy's Got a Kid in Sumter, the owner's own).
+- `public/`: the site. Only this folder is deployed. It holds `index.html`, the current game (v405), and `music/`, the example songs for Music Play (Doog Goes Round, Look It Up, Country Yeet, Chord's Prayer, Dani's Eyebrow, Benjamin Button Disease, Maybe JFK's Head, the two versions of Athena Bean and Chordy's Got a Kid in Sumter, the owner's own).
 - `history/`: the development archive. It is not deployed and nothing in the game links to it.
-  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v404 (v363 was a testing build that was not released and has no snapshot).
+  - `history/versions/vN/index.html`: a snapshot of every iteration, v0 to v405 (v363 was a testing build that was not released and has no snapshot).
   - `history/timeline.json`: notes on what each iteration changed and why.
   - `history/iteration-state.json`: checkpoint for the Agile Loops iteration runs that produced the snapshots.
   - `history/reports/`: write-ups of individual iteration runs.
