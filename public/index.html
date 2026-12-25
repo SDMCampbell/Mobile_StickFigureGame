@@ -6963,6 +6963,7 @@ function musTick(rdt) {
   severUpdate(); finaleUpdate();
   const t = musNow(), fdt = Math.max(0.004, rdt / 1000), pl = MUS.plan;
   if (MUS.an && MUS.an.live && musLiveTick(t)) return;
+  mioSpanTick(t); if (mioPartTick(t)) return;   /* Make It Your Own: the stretch being tapped; My version jumped on to its next part (the next frame takes it up there) */
   if (!P.act) G.scl = H > W ? 1 + (musScl(t) - 1) * MUS_PORT_SCL : Math.min(3, musScl(t));   /* an upright phone: the field draws back less, so the fighters stay large in the strip */
   { const b = musBeat(t + fdt), per = MUS.an.period || 0.5;   /* the walkers move after this tick: their tread is set a frame ahead */ const Bt = MUS.an.beats; MUS.bph = MUS.an.free ? t / 0.6 : b.i < 0 ? (t + fdt) / per : b.i + Math.min(0.999, b.age / ((Bt[b.i + 1] || Bt[b.i] + per) - Bt[b.i])); MUS.pulse = 1 - 0.45 * Math.cos(TAU * (MUS.bph % 1)); }   /* the walkers' tread: slowest as the foot lands on the beat */
   musDirTick(t);
@@ -6986,7 +6987,7 @@ function musTick(rdt) {
     h.lat = lat; musCut(h, t, musTarget(h));
   }
   musFinTick(t);
-  if (t > MUS.an.dur + 0.6 && !MUS.ended) musEnd();
+  if (t > mioEndT() + 0.6 && !MUS.ended) musEnd();
 }
 /* THE ENDING (run 11) — a song used to stop with him standing as he stood and the men who were left standing as they stood, and a card a second and a half later. Now, when
    the last planned cut has gone through, the fight is seen to be over. First the men: the nearest break first, then the rest in a wave outward, each in his own time; two
@@ -7001,7 +7002,7 @@ function musFinTick(t) {
       if (MUS.ended && (F.st === 3 && now - F.t3 > (SET.reduce ? 700 : F.left < 1.5 ? 900 : 1250))) { F.res = 1; G.letterT = 0; musResults(); } }
     /* (v317) fitted to what is left of the song: with under a second and a half of it he does not linger (a brisker sheathing, the card sooner); with a long outro he waits,
        low and watchful, and begins 4.2 s before the music ends, so that he finishes with it and not long before */
-    const left = MUS.an.dur - t, short = F.left < 1.5;
+    const left = mioEndT() - t, short = F.left < 1.5;
     if (!F.st && !busy && now - F.t0 > (short ? 220 : 450) && left < 4.2 && (now - F.t0 > 1500 || !enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 150 * R))) { F.st = 1; F.t1 = now; const nf = G.notoForce; G.notoForce = 'front'; G.chiburi = true; P.gs = null; P.act = mvChiburi(SET.reduce ? 1 : short ? 1.1 : 1.45); G.notoForce = nf; }
     if (!F.st && left >= 4.2) { G.chiburi = true; MUS.lowT = now + 450; }   /* waiting for the music: no sheathing flourish yet, and he stays low */
     else if (F.st === 1 && !P.act) { F.st = 2; F.t2 = now; }
@@ -7011,7 +7012,7 @@ function musFinTick(t) {
     return; }
   if (!MUS.plan || MUS.an.live || MUS.an.free) return; const pl = MUS.plan, last = pl[pl.length - 1];
   if (MUS.hi < pl.length || P.act || P.air || P.dead || G.ts || (last && last.rel !== undefined && t < last.rel + musDone(last) + 0.15)) return;
-  MUS.fin = { t0: T.real, t, left: MUS.an.dur - t }; MUS.entQ = [];
+  MUS.fin = { t0: T.real, t, left: mioEndT() - t }; MUS.entQ = [];
   const ms = enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x));
   ms.forEach((e, i) => { if (e.ent && !e.ent.go) { e.dead = true; return; } e.out = { t0: T.real + 240 + i * 105 + musGt(e).rd * 1.3, k: (e.id * 5 + 2) % 3 }; e.mw = null; e.mwK = 0; e.mkH = 0; });
 }
@@ -7058,10 +7059,10 @@ function musStart(at) {   // the world of the normal game, without its waves: th
    forward or back: the song restarts from the bar line at or just before the place asked for, the field is cleared and the director takes the plan up from there, as it
    does at the top of a song. The draws of the first bar and a half after the jump are let go (nobody could walk in for them); the draws already made keep their place in
    the count, the ones jumped over are not counted against him. A skip while paused stays paused. Not while listening along (there is no song to move). */
-function musSeek(ts) {
+function musSeek(ts, raw) {   /* raw: to this very second, not the bar line before it (My version's parts) */
   const an = MUS.an; if (!G.music || !an || an.live || !MUS.buf || MUS.ended || !(an.dur > 6)) return false;
   ts = clamp(ts, 0, an.dur - 4);
-  if (!an.free && an.downbeats && an.downbeats.length) { let b = 0; for (const d of an.downbeats) { if (d <= ts + 0.25) b = d; else break; } ts = b; }
+  if (!raw && !an.free && an.downbeats && an.downbeats.length) { let b = 0; for (const d of an.downbeats) { if (d <= ts + 0.25) b = d; else break; } ts = b; }
   if (ts < 0.3) ts = 0;
   const keep = { kills: G.kills, maxCombo: G.maxCombo, bestSwath: G.bestSwath, score: G.score, heads: G.heads }, old = MUS.plan || [], ok = MUS.kills || [], mode = G.mode, man = MUS.manual !== null;
   const done = new Map(); for (const h of old) if (h.ct !== undefined) done.set(Math.round(h.t * 1000), h);
@@ -7080,6 +7081,7 @@ function musToTitle() {
   if (AC && AC.state === 'suspended') AC.resume();
 }
 function musEnd() {
+  if (MIO.play && MIO.parts && mioEndT() < MUS.an.dur - 0.5) musStop();   /* his part ended before the song: the music, faded out, stops */
   MUS.ended = true; const pl = MUS.plan, hit = pl.filter(h => h.ct !== undefined && Math.abs(h.ct - h.t) <= 0.05).length;
   const mix = {}; for (const h of pl) if (h.ct !== undefined) mix[h.kind] = (mix[h.kind] || 0) + 1;
   MUS.stats = { kills: G.kills, beats: hit, planned: pl.filter(h => !h.skip).length, swath: G.bestSwath || 0, combo: Math.min(G.maxCombo || 0, G.kills || 0), mix };
@@ -7474,16 +7476,18 @@ async function musLoad(ab, name) {
    Drawn: mioHUD (the row: box, count, From the top, My version / Back to tapping), mioLane (the close-up line), mioWhole (the whole-song row on the pause screen;
    mioFootRow on phones too short for it), mioSky and mioWords (the sky), mioFx (the ring where a tap lands). End card: mioCardRows, mioStrip, mioFoot, mioClear.
    My version: mioMine starts it; mioPlan writes the director's plan from the taps (mioBias first takes out a hand that is steadily early or late); mioBack returns to tapping.
+   A part of the song (v404): mioSpanTick keeps the stretches the box was ticked for (MIO.spans), mioParts turns them and the taps into the parts My version plays,
+   mioPartTick jumps over the rest and fades the music where his part ends, mioEndT is where the fight ends (musTick, musFinTick and musEnd ask it).
    Steady tapping is read in FIGURES (v402, in mioPlan): steps, Kamaitachi, Kasumi, Tsuiraku and a Midare over four taps, so that one kind of cut does not answer every tap.
    Outside this block: musStart takes mioPlan when MIO.play; musTick gives a tap a quick cut when its great draw has no men in reach (h.mio only); mvMidare takes each cut's
    time from G.musSubs for a Midare over four taps, and musForm stands a fourth man for it; musDone, musScore, buzz,
    musPoster, pauseSongLine, musSeekAt, panelFit's second call in musResults, the pointerdown and keydown handlers (Y, V, T and the draw keys) and menuSpeak each carry a line
    for it. MIO.var is a test switch, never set in play. */
-const MIO = { play: false, on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0 };
+const MIO = { play: false, on: false, taps: [], box: null, fx: [], pass: null, sn: 0, tapAt: -1e9, msg: null, dirty: false, savedAt: 0, kept: 0, spans: [], sp: null, spT: 0, parts: null };
 function mioOK() { const an = MUS.an; return !!(G.music && an && !an.live && MUS.buf && !MUS.ended); }
 function mioPx(px) { return px * DPR / FS; }   /* txt() sizes by the HUD's scale; the box and its words are sized in css px, as a thumb needs them */
 function mioSet(on) { MIO.on = !!on && mioOK() && !MIO.play; MIO.pass = null; }   /* menuSpeak says it: the live line for the screen names the box when it is ticked */
-function mioSong() { mioSave(); MIO.play = false; MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; MIO.kept = 0; MIO.cleared = false; MIO.armAt = 0; }   /* a new song: its own taps */
+function mioSong() { mioSave(); MIO.play = false; MIO.on = false; MIO.taps = []; MIO.box = null; MIO.fx = []; MIO.pass = null; MIO.sn = 0; MIO.tapAt = -1e9; MIO.msg = null; MIO.kept = 0; MIO.cleared = false; MIO.armAt = 0; MIO.spans = []; MIO.sp = null; MIO.parts = null; }   /* a new song: its own taps */
 /* KEPT ON THE DEVICE — his taps for a song stay in this browser (localStorage 'iai_mio_v1', nothing leaves the device), under the song's
    name and length, as hundredths of a second; the twelve songs tapped most recently are kept. They are written when play stops
    (pause, the end, another song, the page hidden) and every few seconds while he taps, and read when the song is picked again. */
@@ -7492,7 +7496,7 @@ function mioId() { const an = MUS.an; return an && !an.live && an.dur ? (MUS.nam
 function mioStore() { try { const o = JSON.parse(localStorage.getItem(MIO_KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function mioSave() {
   if (!MIO.dirty) return; MIO.dirty = false; MIO.savedAt = performance.now(); const id = mioId(); if (!id) return;
-  try { const o = mioStore(); if (MIO.taps.length) o[id] = { at: Date.now(), c: MIO.taps.slice(0, MIO_MAX).map(t => Math.round(t * 100)) }; else delete o[id];
+  try { const o = mioStore(); if (MIO.taps.length) o[id] = { at: Date.now(), c: MIO.taps.slice(0, MIO_MAX).map(t => Math.round(t * 100)), s: [].concat(...MIO.spans.slice(0, 200).map(q => [Math.round(q[0] * 100), Math.round(q[1] * 100)])) }; else delete o[id];   /* s: the stretches the box was ticked for (v404) */
     const ks = Object.keys(o); if (ks.length > 12) { ks.sort((a, b) => ((o[a] && o[a].at) || 0) - ((o[b] && o[b].at) || 0)); for (const k of ks.slice(0, ks.length - 12)) delete o[k]; }
     localStorage.setItem(MIO_KEY, JSON.stringify(o)); } catch (e) {}
 }
@@ -7500,6 +7504,47 @@ function mioLoad() {
   const id = mioId(); if (!id) return; const r = mioStore()[id]; if (!r || !Array.isArray(r.c)) return; const dur = MUS.an.dur, out = [];
   for (const t of r.c.filter(c => typeof c === 'number' && c >= 0 && c / 100 <= dur).map(c => c / 100).sort((a, b) => a - b)) if (!out.length || t - out[out.length - 1] >= 0.05) out.push(t);   /* whatever is in the store: only numbers inside the song, in order, no two within a twentieth of a second */
   MIO.taps = out.slice(0, MIO_MAX); MIO.kept = MIO.taps.length;
+  const S = []; if (Array.isArray(r.s)) for (let i = 0; i + 1 < r.s.length && S.length < 200; i += 2) { const a = r.s[i] / 100, b = r.s[i + 1] / 100; if (a >= 0 && b >= a && a <= dur) S.push([a, Math.min(b, dur)]); }
+  if (!S.length && MIO.taps.length) S.push([MIO.taps[0], MIO.taps[MIO.taps.length - 1]]);   /* taps kept before v404 carry no stretches: one, from the first tap to the last */
+  S.sort((a, b) => a[0] - b[0]); MIO.spans = S; MIO.sp = null;
+}
+/* THE PART HE MADE (v404) — he can tick the box half way through a song, or untick it before the end. His version is then that part of the song, not the whole of
+   it: watching it he would otherwise see nothing happen until his first tap, and nothing after his last. So the stretches the box was ticked for are remembered
+   (MIO.spans, kept with the taps), and My version plays from two and a half seconds before the first tap of a stretch to a little after its last: where the box
+   was off between two taps for three seconds or more (and the taps are eight or more apart) the song jumps on to the next stretch; a silence with the box ticked
+   is his own and is played. After the last tap the song runs four and a half seconds more, the fight ends as it does at the end of a song, and the music fades.
+   A version that covers the song from near its start to near its end plays as before (MIO.parts is null). */
+function mioSpanTick(t) {   /* each frame of play: the box is ticked at this second of the song */
+  if (!MIO.on || MIO.play || !(t >= 0) || !MUS.an || t > MUS.an.dur) { MIO.sp = null; return; }
+  const S = MIO.spans; let s = MIO.sp;
+  if (!s || t < MIO.spT - 0.3 || t > MIO.spT + 1.5) {   /* just ticked, or the song was skipped: a stretch begins here, or one already known is entered */
+    s = null; for (const q of S) if (t >= q[0] - 0.05 && t <= q[1] + 0.05) { s = q; break; }
+    if (!s) { s = [t, t]; S.push(s); S.sort((a, b) => a[0] - b[0]); if (S.length > 200) S.splice(S.indexOf(s) ? 0 : 1, 1); }
+    MIO.sp = s; }
+  MIO.spT = t;
+  if (t > s[1]) { s[1] = t; const i = S.indexOf(s); while (i + 1 < S.length && S[i + 1][0] <= t + 0.05) { s[1] = Math.max(s[1], S[i + 1][1]); S.splice(i + 1, 1); } if (MIO.taps.length) MIO.dirty = true; }
+}
+const MIO_LEAD = 2.5, MIO_TAIL = 1.5, MIO_OUT = 4.5;
+function mioParts() {   /* the parts of the song his version plays: [{ a, b }] in seconds, or null for the whole song */
+  const T2 = MIO.taps, an = MUS.an, n = T2.length; if (!n || !an || !(an.dur > 10)) return null; const dur = an.dur, S = MIO.spans;
+  const off = (x, y) => { let c = 0; for (const q of S) c += Math.max(0, Math.min(y, q[1]) - Math.max(x, q[0])); return y - x - c; };   /* seconds between x and y with the box not ticked */
+  const out = []; let a = T2[0];
+  for (let i = 1; i < n; i++) if (T2[i] - T2[i - 1] >= MIO_LEAD + MIO_TAIL + 4 && off(T2[i - 1], T2[i]) >= 3) { out.push({ a: a - MIO_LEAD, b: T2[i - 1] + MIO_TAIL }); a = T2[i]; }
+  out.push({ a: a - MIO_LEAD, b: T2[n - 1] + MIO_OUT });
+  for (const p of out) p.a = clamp(p.a, 0, dur - 4.5);
+  if (out[0].a < 4) out[0].a = 0; const L = out[out.length - 1]; if (dur - L.b < 3) L.b = dur;
+  return out.length === 1 && out[0].a === 0 && L.b >= dur ? null : out;
+}
+function mioEndT() { const Ps = MIO.play && MIO.parts; return Ps ? Math.min(MUS.an.dur, Ps[Ps.length - 1].b) : MUS.an.dur; }   /* where the song ends for the fight: its own end, or the end of his part */
+function mioPartTick(t) {   /* each frame of My version: jump over what he did not make, and fade the music out where his part ends before the song does */
+  const Ps = MIO.parts; if (!MIO.play || !Ps || MUS.ended) return false;
+  let k = 0; while (k < Ps.length - 1 && t >= Ps[k].b) k++; const p = Ps[k], now = performance.now();
+  if (t < p.a - 0.6 && now - (MIO.jumpAt || 0) > 400) { MIO.jumpAt = now; if (musSeek(p.a, true)) { MIO.inT = p.a; return true; } }
+  if (MUS.gain && AC) { const last = k === Ps.length - 1, end = mioEndT(); let f = 1;
+    if (last && end < MUS.an.dur - 0.01) f = clamp((end + 0.4 - t) / 1.6, 0, 1); else if (!last) f = clamp((p.b - t) / 0.3, 0, 1);
+    if (MIO.inT !== undefined && MIO.inT > 0) f = Math.min(f, clamp((t - MIO.inT + 0.1) / 0.4, 0.2, 1));   /* and in again after a jump */
+    MUS.gain.gain.value = (G.mute ? 0 : musVol()) * f; }
+  return false;
 }
 function mioKeep() { if (MIO.dirty && (G.mode !== 'play' || MUS.ended || performance.now() - MIO.savedAt > 3000)) mioSave(); }
 addEventListener('resize', () => { MIO.skyY = undefined; MIO.box = null; MIO.btn = null; });   /* the phone is turned: the sky words take their new place at once (they used to glide there across the fight), and the row's old press areas are forgotten */
@@ -7564,7 +7609,7 @@ function mioClear(b) {
   const now = performance.now();
   if (!MIO.armAt || now - MIO.armAt > 4000) { MIO.armAt = now; b.textContent = 'Press again to clear'; b.classList.add('arm'); menuSay('Press again to clear your ' + MIO.taps.length + ' cuts for this song.');
     setTimeout(() => { if (b.isConnected && MIO.armAt && performance.now() - MIO.armAt >= 3990) { MIO.armAt = 0; b.textContent = 'Start over'; b.classList.remove('arm'); } }, 4000); return; }
-  MIO.armAt = 0; MIO.taps = []; MIO.pass = null; MIO.sn = 0; MIO.msg = null; MIO.cleared = true; MIO.dirty = true; mioSave();
+  MIO.armAt = 0; MIO.taps = []; MIO.spans = []; MIO.sp = null; MIO.parts = null; MIO.pass = null; MIO.sn = 0; MIO.msg = null; MIO.cleared = true; MIO.dirty = true; mioSave();
   if (MUS.el && MUS.open) musResults();   /* the card again: the row says cleared, My version is gone from the buttons, focus is on Again */
   menuSay('Your taps for this song are cleared.');
 }
@@ -7675,7 +7720,7 @@ function mioSky() {
 /* The way in is the end card ('a button at the end'): My version, full width above the others, as soon as there is a tap. It plays the
    song again with MIO.play set: no tick box and no tapping, his line shows the cuts coming, the row above it counts them. Its own
    end card offers it again, or Back to tapping (the game's version, with the box ticked). */
-function mioMine() { if (!MUS.an || MUS.an.live || !MIO.taps.length) return; mioSave(); MIO.on = false; MIO.play = true; MIO.playAt = performance.now(); musStart(); }
+function mioMine() { if (!MUS.an || MUS.an.live || !MIO.taps.length) return; mioSave(); MIO.on = false; MIO.play = true; MIO.playAt = performance.now(); MIO.parts = mioParts(); MIO.inT = undefined; MIO.jumpAt = 0; musStart(); if (MIO.parts && MIO.parts[0].a > 0 && musSeek(MIO.parts[0].a, true)) MIO.inT = MIO.parts[0].a; }
 function mioBack(here) { const t = here && MUS.on && !MUS.ended ? musClock() - 3 : 0; MIO.play = false; musStart(); MIO.on = mioOK(); MIO.sn = 0; MIO.msg = null; if (t > 6) musSeek(t); }   /* from the row while his version plays: the song goes on from the bar line three seconds back, box ticked, so the part he was watching is the part he can redo; from the end card: from the top */   /* the sky tells him his cuts are kept and how to change a part */
 function mioAnswered() { const pl = MUS.plan || []; let a = 0, lost = pl.mio ? pl.mio.skipped : 0; for (const h of pl) { if (h.ct !== undefined) a += h.run || 1; else if (!h.skip) lost += h.run || 1; } const n = a + lost; return a + ' of ' + n + (n === 1 ? ' tap' : ' taps') + ' cut'; }   /* taps passed over by a skip along the song's line are not counted either way */   /* My version's first row: how many of his taps were answered */
 function mioSayN() { const n = MIO.sn, m = n >= 25 ? Math.floor(n / 25) * 25 : n >= 10 ? 10 : n >= 1 ? 1 : 0; return !m ? '' : m === 1 ? ' First tap counted.' : ' ' + m + ' taps counted.'; }   /* for a screen reader: the taps are being counted, said at the first, the tenth and every twenty-fifth (not every tap) */
@@ -8095,7 +8140,8 @@ function drawMusHUD() {
   const y = H - 8 * DPR - SAFE.b * DPR, x0 = pad + SAFE.l * DPR, x1 = W - pad - SAFE.r * DPR, k = clamp(t / an.dur, 0, 1);   // the song: a thin line along the foot of the frame, the drops marked in gold
   MUS.fbar = { x0, x1, y: y + DPR, at: T.real }; const mp = MENU.mp, hov = mp && G.mode === 'play' && musSeekAt(mp[0], mp[1]) !== null, th = (hov ? 4 : 2) * DPR, yy = y - (hov ? DPR : 0);
   ctx.fillStyle = 'rgba(11,9,9,.3)'; ctx.fillRect(x0, yy, x1 - x0, th);
-  ctx.fillStyle = COL.red; ctx.fillRect(x0, yy, (x1 - x0) * k, th);
+  if (MIO.play && MIO.parts) { ctx.fillStyle = 'rgba(239,230,210,.55)'; for (const p of MIO.parts) ctx.fillRect(x0 + (x1 - x0) * p.a / an.dur, yy, (x1 - x0) * (Math.min(an.dur, p.b) - p.a) / an.dur, th); }   /* My version of a part of the song: the part, lighter on the line */
+  ctx.fillStyle = COL.red; if (MIO.play && MIO.parts) { for (const p of MIO.parts) if (t > p.a) ctx.fillRect(x0 + (x1 - x0) * p.a / an.dur, yy, (x1 - x0) * (Math.min(t, p.b, an.dur) - p.a) / an.dur, th); } else ctx.fillRect(x0, yy, (x1 - x0) * k, th);
   ctx.fillStyle = COL.gold; for (const d of an.drops) ctx.fillRect(x0 + (x1 - x0) * d / an.dur - DPR, y - 4 * DPR, 2 * DPR, 8 * DPR);
   mioHUD(x0, x1, y); mioSky(); mioFx(); mioKeep();
   if (hov) { const ts = musSeekAt(mp[0], mp[1]), mx = clamp(mp[0], x0 + 18 * DPR, x1 - 18 * DPR); ctx.fillStyle = hudInk(.85); ctx.fillRect(clamp(mp[0], x0, x1) - DPR, y - 5 * DPR, 2 * DPR, 12 * DPR); txt(Math.floor(ts / 60) + ':' + String(Math.floor(ts % 60)).padStart(2, '0'), mx, y - 16 * DPR, 11, hudInk(.85), 'center', 700); }
