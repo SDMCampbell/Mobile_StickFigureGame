@@ -7520,8 +7520,9 @@ function mioSave() {
     const ks = Object.keys(o); if (ks.length > 12) { ks.sort((a, b) => ((o[a] && o[a].at) || 0) - ((o[b] && o[b].at) || 0)); for (const k of ks.slice(0, ks.length - 12)) delete o[k]; }
     localStorage.setItem(MIO_KEY, JSON.stringify(o)); } catch (e) {}
 }
+const MIO_WAS = { 'Just Did That — dooged': 'Maybe JFK’s Head — dooged' };   /* (v406) an example song given a new name: the taps kept under its old name are still its own */
 function mioLoad() {
-  const id = mioId(); if (!id) return; const r = mioStore()[id]; if (!r || !Array.isArray(r.c)) return; const dur = MUS.an.dur, out = [];
+  const id = mioId(); if (!id) return; const st = mioStore(), was = MIO_WAS[MUS.name], r = st[id] || (was && st[was + id.slice(MUS.name.length)]); if (!r || !Array.isArray(r.c)) return; const dur = MUS.an.dur, out = [];
   for (const t of r.c.filter(c => typeof c === 'number' && c >= 0 && c / 100 <= dur).map(c => c / 100).sort((a, b) => a - b)) if (!out.length || t - out[out.length - 1] >= 0.05) out.push(t);   /* whatever is in the store: only numbers inside the song, in order, no two within a twentieth of a second */
   MIO.taps = out.slice(0, MIO_MAX); MIO.kept = MIO.taps.length;
   const S = []; if (Array.isArray(r.s)) for (let i = 0; i + 1 < r.s.length && S.length < 200; i += 2) { const a = r.s[i] / 100, b = r.s[i + 1] / 100; if (a >= 0 && b >= a && a <= dur) S.push([a, Math.min(b, dur)]); }
@@ -7845,8 +7846,8 @@ const MUS_SONGS = [
   { file: 'music/chords-prayer.mp3', title: 'Chord’s Prayer', artist: 'dooged', bpm: 126, len: '4:03' },
   { file: 'music/danis-eyebrow.mp3', title: 'Dani’s Eyebrow', artist: 'dooged', bpm: 131, len: '3:20' },
   { file: 'music/benjamin-button-disease.mp3', title: 'Benjamin Button Disease', artist: 'dooged', bpm: 94, len: '1:41' },
-  { file: 'music/maybe-jfks-head.mp3', title: 'Maybe JFK’s Head', artist: 'dooged', bpm: 132, len: '0:58' },
-  { file: 'music/athena-bean-brass.mp3', title: 'Athena Bean (Brass)', artist: 'dooged', bpm: 147, len: '3:04' },
+  { file: 'music/just-did-that.mp3', title: 'Just Did That', artist: 'dooged', bpm: 132, len: '0:58' },
+  { file: 'music/mute-me-bud.mp3', title: 'Mute Me, Bud', artist: 'dooged', bpm: 132, len: '1:13' },
   { file: 'music/athena-bean-piano-brass.mp3', title: 'Athena Bean (Piano Brass)', artist: 'dooged', bpm: 140, len: '2:26' },
   { file: 'music/chordys-got-a-kid-in-sumter.mp3', title: 'Chordy’s Got a Kid in Sumter', artist: 'dooged', bpm: 141, len: '1:24' }
 ];
