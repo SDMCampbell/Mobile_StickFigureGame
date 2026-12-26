@@ -1,5 +1,5 @@
 {
- "current_best": 405,
+ "current_best": 406,
  "versions": [
   {
    "version": 0,
@@ -4860,6 +4860,18 @@
    "note": "Post-run addition, on the owner's ask (2026-12-25). He was shown a mockup of the bars as they were beside four alternatives on real frames (a path of light, the mirrored moon, the path with a glow, no reflection) and chose the mirrored moon. BUILT (drawBG): the disc is mirrored just under the waterline, squashed, and cut into eleven slices by the ripples, with three loose flecks trailing below; the slices sway as the bars did (less with reduced motion). It is sized from the moon (so in Music Play it breathes with it) and from the ground band, so it lies whole on upright, sideways and desktop screens and ends above the Make It Your Own row. Its colour is the moon's as the sky shows it (moonLight: the moon's ink over the sky's paper), so it follows every sky, reddens with a boss or a drop and greys when the colour is drained. On the title, where the moon stands large behind his shoulder and the menu lies over the water, it waits and comes in as the frame opens. MY CHOICES, not asked for: holding it back on the title, the drained grey, the lesser sway with reduced motion. CHECKED (headless Chromium, stills): title, battle in all four skies, boss moon, drained colour, the opening shot, and Music Play at a quiet moment and mid-fight, on 348x465, 390x844, 375x553, 768x1024, 844x390 and 1280x800; no page errors; fourteen small fills in place of six. Not verified: the sway in motion by eye, anything on a real phone.",
    "path": "versions/v405/index.html",
    "date": "2026-12-25"
+  },
+  {
+   "version": 406,
+   "cycle": 66,
+   "title": "Post-run addition: Mute Me, Bud takes Athena Bean (Brass)'s place, and Maybe JFK's Head is now Just Did That",
+   "direction": "content",
+   "hypothesis": "The owner sent a new song of his with its stems and asked for it to take the place of Athena Bean (Brass) among the example songs, and for Maybe JFK's Head to be named Just Did That. If the stems are read as the answer key first, the new song goes in knowing the game hears its beat, its bar line and its big moments where they are; and a song that is only renamed should keep whatever the player has saved for it.",
+   "outcome": "kept",
+   "featured": false,
+   "note": "Post-run addition, on the owner's ask (2026-12-26). RENAMED: Maybe JFK's Head is Just Did That in the picker, in the file's own tags and in its file name (public/music/just-did-that.mp3; the audio is the same, sample for sample). A My version tapped out under the old name is still found (MIO_WAS in mioLoad: the old name is looked up when nothing is kept under the new one) and is kept under the new name from then on. REPLACED: Athena Bean (Brass) is out (file removed) and Mute Me, Bud (1:13, 132 BPM), his own, credited as its tag has it (dooged), has its place as row eight; still ten example songs. The MP3 is re-encoded (LAME VBR quality 5, 1.2 MB) without cover art, lyrics or the maker's comment tag. AGAINST ITS STEMS (constant 23 ms, no drift): tempo 132.02 by the game, 132.06 by the drum stem; kick on the game's bar line, snares on beats 2 and 4 (96% of snare hits on a beat); the game's two drops are where drums and bass arrive (14.6 s) and where they return with the brass after the voice stops (43.6 s). Voice: all 27 sung bars read as sung, and so do 7 of 9 unsung bars (the brass bars near the end), the known weakness that a horn reads as a voice, so those are fought plain; no analyzer change. CHECKED (headless Chromium): stepped play-throughs of Mute Me, Bud at 390x844 and 1280x800 (62 and 61 cuts, no misses, every cut within 10 ms of its planned beat) and of Just Did That at 390x844 (54 cuts, no misses, as before the rename); the picker at 375x553 (the list scrolls), 390x844, 768x1024, 1280x800 and sideways at 844x390, 1000x480 and 667x375; taps saved under the old name load under the new one; no page errors. Not verified: how it sounds and feels, which is the owner's to judge.",
+   "path": "versions/v406/index.html",
+   "date": "2026-12-26"
   }
  ]
 }
