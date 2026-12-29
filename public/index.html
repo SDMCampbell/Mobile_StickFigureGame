@@ -548,8 +548,34 @@ function resize() {
 }
 // portrait phones: the strip of world is narrow, so the camera sits closer and draws back less as the host grows (render only: R, the field scale, is untouched)
 // PZ = how much closer than the landscape rule; enemies still spawn as far out as before (spawnEnemy uses VIEW * PZ), so they take as long to arrive
-let SB = 1, PZ = 1, PZM = 1;   // PZM: Music Play's own closer portrait camera
-function portZoom() { PZ = H > W ? 1.3 * PZM * Math.pow(Math.max(1, R), 0.35) : 1; S = SB * PZ; VIEW0 = W / S / 2; VIEW = VIEW0 * R; }
+let SB = 1, PZ = 1;
+/* THE MODE'S PICTURE AND SOUND — the stage does not ask which mode is running; it asks the mode on it (curMode()) for what a mode may decide about the camera,
+   the sky and the mix, and each mode answers for itself (see MODES). MODE_PLAIN holds the plain answers: the title's, where no mode is on, and the battle's, which
+   has nothing of its own to say here. MUSIC, with Music Play's code, gives its own. */
+const MODE = { cur: null };   // the mode whose run is on the stage: BATTLE or MUSIC (see MODES); null on the title
+const MODE_PLAIN = {
+  /* the camera */
+  pz: 1,                                         // how much closer the upright camera sits (portZoom)
+  camZ() { return 1; }, camX() { return 0; },    // the mode's own zoom and shift of the frame, over the fight's
+  punch() { return 0; },                         // a lean-in of the frame, as a share of its zoom
+  dollyMg: 48,                                   // while a dolly follows a falling line: how near the frame's edge he may stand
+  cine(k, own) { return own ? own() : true; },   // may this cinema device (a cut-in, a struck frame, a window) fire now? own: the fight's own rule for it, where it has one
+  /* the sky and the field */
+  sky() { return null; },                        // the sky's owner: where the moon stands and how large ({ mx, my, mr, red }), what is written behind it (behind) and on it (ink); null: the plain sky
+  beat() { return null; },                       // the beat the scenery moves to, or null
+  capWait() { return false; },                   // the caption waits for the sky
+  capSlot() { return 0; },                       // how much of the caption's slot something of the mode's still holds (0 to 1)
+  capY() { return Math.max(96 * FS, GY * 0.3); },   // where a caption is written
+  rankDep: 0, rankRow: 9,                        // the least depth the ranks are drawn with, and their row spacing at close scale
+  /* the sound */
+  fxLevel() { return 1; },                       // the effects fader
+  sfxLevel() { return 1; },                      // the sword's level on the master (duck)
+  ambience: true,                                // the world's own wind and rain are heard
+  quietBuzz() { return false; },                 // the game's own haptics are held back
+  sound() {}                                     // each frame: whatever the mode's own audio needs
+};
+function curMode() { return MODE.cur || MODE_PLAIN; }
+function portZoom() { PZ = H > W ? 1.3 * curMode().pz * Math.pow(Math.max(1, R), 0.35) : 1; S = SB * PZ; VIEW0 = W / S / 2; VIEW = VIEW0 * R; }
 addEventListener('resize', resize); resize();
 
 /* ---------- time ---------- */
@@ -568,7 +594,7 @@ function slowmo(f, ms) {
 
 /* ---------- audio (tiny synth) ---------- */
 let AC = null, NB = null, MASTER = null, REVIN = null, PAN = 0, AMB = null, DIL = null, FXO = null;
-function fxSync() { if (!FXO || !AC) return; const v = G.music ? Math.max(0, +SET.fvol || 0) * (MUS.live ? 1 : MUS.fxTrim || 1) : 1; if (FXO.v !== v) { FXO.v = v; FXO.gain.setTargetAtTime(v, AC.currentTime, 0.03); } }   /* Music Play: the effects sit under the song at the Effects volume (v198's level x 0.35 by default); the normal game keeps its full mix */
+function fxSync() { if (!FXO || !AC) return; const v = curMode().fxLevel(); if (FXO.v !== v) { FXO.v = v; FXO.gain.setTargetAtTime(v, AC.currentTime, 0.03); } }   /* Music Play: the effects sit under the song at the Effects volume (v198's level x 0.35 by default); the normal game keeps its full mix */
 function pf() { return AC && AC === RT_AC && T.scale > 0 && T.scale < 0.9 ? lerp(0.6, 1, T.scale) : 1; }   // pitch factor: new sounds slow with time
 let RT_AC = null;
 // one audio graph: voices -> pan -> master -> glue compressor -> limiter, plus a dark convolution reverb send
@@ -662,15 +688,15 @@ function ambUpdate() {
   dilUpdate();
   if (!AMB || !AC) return;
   const pl = (G.palIdx || 0) % 4, t = AC.currentTime, gust = 0.5 + 0.5 * Math.sin(T.real / 2300) * Math.sin(T.real / 870);
-  const windV = G.mute || G.music || G.mode !== 'play' ? 0 : [0.03, 0.045, 0.02, 0.05][pl] * (0.55 + 0.6 * gust);
-  const rainV = G.mute || G.music || G.mode !== 'play' ? 0 : [0.012, 0.006, 0.016, 0.0][pl];
+  const windV = G.mute || !curMode().ambience || G.mode !== 'play' ? 0 : [0.03, 0.045, 0.02, 0.05][pl] * (0.55 + 0.6 * gust);
+  const rainV = G.mute || !curMode().ambience || G.mode !== 'play' ? 0 : [0.012, 0.006, 0.016, 0.0][pl];
   AMB.wind.g.gain.setTargetAtTime(windV, t, 0.4); AMB.wind.fl.frequency.setTargetAtTime([420, 300, 520, 650][pl] * (0.8 + 0.5 * gust), t, 0.6);
   AMB.rain.g.gain.setTargetAtTime(rainV, t, 0.6);
 }
 function buzz(ms, tap) {   /* Make It Your Own: while he taps along, the phone answers his taps and keeps quiet for the game's own cuts, which fall at other moments */
-  if (!tap) { let rec = false; try { rec = MIO.on && G.mode === 'play'; } catch (e) {} if (rec) return; }
+  if (!tap && curMode().quietBuzz()) return;
   if (SET && SET.shake && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
-function duck(to, ms) { if (!AC || !MASTER) return; const t = AC.currentTime; MASTER.gain.cancelScheduledValues(t); MASTER.gain.setValueAtTime(MASTER.gain.value, t); MASTER.gain.linearRampToValueAtTime(to * 1.13 * (G.music ? MUS.sfx : 1), t + ms / 1000); }
+function duck(to, ms) { if (!AC || !MASTER) return; const t = AC.currentTime; MASTER.gain.cancelScheduledValues(t); MASTER.gain.setValueAtTime(MASTER.gain.value, t); MASTER.gain.linearRampToValueAtTime(to * 1.13 * curMode().sfxLevel(), t + ms / 1000); }
 const SFX = {
   // the draw: steel leaving the saya
   shing(x) { at(x); noise(0.32, 3200, 9500, 0.42, 'bandpass', 2.2, 0, 0.25, 0.04); metal(2350, 0.6, 0.1, 0.03, 0.35); crack(0.4); },
@@ -731,7 +757,6 @@ async function renderSfx(name, args, secs) {
 }
 
 /* ---------- game state ---------- */
-const MODE = { cur: null };   // the mode whose run is on the stage: BATTLE or MUSIC (see MODES); null on the title
 const G = {
   get music() { return MODE.cur && MODE.cur.id === 'music' ? MUS : null; },   /* asked all over the shared code: it is read from the mode, not kept as a flag of its own */
   mode: 'title', modeT: 0, wave: 0, phase: 'intro', phaseT: 0, spawnList: [], spawnT: 0,
@@ -1851,7 +1876,7 @@ function killCam(e, o) {
   if (nb >= thr && (R < 1.3 || T.real - (G.swBeatT || -1e9) > 2200)) {   // at battle scale a swath beat needs air around it
     G.swBeatT = T.real;
     w = Math.max(w, Math.min(3.4, 1 + 0.7 * (nb - 1) / Math.pow(R, 1.5)));
-    if (KMAX() && R > 1.3 && nb >= Math.max(6, thr) && T.real - (G.triT || -1e9) > 6000 && (!G.music || musCine('cut')) && (G.triT = T.real)) {   // MAX: a great swath becomes three panels - three of them, three deaths
+    if (KMAX() && R > 1.3 && nb >= Math.max(6, thr) && T.real - (G.triT || -1e9) > 6000 && curMode().cine('cut') && (G.triT = T.real)) {   // MAX: a great swath becomes three panels - three of them, three deaths
       const vs = KC.b.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)), pick = [vs[0], vs[Math.floor(vs.length / 2)], vs[vs.length - 1]], fc = sgn(pick[2].x - P.x) || P.face;
       if (H > W) cutIn('victim', { x: pick[1].x, y: 40, face: fc, dur: 900 }); else cutIn('tri', { dur: 1050, face: fc, vs: pick.map((v, i) => ({ x: v.x, y: 40, face: fc, t: 0, seed: i, track: null, v })) });
     }
@@ -1879,10 +1904,10 @@ function killCam(e, o) {
   else if (id === 'kama' || id === 'kasumi' || id === 'senba') { cam.fx = 0; cam.froll = 0; cam.fz = Math.max(cam.fz, 1.08); }   // stationary: hold a symmetric frame
   }
   if (lite) { cam.froll = 0; cam.fw = Math.min(cam.fw, 0.9); }
-  if (KMAX() && (G.music ? !G.impact && musCine('imp') : w >= (R > 1.3 ? 2 : 1.8) && !G.impact && T.real - (G.impT || -1e9) > (R > 1.3 ? 950 : 520) && !stp)) {   /* Music Play: the struck frames fall where the music puts them */   // MAX: every weighted kill gets its struck frame (in a battle, the weightiest, and with air between them)
+  if (KMAX() && !G.impact && curMode().cine('imp', () => w >= (R > 1.3 ? 2 : 1.8) && T.real - (G.impT || -1e9) > (R > 1.3 ? 950 : 520) && !stp)) {   /* Music Play: the struck frames fall where the music puts them */   // MAX: every weighted kill gets its struck frame (in a battle, the weightiest, and with air between them)
     G.impT = T.real; impact(e.x, e.y + 45 * e.d.sc, Math.min(150, 55 + 18 * w), o.counter ? 'sun' : w >= 4 ? 'flick' : nb >= 2 ? 'neg' : e.type === 'brute' ? 'flick' : 'paper');
   }
-  if (KMAX() && R > 1.3 && (G.music ? musCine('cut') : w >= 2.4 && !(o.counter && duelClass(e)) && T.real - (G.vicT || -1e9) > 4500)) {   // battle scale: open a window on the one who fell
+  if (KMAX() && R > 1.3 && curMode().cine('cut', () => w >= 2.4 && !(o.counter && duelClass(e)) && T.real - (G.vicT || -1e9) > 4500)) {   // battle scale: open a window on the one who fell
     G.vicT = T.real; const hd = pieces.filter(p => p.kind === 'head' || p.kind === 'upper').pop();
     cutIn('victim', { x: e.x, y: 40, track: hd && Math.abs(hd.x - e.x) < 80 ? hd : null, face: sgn(e.x - P.x) || P.face, dur: 760 });
   }
@@ -1928,10 +1953,10 @@ function caption(big, sub, pri) {   // one subtitle slot for the director: the w
 }
 function drawCaption() {
   const c = G.cap; if (!c) return;
-  if (CUTS.length || G.roll || (G.music && G.mu) || G.phase === 'intro' || (G.joinT && T.real - G.joinT < 1500 && G.phase === 'fight')) { c.t0 = Math.max(c.t0, T.real); return; }   // a cut-in, a roll call or a wave's scroll has the sky: the caption waits, then plays in full
+  if (CUTS.length || G.roll || curMode().capWait() || G.phase === 'intro' || (G.joinT && T.real - G.joinT < 1500 && G.phase === 'fight')) { c.t0 = Math.max(c.t0, T.real); return; }   // a cut-in, a roll call or a wave's scroll has the sky: the caption waits, then plays in full
   const t = (T.real - c.t0) / 1000; if (t > 1.5) { G.cap = null; return; }
-  if (G.music && MUS.tA > 0.02 && T.real - MUS.tAt < 250) { c.t0 = Math.max(c.t0, T.real - 60); if (MUS.tA > 0.3) return; }   /* Music Play: the song's title clears the slot first */
-  const a = t < 1.15 ? 1 : 1 - (t - 1.15) / 0.35, rev = easeOut(clamp(t / 0.16, 0, 1)), y = G.music && H > W * 1.25 ? H * 0.125 : Math.max(96 * FS, GY * 0.3);   /* an upright phone in Music Play: the caption takes the title's place, off the moon */
+  { const held = curMode().capSlot(); if (held > 0.02) { c.t0 = Math.max(c.t0, T.real - 60); if (held > 0.3) return; } }   /* what the mode has in the slot clears it first (Music Play: the song's title) */
+  const a = t < 1.15 ? 1 : 1 - (t - 1.15) / 0.35, rev = easeOut(clamp(t / 0.16, 0, 1)), y = curMode().capY();   /* an upright phone in Music Play: the caption takes the title's place, off the moon */
   ctx.font = `800 ${Math.round(40 * FS)}px ${FONT}`; const tw = ctx.measureText(c.big).width;
   ctx.save(); ctx.beginPath(); ctx.rect(W / 2 - tw / 2 - 60 * FS, y - 50 * FS, (tw + 120 * FS) * rev, 110 * FS); ctx.clip();
   ctx.globalAlpha = a; brushBar(W / 2 - 90 * FS, y + 24 * FS, 180 * FS, 4 * FS, 1, 'rgba(158,15,24,.85)');
@@ -2072,7 +2097,7 @@ function mvSenko(dir) {
     G.uraLast = vr === 'ura' || um;   // never twice running
     G.stopGap = vr === 'stop' ? 0 : gap + 1;
     (G.varN = G.varN || {})[vr] = (G.varN[vr] || 0) + 1;
-    if (KMAX() && vr !== 'stop' && vr !== 'blink' && vr !== 'moon' && T.real - (G.whip ? G.whip.t0 : -1e9) > 380 && (!G.music || musCine('whip'))) { G.whip = { t0: T.real, dir, n: nL, dur: 260 + 12 * Math.min(10, nL) }; SFX.whip(P.x, nL); if (R < 1.6) slowmo(0.35, 110 + 10 * Math.min(4, nL)); }   // up close the step ramps: the pass in slow time, the arrival at full speed   // MAX: the camera whips along the cut and the frame smears
+    if (KMAX() && vr !== 'stop' && vr !== 'blink' && vr !== 'moon' && T.real - (G.whip ? G.whip.t0 : -1e9) > 380 && curMode().cine('whip')) { G.whip = { t0: T.real, dir, n: nL, dur: 260 + 12 * Math.min(10, nL) }; SFX.whip(P.x, nL); if (R < 1.6) slowmo(0.35, 110 + 10 * Math.min(4, nL)); }   // up close the step ramps: the pass in slow time, the arrival at full speed   // MAX: the camera whips along the cut and the frame smears
     if (vr === 'ura') return senkoUra(dir, f, tgt, isTell(tgt), false);
     if (vr === 'stop') { G.stopT = T.real; return senkoStop(dir, f, x1, path, lethal); }
     if (vr === 'blink') return senkoBlink(dir, f, x1, path, lethal);
@@ -2365,7 +2390,7 @@ function perchMan(m) {
   if (G.mode !== 'play' || G.music || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
   const ok = !G.karaLast && vrnd() < VAR.kara; G.karaLast = ok; return ok ? b : null;
 }
-function rankDep() { return Math.max(clamp((R - 1) * 1.1, 0, 1), G.music && G.mode === 'play' ? 1 : 0); }   /* DEPTH IN THE RANKS: at battle scale far files stand higher, smaller and paler. On an upright phone Music Play never reaches that scale, so men standing 7 to 15 px apart read as one dark mass; there the ranks now always have most of that depth (run 11). Drawing only. */
+function rankDep() { return Math.max(clamp((R - 1) * 1.1, 0, 1), G.mode === 'play' ? curMode().rankDep : 0); }   /* DEPTH IN THE RANKS: at battle scale far files stand higher, smaller and paler. On an upright phone Music Play never reaches that scale, so men standing 7 to 15 px apart read as one dark mass; there the ranks now always have most of that depth (run 11). Drawing only. */
 function perchTop(e) {   /* the top of a man's hat as he is drawn (his rank's depth and size included) */
   let top = 0; for (const p of buildFigure(e.pose || enemyPose(e), enemyStyle(e))) if (p.g === 'head') { const y = p.t === 0 ? Math.max(p.y1, p.y2) : p.t === 2 ? Math.max.apply(null, p.p.filter((v, i) => i % 2)) : p.y + p.r; if (y > top) top = y; }
   const dep = rankDep(); return e.y - (e.dy || 0) + (top || 62) * e.d.sc * (1 - 0.1 * (e.ln || 0) * dep) - 6.5;   /* his feet straddle the crown of the hat */
@@ -2386,7 +2411,7 @@ function mvKaze(dir) {
     id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Kazekiri · Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
     dir, x0: P.x, x1: P.x + dir * (G.music ? Math.min(370 * R, VIEW * 1.35) : 370 * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
     upd(m) {
-      if (m.t < 70) { if (!m.ci) { m.ci = 1; if (!G.music || musCine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
+      if (m.t < 70) { if (!m.ci) { m.ci = 1; if (curMode().cine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
       if (m.t < 190) {
         const k = easeOut((m.t - 70) / 120), px = P.x;
         P.x = lerp(m.x0, m.x1, k);
@@ -2453,7 +2478,7 @@ function mvKaze(dir) {
         const stp = m.s16 || clamp(700 / Math.max(1, order.length), 14, 75);   // Music Play: one man per sixteenth
         if (m.gh) for (const g of m.gh) { const d = Math.abs(g.x - P.x) / Math.max(1, Math.abs(m.x1 - m.x0)); g.life = g.max = 200 + d * (stp * order.length + 280); }   // the ghosts go out one by one, back down the line with the falling   // a long line falls as one wave, not a slow count
         order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { dir, heavy: true, armor: 3, style: e === m.pm ? 'cleave' : 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
-        if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && (!G.music || musCine('imp'))) { if (KMAX()) { G.impLine = { x0: m.x0, x1: xe, y: 45, dir }; impact((m.x0 + xe) / 2, 45, 100, 'neg'); } else impact(xe, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
+        if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && curMode().cine('imp')) { if (KMAX()) { G.impLine = { x0: m.x0, x1: xe, y: 45, dir }; impact((m.x0 + xe) / 2, 45, 100, 'neg'); } else impact(xe, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
         if (m.pm) m.fall = T.real + stp * order.length + 260; else
         if (m.marks.length >= 2 && SET.kcam !== 'off') G.dolly = { x0: P.x, x1: order[order.length - 1].x, t0: T.real, dur: 420 + stp * order.length };
         if (m.marks.length >= 3) caption('一息', m.marks.length + ' IN ONE BREATH', 2.5);
@@ -2521,7 +2546,7 @@ function mvMeteor(dir) {
         if (k >= 1) {
           if (kuru) { m.rot = 0; P.trail.length = 0; fx.push({ k: 'vline', x: cx + dir * 14, y: gy + H0 * 0.5, h: H0 + 30, born: T.real, life: 1, max: 1 }); }
           m.stage = 3; m.hang = false; P.y = gy; P.air = gy > 0; P.vy = gy > 0 ? 240 : 0; setPose('land', Infinity); stretch(-0.3);
-          ring(cx, 4, rad * 1.05); dust(cx, 18); shake(0.6, 0, -1); hitstop(70); SFX.boom(cx); if (KMAX() && (!G.music || musCine('imp'))) impact(cx, gy + 30, 95, 'ink');   // MAX: he lands like ink thrown on the page
+          ring(cx, 4, rad * 1.05); dust(cx, 18); shake(0.6, 0, -1); hitstop(70); SFX.boom(cx); if (KMAX() && curMode().cine('imp')) impact(cx, gy + 30, 95, 'ink');   // MAX: he lands like ink thrown on the page
           const vict = []; region(cx - rad, cx + rad, -10, 170, e => vict.push(e));
           const lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= 2 * ((e.sen && G.gtime - e.sen < 900) || e === ct ? 3 : 1);
           const all = vict.filter(lethal), n = all.length; let i = 0;
@@ -2570,7 +2595,7 @@ function mvKamaitachi() {
         if (m.t >= 62 && !m.g2) { m.g2 = 1; ghost(P.x - 76 * R, 0, -1, 130, 'cutHi'); }
         }
         if (m.t < 100) return;
-        m.stage = 2; P.hide = false; setPose('notoIn', Infinity); P.peek = 6; P.ss = -0.14; P.ssV = 0; dust0(P.x, 5); if (!G.music || musCine('inh')) cutIn('blade', { face: P.face, pop: true, close: 65, dur: 420 });
+        m.stage = 2; P.hide = false; setPose('notoIn', Infinity); P.peek = 6; P.ss = -0.14; P.ssV = 0; dust0(P.x, 5); if (curMode().cine('inh')) cutIn('blade', { face: P.face, pop: true, close: 65, dur: 420 });
       }
       if (m.stage === 2) {   // back where he stood, on one knee, the last hand of steel sliding into the scabbard
         P.peek = 6 * (1 - clamp((m.t - 100) / 65, 0, 1));
@@ -2603,7 +2628,7 @@ function mvKasumi() {
       }
       m.dur = 720 + Math.max(0, lt); m.cancelAt = 540 + Math.max(0, lt);
       if (m.t > 520 + lt) setPose('sheathe', 12);
-      if (m.t > 575 + lt && !m.bl) { m.bl = 1; if (!G.music || musCine('inh')) cutIn('blade', { face: P.face, pop: true, close: 65, dur: 420 }); }
+      if (m.t > 575 + lt && !m.bl) { m.bl = 1; if (curMode().cine('inh')) cutIn('blade', { face: P.face, pop: true, close: 65, dur: 420 }); }
       if (m.t > 640 + lt && !m.clk) {
         m.clk = 1; SFX.click(P.x);
         const k = m.kills || 0;
@@ -3186,7 +3211,7 @@ function drawReeds(front) {
   const i0 = Math.floor(x0 / REED_GAP), i1 = Math.ceil(x1 / REED_GAP);
   ctx.lineCap = 'round';
   ctx.strokeStyle = front ? 'rgba(20,17,15,.92)' : 'rgba(58,50,44,.55)';
-  const BW = musBW();
+  const BW = curMode().beat();
   ctx.beginPath();
   for (let i = i0; i <= i1; i++) {
     const r = hash(i * 3.1);
@@ -3240,10 +3265,14 @@ function startWave(n, joined) {   // joined: the next host arrives while the las
    run it makes new in begin(), so that nothing outlives a run. The stage under both (the samurai, the men, the camera, the counts) is set by stageReset()
    and struck by stageToTitle(); neither asks which mode it serves. MODE.cur is the mode whose run is on the stage, through its results too; on the title
    it is null. The shared code still asks G.music in many places: that is now read from MODE.cur (see G) and is no longer a flag anybody sets.
+   For the camera, the sky and the sound mix it asks nothing of the kind: it asks curMode() (see THE MODE'S PICTURE AND SOUND).
    BATTLE is here; MUSIC is with Music Play's code.
    ========================================================================= */
-function modeStart(m, o) { stageReset(m.opening); MODE.cur = m; m.begin(o || {}); }
-function modeLeave(m, how) { m = m || MODE.cur; if (m) m.leave(how); MODE.cur = null; stageToTitle(); }   /* m: the mode to leave when no run is on (Music Play's cards over the title) */
+function modeStart(m, o) {
+  stageReset(m.opening); const s0 = S; MODE.cur = m; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; }   /* the opening shot keeps its size when the mode's upright camera sits closer */
+  m.begin(o || {});
+}
+function modeLeave(m, how) { m = m || MODE.cur; if (m) m.leave(how); MODE.cur = null; portZoom(); stageToTitle(); }   /* m: the mode to leave when no run is on (Music Play's cards over the title) */
 function stageReset(opening) {   // a clear stage for a new run. opening: how the title's close-up opens into it: 'shot', the first cut has its own close shot; 'plain', it does not
   const op = G.mode === 'title' && (P.poseT === 'smoke' || P.poseT === 'smokeLow') ? { pose: P.pose, t: P.poseT, x: cam.x, y: cam.y } : null;   /* from the title's close-up: the opening shot (see THE OPENING SHOT) */
   erupts = []; enemies = []; arrows = []; fx = []; parts = []; pieces = []; decals = []; afters = []; texts = []; lumps = [];
@@ -3254,7 +3283,7 @@ function stageReset(opening) {   // a clear stage for a new run. opening: how th
 }
 function stageToTitle() { G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); }   // the stage struck: the title's clean slate
 const BATTLE = {
-  id: 'battle', opening: 'shot', lesson: 0,
+  __proto__: MODE_PLAIN, id: 'battle', opening: 'shot', lesson: 0,
   begin() {
     Object.assign(G, { wave: 0, scl: 1, phase: 'intro', phaseT: 0, spawnList: [], spawnT: 0, waveCount: 0, joinT: 0 });   /* the wave machine, from nothing (startWave sets the first wave) */
     startWave(1);
@@ -3575,7 +3604,7 @@ function fmDrawArrow(r, inv) {   // an arcing shaft, drawn along its flight
 let last = performance.now();
 function update(rdt) {
   cutsUpdate(rdt);
-  if (MUS.on) musAudio();
+  curMode().sound();
   fxSync();
   T.real += rdt; G.modeT += rdt; T.rdt = rdt;
   if (G.ts) {   // stopped time belongs to the step that stopped it: it can never outlive it
@@ -3627,7 +3656,7 @@ function update(rdt) {
     cam.bz += (want - cam.bz) * (1 - Math.exp(-rdt / 900)); if (Math.abs(want - cam.bz) < 0.002) cam.bz = want;
     cam.z *= cam.bz / z0; R = 1 / cam.bz; portZoom();
   }
-  { const zt = cam.tz * cam.kz * cam.bz * (cam.mz || 1) * (cam.oz || 1) * (1 + musPunch()); cam.z += (zt - cam.z) * (1 - Math.exp(-rdt / (P.dead ? 260 : 90))); if (cam.cutZ) { cam.z = zt; cam.cutZ = 0; } }   /* Music Play's setups scale the frame (cam.mz); a cut lands it at once */
+  { const zt = cam.tz * cam.kz * cam.bz * curMode().camZ() * (cam.oz || 1) * (1 + curMode().punch()); cam.z += (zt - cam.z) * (1 - Math.exp(-rdt / (P.dead ? 260 : 90))); if (cam.cutZ) { cam.z = zt; cam.cutZ = 0; } }   /* a mode's own setups scale the frame (camZ: Music Play's); a cut lands it at once */
   G.letter += (G.letterT - G.letter) * (1 - Math.exp(-rdt / 70));
   G.sun = Math.max(0, G.sun - rdt / 700);
   for (const w of G.washes) w.life -= rdt; G.washes = G.washes.filter(w => w.life > 0);
@@ -4084,9 +4113,9 @@ function simWorld(dt, gms, rdt) {
   // camera
   const lead = P.dead ? 0 : P.face * 26 * R * (1 - PIPE.e);   /* the opening shot holds him where the title had him and lets the lead in as it draws back */
   if (P.dead && G.deathX !== undefined && G.mode !== 'title') { const hd = G.deathHead, tx2 = hd && hd.life > 0 && T.real - G.deathT < 1900 ? lerp(G.deathX, hd.x, 0.7) : G.deathX; cam.x += (tx2 - cam.x) * (1 - Math.exp(-rdt / 260)); }
-  const half = VIEW / Math.max(0.8, cam.z / cam.bz), mg = G.music && G.dolly ? 14 : 48, lean = P.dead || G.mode === 'title' ? cam.fx : clamp(cam.fx, -Math.max(0, half - mg * R), Math.max(0, half - mg * R));   /* (the bound could turn negative in a very close shot and lean the frame off him by itself) */   /* Music Play: following a falling line he may stand at the very edge */   // never lean the samurai out of frame
+  const half = VIEW / Math.max(0.8, cam.z / cam.bz), mg = G.dolly ? curMode().dollyMg : 48, lean = P.dead || G.mode === 'title' ? cam.fx : clamp(cam.fx, -Math.max(0, half - mg * R), Math.max(0, half - mg * R));   /* (the bound could turn negative in a very close shot and lean the frame off him by itself) */   /* Music Play: following a falling line he may stand at the very edge */   // never lean the samurai out of frame
   const camX = !P.dead && P.act && P.act.camX !== undefined ? P.act.camX : null;   // a move that scatters him across the field names the point the camera follows
-  let tx = camX !== null ? camX + lean : P.x + lead + lean + (cam.mx || 0) + (cam.ox || 0);
+  let tx = camX !== null ? camX + lean : P.x + lead + lean + curMode().camX() + (cam.ox || 0);
   if (G.mode === 'title') tx = P.x + (cam.ox || 0);
   if (G.boss && !G.boss.dead) tx = lerp(tx, (P.x + G.boss.x) / 2, 0.25);
   // spring camera: leads into dashes, overshoots a touch on arrival, then settles
@@ -4304,22 +4333,22 @@ function drawBG() {
   g.addColorStop(0, danger && PL === PAL[0] ? '#b9ad9a' : PL.sky[0]); g.addColorStop(0.65, PL.sky[1]); g.addColorStop(1, PL.sky[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // moon
-  const MS = G.music && MUS.an ? musSky() : null; let mx = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, my = MS ? MS.my : GY * 0.3, mr = MS ? MS.mr : Math.min(W, H) * 0.09;
+  const MS = curMode().sky(); let mx = MS ? MS.mx : W * 0.72 - cam.x * S * 0.03, my = MS ? MS.my : GY * 0.3, mr = MS ? MS.mr : Math.min(W, H) * 0.09;
   if (PIPE.e > 0.002) {   /* the opening shot: the moon stands large behind his shoulder and falls back to its place as the frame opens */
     const e = PIPE.e, k = S * cam.z, fx0 = W / 2 + (P.x - cam.x) * k;
     mx = lerp(mx, fx0 + (H > W ? 0.13 : 0.075) * W, e); my = lerp(my, GY - 50 * k, e); mr = lerp(mr, 22 * k, e); if (MS) { MS.mx = mx; MS.my = my; MS.mr = mr; }
   }
-  { const BW = MS ? musBW() : null; if (BW && BW.flash > 0.02 && SET.bflash !== false) { const a = 0.32 * BW.g * BW.flash, rg = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, Math.max(W, H) * 0.85); rg.addColorStop(0, `rgba(255,249,236,${a.toFixed(3)})`); rg.addColorStop(0.45, `rgba(255,249,236,${(0.55 * a).toFixed(3)})`); rg.addColorStop(1, `rgba(255,249,236,${(0.12 * a).toFixed(3)})`); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, GY); } }   /* the sky glows on the kick */
-  if (MS) musTitle(MS);
+  { const BW = curMode().beat(); if (BW && BW.flash > 0.02 && SET.bflash !== false) { const a = 0.32 * BW.g * BW.flash, rg = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, Math.max(W, H) * 0.85); rg.addColorStop(0, `rgba(255,249,236,${a.toFixed(3)})`); rg.addColorStop(0.45, `rgba(255,249,236,${(0.55 * a).toFixed(3)})`); rg.addColorStop(1, `rgba(255,249,236,${(0.12 * a).toFixed(3)})`); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, GY); } }   /* the sky glows on the kick */
+  if (MS) MS.behind(MS);
   ctx.fillStyle = G.boss ? 'rgba(158,15,24,.55)' : MS && MS.red > 0.01 ? `rgba(176,18,26,${0.32 + 0.4 * MS.red})` : PL.moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
   ctx.fillStyle = PL.moonHi; ctx.beginPath(); ctx.arc(mx - mr * 0.25, my - mr * 0.15, mr * 0.85, 0, TAU); ctx.fill();
   const drain = G.mode === 'play' ? Math.max((G.mono && T.real < G.mono) || G.ts ? 1 : 0, 0.75 * (G.focus || 0)) : 0;   // the sun is the only colour back here: drain it directly (cheap stand-in for a full-screen saturation blend)
   if (drain > 0.02) { ctx.globalAlpha = drain; ctx.fillStyle = '#8f8a84'; ctx.beginPath(); ctx.arc(mx, my, mr + 1, 0, TAU); ctx.fill(); ctx.fillStyle = '#a5a09a'; ctx.beginPath(); ctx.arc(mx - mr * 0.25, my - mr * 0.15, mr * 0.85, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; }
-  if (MS) musMoonInk(MS);
+  if (MS) MS.ink(MS);
   // mountains
   const cols = PL.mtn;
   const par = [0.06, 0.15, 0.32], base = [GY * 0.66, GY * 0.82, GY * 0.95], amp = [GY * 0.32, GY * 0.2, GY * 0.11], fr = [1 / 260, 1 / 170, 1 / 110];
-  const BWm = MS ? musBW() : null;   /* the ink hills breathe with the beat: each ridge swells on the kick, the far one first, the near one a moment after — motion, not light */
+  const BWm = curMode().beat();   /* the ink hills breathe with the beat: each ridge swells on the kick, the far one first, the near one a moment after — motion, not light */
   for (let l = 0; l < 3; l++) {
     ctx.fillStyle = cols[l]; ctx.beginPath(); ctx.moveTo(0, GY);
     const step = W / 80, ag = BWm ? BWm.age - 0.045 * l : -1, sw = ag > 0 ? 1 + (BWm.pos === 0 ? 0.11 : 0.06) * BWm.g * BWm.s * Math.exp(-ag / 0.13) : 1;
@@ -4396,7 +4425,7 @@ function drawBG() {
   }
   // ash
   ctx.fillStyle = PL.fleck;
-  const BWa = musBW(), ak = BWa ? 1 + BWa.g * (clamp(BWa.bpm / 120, 0.6, 1.5) * 1.4 - 0.4 + 2.2 * BWa.kick) : 1;   /* the ash drifts at the tempo and gusts on the kick */
+  const BWa = curMode().beat(), ak = BWa ? 1 + BWa.g * (clamp(BWa.bpm / 120, 0.6, 1.5) * 1.4 - 0.4 + 2.2 * BWa.kick) : 1;   /* the ash drifts at the tempo and gusts on the kick */
   for (const a of ASH) {
     if (!G.ts) { a.y += a.v * 0.016 * (PL.snow ? 1.3 : 1) * ak; a.x += Math.sin(T.real / 2000 + a.y * 9) * 0.0004 * (PL.snow ? 3 : 1) - 0.0003; }   // in stopped time the ash hangs where it is
     if (a.y > 1) { a.y = 0; a.x = Math.random(); }
@@ -4529,13 +4558,13 @@ function drawScene() {
   worldTransform();
   FRAME++; LOD = G.mode === 'play' && S * cam.z < (LOD ? 1.5 : 1.2);   /* (was one threshold at 1.5: on a phone the camera's ordinary zooms crossed it twenty to thirty times in three quarters of a minute, and every figure changed between the two drawings each time) */
   const seen = VIEW / Math.max(0.3, cam.z / cam.bz) + 90 * R, cx0 = cam.x + (cam.wx || 0) + (cam.hx || 0);   /* (the whip pan and the impact frame's drag move the picture too: men in it were left undrawn) */   // nothing outside the frame is built or drawn
-  const dep = rankDep(), lnY = (G.music && R < 1.5 ? 13 : 9) * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
+  const dep = rankDep(), lnY = (R < 1.5 ? curMode().rankRow : 9) * Math.pow(R, 0.6) * dep;   // at battle scale the ranks have depth: far files stand higher, smaller and paler
   for (const e of enemies) { e.vis = Math.abs(e.x - cx0) < seen; e.dy = (e.ln || 0) * lnY; }
   const ranks = dep > 0.05 ? enemies.slice().sort((a, b) => (b.ln || 0) - (a.ln || 0)) : enemies;
   formDrawGround(inv);
   // ground line + decals
   { const gl = 2 / Math.sqrt(cam.oz || 1); ctx.fillStyle = 'rgba(15,12,11,.5)'; ctx.fillRect(cam.x - 2000 * R, -gl, 4000 * R, gl); }
-  { const BW = musBW(); if (BW && BW.age < 0.6 && !P.hide) { const u = BW.age / 0.6, q = 1 - u, rx = 16 * R + VIEW * (BW.pos === 0 ? 0.95 : 0.6) * (1 - q * q); ctx.strokeStyle = `rgba(236,229,214,${(0.5 * BW.g * BW.s * q).toFixed(3)})`; ctx.lineWidth = (BW.pos === 0 ? 1.6 : 1) * R; ctx.beginPath(); ctx.ellipse(P.x, -1.5, rx, Math.max(1.2, rx * 0.035), 0, 0, TAU); if (BW.pos === 0) ctx.ellipse(P.x, -1.5, rx * 0.62, Math.max(1, rx * 0.022), 0, 0, TAU); ctx.stroke(); } }   /* the wet ground rings on the beat */
+  { const BW = curMode().beat(); if (BW && BW.age < 0.6 && !P.hide) { const u = BW.age / 0.6, q = 1 - u, rx = 16 * R + VIEW * (BW.pos === 0 ? 0.95 : 0.6) * (1 - q * q); ctx.strokeStyle = `rgba(236,229,214,${(0.5 * BW.g * BW.s * q).toFixed(3)})`; ctx.lineWidth = (BW.pos === 0 ? 1.6 : 1) * R; ctx.beginPath(); ctx.ellipse(P.x, -1.5, rx, Math.max(1.2, rx * 0.035), 0, 0, TAU); if (BW.pos === 0) ctx.ellipse(P.x, -1.5, rx * 0.62, Math.max(1, rx * 0.022), 0, 0, TAU); ctx.stroke(); } }   /* the wet ground rings on the beat */
   for (const d of decals) {   // blood blots lying flat on the wet ground, spreading a little after they land
     if (d.mud) { ctx.fillStyle = `rgba(30,26,24,${d.a})`; ctx.fillRect(d.x - d.w / 2, -1.5, d.w, 1.8); continue; }
     const k = d.born === undefined ? 1 : easeOut(clamp((G.gtime - d.born) / 500, 0, 1)), w = d.w * (0.55 + 0.45 * k), y = d.y === undefined ? -1.5 : d.y;
@@ -6336,8 +6365,8 @@ function musRoamAt(t, frame) {   /* the roam that holds second t: { t0, t1, k (0
 const MUS_SETUP = [[0.96, 0], [1.1, 1], [1.1, -1], [1.1, -1], [0.92, 0], [0.92, 0], null, [1.13, 0]];   /* per bar of the phrase: zoom, lean (1 toward the call's flank, -1 the response's) */
 function musCam(t) {
   const an = MUS.an, pl = MUS.plan, rm = an && !an.free ? musRoamAt(t, 1) : null;
-  if (rm) { cam.mz = SET.kcam === 'off' ? 1 : lerp(1, H > W ? MUS_ROAM_ZP : MUS_ROAM_Z, rm.k); cam.mx = 0;   /* (v357) with the camera setting off the frame stays where the player put it; the movement fits itself to the narrower picture */ MUS.camKey = 'roam'; if (MUS.brk) { MUS.brk = 0; if (!MUS.stand && !P.act) G.letterT = 0; } return; }
-  if (!an || an.free || !KMAX() || !pl || !pl.ph) { cam.mz = 1; cam.mx = 0; return; }
+  if (rm) { MUS.cz = SET.kcam === 'off' ? 1 : lerp(1, H > W ? MUS_ROAM_ZP : MUS_ROAM_Z, rm.k); MUS.cx = 0;   /* (v357) with the camera setting off the frame stays where the player put it; the movement fits itself to the narrower picture */ MUS.camKey = 'roam'; if (MUS.brk) { MUS.brk = 0; if (!MUS.stand && !P.act) G.letterT = 0; } return; }
+  if (!an || an.free || !KMAX() || !pl || !pl.ph) { MUS.cz = 1; MUS.cx = 0; return; }
   const bs = an.bars, mv = musMoves(an); let k = 0; while (k + 1 < bs.length && bs[k + 1].t <= t) k++;
   const brk = musSec(t).g === '間' && t > 0.5;
   if (brk) { G.letterT = 1; MUS.brk = 1; } else if (MUS.brk) { MUS.brk = 0; if (!MUS.stand && !P.act) G.letterT = 0; }
@@ -6349,11 +6378,11 @@ function musCam(t) {
   }
   if (H > W) { z = 1 + (z - 1) * 0.6; x *= 0.5; }   /* upright: the strip is narrow, the setups are gentler */
   if (key !== MUS.camKey) {
-    const hard = MUS.camKey !== undefined && key !== 'push' && MUS.camKey !== 'q' && key !== 'q' && (MUS.camKey !== 'roam' || L >= 1) && Math.abs(z - (cam.mz || 1)) + Math.abs(x - (cam.mx || 0)) / VIEW > 0.04;
+    const hard = MUS.camKey !== undefined && key !== 'push' && MUS.camKey !== 'q' && key !== 'q' && (MUS.camKey !== 'roam' || L >= 1) && Math.abs(z - MUS.cz) + Math.abs(x - MUS.cx) / VIEW > 0.04;
     if (hard) { cam.cutZ = 1; cam.cutX = 1; MUS.camCuts.push(+t.toFixed(3)); }
     MUS.camKey = key;
   }
-  cam.mz = z; cam.mx = x;
+  MUS.cz = z; MUS.cx = x;
 }
 const MUS_PORT_SCL = 0.4, MUS_PORT_PZ = 1.15;
 function musScl(t) {   /* the field follows the music: close in the quiet, wide at the peaks, drawing back through the build before a drop */
@@ -6442,7 +6471,7 @@ function musNeed(h, s) {   /* how many men draw h takes on flank s */
   return Math.max(1, h.n || 1);
 }
 function musScore(an, pl) {
-  const B = an.beats, out = [], halfOf = Rr => W / (2 * SB * (H > W ? 1.3 * PZM * Math.pow(Math.max(1, Rr), 0.35) : 1));   /* he stands this far (close-up units) from the edge a man enters at: an upright phone's closer camera puts the edge much nearer */
+  const B = an.beats, out = [], halfOf = Rr => W / (2 * SB * (H > W ? 1.3 * MUSIC.pz * Math.pow(Math.max(1, Rr), 0.35) : 1));   /* he stands this far (close-up units) from the edge a man enters at: an upright phone's closer camera puts the edge much nearer */
   const dnOf = i => ((i - an.down) % 4 + 4) % 4, beatBefore = (t, down) => { let i = -1; for (let j = 0; j < B.length && B[j] <= t; j++) if (!down || dnOf(j) === 0) i = j; return i; };
   for (const h of pl) {
     const r = h.t - (h.kind === 'stop' ? (h.stopMs || 0) / 1000 + 0.04 : h.lead0 || 0), Rr = musSclP(h.t), v = musWalkV(h.t) * Rr, en = musEn(h.t);
@@ -7088,10 +7117,19 @@ const MUS_KEEP = new Set(['el', 'inp', 'gain', 'busy', 'open', 'tok', 'manual', 
 function musRun() {   /* a run's state as it starts */
   return { on: true, ended: false, src: null, plan: [], score: null, dots: null, stats: null, hi: 0, si: 0, cur: null, kills: [], last: 0, sideN: 1, spT: {}, stand: null, fin: null, shock: null, ro: null,
     camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], entQ: [], entL: { '-1': -1e9, '1': -1e9 }, emerg: 0, emLog: [], bph: undefined, pulse: 1, stopMs: 0, pend: 0,
-    thrT: -99, thrN: 0, thrLog: [], fleeT: -99, fleeLog: [], fdbg: {}, kataT: 0, coilT: 0, lowT: 0 };
+    thrT: -99, thrN: 0, thrLog: [], fleeT: -99, fleeLog: [], fdbg: {}, kataT: 0, coilT: 0, lowT: 0, cz: 1, cx: 0 };   /* cz, cx: the setups' zoom and shift of the frame (musCam) */
 }
 const MUSIC = {
-  id: 'music', opening: 'plain',
+  __proto__: MODE_PLAIN, id: 'music', opening: 'plain',
+  /* the camera: closer on an upright phone, cut between setups on the bar line; the cinema's devices fire where the music marked them */
+  pz: MUS_PORT_PZ, camZ() { return MUS.cz; }, camX() { return MUS.cx; }, punch() { return musPunch(); }, dollyMg: 14, cine(k) { return musCine(k); },
+  /* the sky is the song's: its moon, its title behind the moon, the movement's glyph and the slash timer on it; the scenery keeps the beat */
+  sky() { return MUS.an ? Object.assign(musSky(), { behind: musTitle, ink: musMoonInk }) : null; }, beat() { return musBW(); },
+  capWait() { return !!G.mu; }, capSlot() { return MUS.tA > 0.02 && T.real - MUS.tAt < 250 ? MUS.tA : 0; }, capY() { return H > W * 1.25 ? H * 0.125 : MODE_PLAIN.capY(); },   /* an upright phone: the caption takes the title's place, off the moon */
+  rankDep: 1, rankRow: 13,
+  /* the mix: the song is the star. The effects sit under it at the Effects volume, trimmed to the song's loudness; no wind or rain; the phone answers his taps and not the cuts while he taps along */
+  fxLevel() { return Math.max(0, +SET.fvol || 0) * (MUS.live ? 1 : MUS.fxTrim || 1); }, sfxLevel() { return MUS.sfx; }, ambience: false,
+  quietBuzz() { return MIO.on && G.mode === 'play'; }, sound() { musAudio(); },
   begin(o) {   /* o.at: from this second of the song; o.live: listening along ({ src, kind }) */
     Object.assign(G, { wave: 0, scl: 1, phase: 'music', phaseT: 0, spawnList: [], spawnT: 0, waveCount: 0, joinT: 0, hint: null, hintQ: [], forceVar: 'ripple', hold: 0, holdF: false });   /* no waves: the director brings the men */
     G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
@@ -7099,11 +7137,10 @@ const MUSIC = {
     for (const k of Object.keys(MUS)) if (!MUS_KEEP.has(k)) delete MUS[k];
     Object.assign(MUS, musRun());
     MUS.plan = o.live ? Object.assign([], { ph: [] }) : MIO.play ? mioPlan(MUS.an, MIO.taps) : musPlan(MUS.an);   /* listening along starts with no plan: the tracker fills it a bar or two ahead */
-    { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
     if (o.live) musLiveBegin(o.live); else musSongBegin(o.at || 0);
   },
   leave() {
-    mioSong(); musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
+    mioSong(); musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
     if (AC && AC.state === 'suspended') AC.resume();
   }
 };
@@ -8038,7 +8075,7 @@ function musBWs(an) {   /* once per song: how hard each beat hits (its onset aga
   MUS.bwA = an; MUS.bwN = B.length; MUS.bwF = F0; return (MUS.bwS = S0);
 }
 function musBW() {
-  if (!G.music || !MUS.an || MUS.an.free || SET.reduce || !MUS.an.beats.length) return null;
+  if (!MUS.on || !MUS.an || MUS.an.free || SET.reduce || !MUS.an.beats.length) return null;
   if (MUS.bwK === T.real && MUS.bwC !== undefined) return MUS.bwC;
   const an = MUS.an, t = musNow(), b = musBeat(t); MUS.bwK = T.real; MUS.bwC = null; if (b.i < 0) return null;
   const g = musGate(t); if (g < 0.02) return null;
@@ -8098,7 +8135,7 @@ function musCoil(t) {
   setPose(h.kind === 'senko' || h.kind === 'kama' ? 'stance' : 'deep', 22); MUS.kataT = T.real + 90; MUS.coilT = T.real + 90;
 }
 function musPunch() {   /* the frame leans in a breath on the downbeat (Screen shake and no big device running) */
-  if (!G.music || !SET.shake || G.ts || G.whip || G.impact > 0 || MUS.stand || !KMAX()) return 0;
+  if (!SET.shake || G.ts || G.whip || G.impact > 0 || MUS.stand || !KMAX()) return 0;
   const BW = musBW(); return BW ? 0.02 * BW.g * BW.down : 0;
 }
 function musSky() {
@@ -8222,7 +8259,7 @@ addEventListener('dragleave', () => { if (MUS.el) MUS.el.classList.remove('over'
 addEventListener('drop', e => { if (MUS.el) MUS.el.classList.remove('over'); if (!(G.mode === 'title' || MUS.open)) return; e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { audioOn(); musFile(f); } });
 
 window.__IAI = {
-  G, P, T, SET, held, cam, MODE, BATTLE, MUSIC, music: MUS, musAnalyze, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false, VAR,
+  G, P, T, SET, held, cam, MODE, BATTLE, MUSIC, curMode, music: MUS, musAnalyze, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false, VAR,
   get enemies() { return enemies; }, get erupts() { return erupts; }, get pieces() { return pieces; }, screenOf, renderSfx, SFX, CH, Q,
   step(ms, n) { for (let i = 0; i < (n || 1); i++) update(ms); draw(); }, SFXN, upd: update, drw: draw, _bf: buildFigure, _dp: drawPrims, _es: enemyStyle, _de: drawEnemy, _wt: worldTransform, _bg: drawBG, _reeds: drawReeds, get counts() { return { parts: parts.length, pieces: pieces.length, fx: fx.length, decals: decals.length, afters: afters.length, texts: texts.length }; },
   get hintHidden() { return !!(G.cap || scrollUp() || bigCut() || G.roll); }, get cuts() { return CUTS; },
