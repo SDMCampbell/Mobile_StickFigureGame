@@ -731,7 +731,9 @@ async function renderSfx(name, args, secs) {
 }
 
 /* ---------- game state ---------- */
+const MODE = { cur: null };   // the mode whose run is on the stage: BATTLE or MUSIC (see MODES); null on the title
 const G = {
+  get music() { return MODE.cur && MODE.cur.id === 'music' ? MUS : null; },   /* asked all over the shared code: it is read from the mode, not kept as a flag of its own */
   mode: 'title', modeT: 0, wave: 0, phase: 'intro', phaseT: 0, spawnList: [], spawnT: 0,
   score: 0, best: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0,
   meter: 0, lastWind: -9999, gtime: 0, superFreeze: false, invert: 0, dim: 0, flash: 0, flashC: '#fff',
@@ -3232,16 +3234,39 @@ function startWave(n, joined) {   // joined: the next host arrives while the las
   G.wave = n; G.scl = sclOf(n); G.spawnList = formPlan(n, waveList(n)); G.waveCount = G.spawnList.length; G.spawnT = joined ? 250 : 700; G.phase = joined ? 'fight' : 'intro'; G.phaseT = 1500;
   if (joined) G.joinT = T.real;
 }
-function startGame() {
+/* =========================================================================
+   MODES — the game is played in one of two modes: the battle (its waves, its lessons, death) and Music Play (a song, the plan made from it, a director).
+   A mode owns its runs: begin() starts one on a stage that stageReset() has just cleared, leave() ends it for the title, and whatever a mode keeps for one
+   run it makes new in begin(), so that nothing outlives a run. The stage under both (the samurai, the men, the camera, the counts) is set by stageReset()
+   and struck by stageToTitle(); neither asks which mode it serves. MODE.cur is the mode whose run is on the stage, through its results too; on the title
+   it is null. The shared code still asks G.music in many places: that is now read from MODE.cur (see G) and is no longer a flag anybody sets.
+   BATTLE is here; MUSIC is with Music Play's code.
+   ========================================================================= */
+function modeStart(m, o) { stageReset(m.opening); MODE.cur = m; m.begin(o || {}); }
+function modeLeave(m, how) { m = m || MODE.cur; if (m) m.leave(how); MODE.cur = null; stageToTitle(); }   /* m: the mode to leave when no run is on (Music Play's cards over the title) */
+function stageReset(opening) {   // a clear stage for a new run. opening: how the title's close-up opens into it: 'shot', the first cut has its own close shot; 'plain', it does not
   const op = G.mode === 'title' && (P.poseT === 'smoke' || P.poseT === 'smokeLow') ? { pose: P.pose, t: P.poseT, x: cam.x, y: cam.y } : null;   /* from the title's close-up: the opening shot (see THE OPENING SHOT) */
   erupts = []; enemies = []; arrows = []; fx = []; parts = []; pieces = []; decals = []; afters = []; texts = []; lumps = [];
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
-  G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
+  G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.forms = []; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
-  if (op) { P.pose = op.pose; P.poseT = op.t; P.tw = null; P.noto = null; P.at = null; cam.x = op.x; cam.y = op.y; pipeDrop(); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
-  startWave(1);
-  setTimeout(() => showHint('start'), 900);
+  if (op) { P.pose = op.pose; P.poseT = op.t; P.tw = null; P.noto = null; P.at = null; cam.x = op.x; cam.y = op.y; pipeDrop(opening === 'plain'); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
 }
+function stageToTitle() { G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); }   // the stage struck: the title's clean slate
+const BATTLE = {
+  id: 'battle', opening: 'shot', lesson: 0,
+  begin() {
+    Object.assign(G, { wave: 0, scl: 1, phase: 'intro', phaseT: 0, spawnList: [], spawnT: 0, waveCount: 0, joinT: 0 });   /* the wave machine, from nothing (startWave sets the first wave) */
+    startWave(1);
+    clearTimeout(BATTLE.lesson); BATTLE.lesson = setTimeout(() => showHint('start'), 900);   /* the first lesson: the battle's own, so it no longer fires into a song or onto the title */
+  },
+  leave(how) {   /* how: 'quit', from a paused fight: what is in the air goes too (after a death it has already settled) */
+    clearTimeout(BATTLE.lesson); if (how !== 'quit') return;
+    erupts = []; arrows = []; fx = []; parts = []; decals = []; afters = []; texts = []; CUTS.length = 0;
+    Object.assign(G, { boss: null, hint: null, callout: null, cap: null, finale: null, roll: null, superFreeze: false, dim: 0, invert: 0 }); G.hintQ = []; held.L = held.R = null; rq = []; active = null;
+  }
+};
+function startGame() { modeStart(BATTLE); }   // BEGIN: a battle
 
 /* =========================================================================
    FORMATIONS — the field asks for a draw (see LESSONS: each lesson wave brings its formation)
@@ -4150,15 +4175,10 @@ function openStep(rdt) {   // every frame, before the camera settles
   }
   if (p2 && p2.life <= 0) PIPE.pc2 = null;
 }
-function pipePlain() {   /* Music Play is known only after startGame has let the pipe go: its opening is the plain one, on the song's clock (no close shot of the cut, the old toss and timing) */
-  if (!PIPE.fo) return; PIPE.fo = 0; PIPE.f = 0; PIPE.hold = 400;
-  const pc = PIPE.pc; if (pc) { pc.vx = pc.face * 13; pc.vy = 30; pc.vr = -4.6; pc.gk = 0.2; }
-  const a = P.act; if (a && a.id === 'pipecut') { a.cut = PIPE_CUT_MS; a.dur = 840; a.cancelAt = PIPE_CUT_MS + 30; }
-}
-function pipeDrop() {   // BEGIN: his fingers open
+function pipeDrop(plain) {   // BEGIN: his fingers open (plain: Music Play's opening, on the song's clock: no close shot of the cut, the plain toss and timing)
   const q = breathe(P.pose), g = pipeGeo(q), h = q.hF, o = [], w = toWorld(h[0], h[1], P.x, P.y, P.face, 1, 0);
   pipePrims(o, g); for (const l of o) { l.x1 -= h[0]; l.y1 -= h[1]; l.x2 -= h[0]; l.y2 -= h[1]; }
-  const fo = SET.reduce || SET.kcam === 'off' ? 0 : SET.kcam === 'light' ? 2 : 1;   /* the cut's own close shot (openStep): the fight's opening only (pipePlain undoes it for Music Play) */
+  const fo = plain || SET.reduce || SET.kcam === 'off' ? 0 : SET.kcam === 'light' ? 2 : 1;   /* the cut's own close shot (openStep): the battle's opening only (a mode names its opening, see MODES) */
   PIPE.pc = { prims: o, x: w[0], y: w[1], face: P.face, sc: 1, rot: 0, vx: P.face * (fo ? 9 : 13), vy: fo ? 50 : 30, vr: fo ? -5.6 : -4.6, gk: fo ? 0.3 : 0.2, life: 6, kind: 'weapon', rest: false, fountain: 0, base: 1.1 };   /* seen that close it is a toss: up off his fingers, turning */
   PIPE.fo = fo; PIPE.f = 0; PIPE.fp = null; PIPE.fwx = 0; PIPE.fwy = 0; PIPE.cutAt = null;
   pieces.push(PIPE.pc); PIPE.pc2 = null; PIPE.hold = fo ? 640 : 400;   /* the close-up holds until he has cut the pipe (PIPE_CUT_MS), then the frame opens */
@@ -5310,7 +5330,7 @@ function drawTitle() {
   G.titleFit = { top: hy - hp * 0.86, bottom: hy + hp * 0.86, left: cx - hw / 2 - hp * 1.1, right: cx + hw / 2 + hp * 1.1, ok: hw + hp * 2.2 <= W - 8 * d, fs: +(hp / d).toFixed(1), rows: 1, text: hint };   // read by tests
   drawTitleMenu(ML, 1);
 }
-function overToTitle() { if (G.mode !== 'over' || G.modeT <= 1600) return; G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50); }
+function overToTitle() { if (G.mode !== 'over' || G.modeT <= 1600) return; modeLeave(); }
 function labSz(size, minC) { return Math.max(size, minC * DPR / FS); }   /* a label's size in game units, never under minC css px (phones draw the game at 0.82x) */
 function drawOver() {
   const t = G.modeT / 1000;
@@ -7058,15 +7078,42 @@ function musTrim(B) {   /* a quiet song gets quieter effects: the sword sits the
   for (let i = 0; i < c[0].length; i += 7) { let v = 0; for (const ch of c) v += ch[i]; v /= c.length; s += v * v; n++; }
   return clamp(Math.sqrt(s / Math.max(1, n)) / 0.19, 0.3, 1);
 }
-function musStart(at) {   // the world of the normal game, without its waves: the director brings the men (at: start from this second of the song, see musSeek)
+/* MUSIC PLAY'S RUN — one play of a song from a start (the top, a skip, Again, My version) to its end or to leaving. MUS holds three lifetimes: what lasts for the
+   page (the cards, the audio nodes, the tuning), what lasts for a song (MUS_KEEP names both), and everything else, which belongs to the run: MUSIC.begin() takes
+   every such field off MUS and lays down musRun(), so a field made on first use (kata, tNow, tA, tAt, tOff, rbi, rs, bwBk, bwC, bwK) is made again in every run and
+   none can outlive one. (Before v407 the starts reset a list by hand, and what the list lacked survived: the stamps of the last threat and the last flight, so that
+   after Again, a skip back or the next song no man threatened or fled until the song passed the old stamps; and his roam, when a song was followed by listening along.) */
+const MUS_KEEP = new Set(['el', 'inp', 'gain', 'busy', 'open', 'tok', 'manual', 'lead', 'travel', 'vlat', 'vol', 'sfx', 'ahead', 'accWait', 'noAcc', 'offCap', 'waitCap', 'fbar', 'pbar',   /* the page's */
+  'buf', 'an', 'name', 'tag', 'trimBuf', 'fxTrim', 'live', 'liveKind', 't0', 'bwA', 'bwN', 'bwS', 'bwF', 'prt', 'mov']);   /* the song's (the last five are read once from its analysis) */
+function musRun() {   /* a run's state as it starts */
+  return { on: true, ended: false, src: null, plan: [], score: null, dots: null, stats: null, hi: 0, si: 0, cur: null, kills: [], last: 0, sideN: 1, spT: {}, stand: null, fin: null, shock: null, ro: null,
+    camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], entQ: [], entL: { '-1': -1e9, '1': -1e9 }, emerg: 0, emLog: [], bph: undefined, pulse: 1, stopMs: 0, pend: 0,
+    thrT: -99, thrN: 0, thrLog: [], fleeT: -99, fleeLog: [], fdbg: {}, kataT: 0, coilT: 0, lowT: 0 };
+}
+const MUSIC = {
+  id: 'music', opening: 'plain',
+  begin(o) {   /* o.at: from this second of the song; o.live: listening along ({ src, kind }) */
+    Object.assign(G, { wave: 0, scl: 1, phase: 'music', phaseT: 0, spawnList: [], spawnT: 0, waveCount: 0, joinT: 0, hint: null, hintQ: [], forceVar: 'ripple', hold: 0, holdF: false });   /* no waves: the director brings the men */
+    G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
+    duck(0.55, 50);   // the song is the star: the sword sits under it
+    for (const k of Object.keys(MUS)) if (!MUS_KEEP.has(k)) delete MUS[k];
+    Object.assign(MUS, musRun());
+    MUS.plan = o.live ? Object.assign([], { ph: [] }) : MIO.play ? mioPlan(MUS.an, MIO.taps) : musPlan(MUS.an);   /* listening along starts with no plan: the tracker fills it a bar or two ahead */
+    { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
+    if (o.live) musLiveBegin(o.live); else musSongBegin(o.at || 0);
+  },
+  leave() {
+    mioSong(); musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
+    if (AC && AC.state === 'suspended') AC.resume();
+  }
+};
+function musStart(at) {   // play the song that is loaded (at: from this second, see musSeek): a new run
   MIO.pass = null;   /* Make It Your Own: a new start or a skip ends his take, so taps made after it replace only the stretch he taps over */
-  at = at > 0 ? at : 0; musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
-  startGame();
-  Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
-  G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
-  duck(0.55, 50);   // the song is the star: the sword sits under it
-  Object.assign(MUS, { stand: null, dots: null, plan: MIO.play ? mioPlan(MUS.an, MIO.taps) : musPlan(MUS.an), hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: at ? at - 0.08 : -0.35, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, ro: null });
-  { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }   /* the opening shot keeps its size as Music Play's closer upright camera takes over */
+  musStop(); musHide(); if (MUS.buf && MUS.trimBuf !== MUS.buf) { MUS.trimBuf = MUS.buf; MUS.fxTrim = musTrim(MUS.buf); }
+  modeStart(MUSIC, { at: at > 0 ? at : 0 });
+}
+function musSongBegin(at) {   /* what the plan asks of each beat, and the song itself from `at` */
+  MUS.last = at ? at - 0.08 : -0.35;
   if (!MUS.an.free) { MUS.score = musScore(MUS.an, MUS.plan); const ph = MUS.plan.ph, pm = MUS.plan.mio; MUS.plan = MUS.plan.filter(h => !h.drop); MUS.plan.ph = ph; if (pm) MUS.plan.mio = pm; } else MUS.score = null;
   if (MUS.an.free) MUS.dots = MUS.plan.map(h => h.t);   /* no grid: the dot keeps his cuts instead */
   if (AC) {
@@ -7095,11 +7142,7 @@ function musSeekAt(x, y) {   /* the second of the song under a press, or null: t
   const pad = (touchSeen ? (MIO.on && G.mode === 'play' ? 9 : 18) : 12) * DPR; if (x < b.x0 - 6 * DPR || x > b.x1 + 6 * DPR || y < b.y - pad - (b.up || 0) || y > b.y + pad + (G.mode === 'play' ? H : 0)) return null;
   return clamp((x - b.x0) / Math.max(1, b.x1 - b.x0), 0, 1) * an.dur;
 }
-function musToTitle() {
-  mioSong(); musStop(); musLiveStop(); MUS.tok = {}; musHide(); MUS.on = false; G.music = null; MUS.buf = null; G.hold = 0; G.holdF = false; cam.funtil = 0; cam.fz = 1; cam.mz = 1; cam.mx = 0; PZM = 1; portZoom(); MUS.manual = null; G.forceVar = null; G.musStopMs = 0; G.phase = 'intro'; G.hintsSeen = {};
-  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
-  if (AC && AC.state === 'suspended') AC.resume();
-}
+function musToTitle() { modeLeave(MUSIC); }   /* from a song, or from Music Play's cards over the title */
 function musEnd() {
   if (MIO.play && MIO.parts && mioEndT() < MUS.an.dur - 0.5) musStop();   /* his part ended before the song: the music, faded out, stops */
   MUS.ended = true; const pl = MUS.plan, hit = pl.filter(h => h.ct !== undefined && Math.abs(h.ct - h.t) <= 0.05).length;
@@ -7143,13 +7186,11 @@ function musLiveStart(src, kind, o) {   /* src: a capture MediaStream, or any Au
   musStop(); musLiveStop(); musHide();
   const an = musLiveAn(); MUS.an = an; MUS.buf = null; MUS.liveKind = kind;
   MUS.name = o.name || (kind === 'mic' ? 'Listening · microphone' : 'Listening · tab audio'); MUS.tag = { title: 'Listen along', artist: kind === 'mic' ? 'microphone' : kind === 'tab' ? 'tab audio' : kind };
-  startGame();
-  Object.assign(G, { music: MUS, wave: 0, scl: 1, phase: 'music', spawnList: [], waveCount: 0, hint: null, hintQ: [], forceVar: 'ripple', joinT: 0 }); pipePlain();
-  G.hintsSeen = new Proxy({}, { get: () => 1 });
-  duck(0.55, 50);
-  const pl = []; pl.ph = [];
-  Object.assign(MUS, { stand: null, dots: null, plan: pl, hi: 0, si: 0, cur: null, kills: [], ended: false, on: true, last: 0, sideN: 1, spT: {}, camKey: undefined, camCuts: [], brk: 0, eyesT: -99, ents: [], emerg: 0, emLog: [], bph: undefined, entQ: [], fin: null, shock: null, score: [], mov: { an, out: [{ g: '序', t0: 0 }], lv: [] } });
-  { const s0 = S; cam.mz = 1; cam.mx = 0; PZM = MUS_PORT_PZ; portZoom(); if (PIPE.k > 0) { PIPE.z *= s0 / S; cam.z *= s0 / S; } }
+  modeStart(MUSIC, { live: { src, kind } });
+}
+function musLiveBegin(o) {   /* the run of a song heard elsewhere: an empty plan that the tracker fills a bar or two ahead */
+  const src = o.src, kind = o.kind, an = MUS.an;
+  MUS.score = []; MUS.mov = { an, out: [{ g: '序', t0: 0 }], lv: [] };
   if (MUS.gain) MUS.gain.gain.value = 0;   /* the song plays elsewhere: the game plays none of it */
   MUS.t0 = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);
   let lat = -0.02; try { const v = localStorage.getItem('iai.liveLat.' + kind); if (v !== null && isFinite(+v)) lat = +v; } catch (e) {}   /* captured sound reaches the tracker late (measured ~15-30 ms through a media stream): the beat is pulled that much earlier until the player taps it in */
@@ -7940,12 +7981,7 @@ function musResults() {
   panelFit(MUS.el);   /* again, now that the poster has its drawn size: where its width is not set by the card (a tablet), the card was measured with an empty canvas and the taps' rows could run under the buttons */
   const sc = MUS.el.querySelector('canvas.strip'); if (sc) try { mioStrip(sc); } catch (e) { sc.remove(); }
 }
-function quitToTitle() {   /* leave a paused game for the title: the same clean slate as after a death, without the results */
-  if (G.music) { musToTitle(); return; }
-  erupts = []; arrows = []; fx = []; parts = []; decals = []; afters = []; texts = []; CUTS.length = 0;
-  Object.assign(G, { boss: null, hint: null, callout: null, cap: null, finale: null, roll: null, superFreeze: false, dim: 0, invert: 0 }); G.hintQ = []; held.L = held.R = null; rq = []; active = null;
-  G.mode = 'title'; G.modeT = 0; enemies = []; pieces = []; lumps = []; G.scl = 1; resetPlayer(); G.letterT = 0; cam.tz = 1; G.deathT = 0; duck(0.55, 50);
-}
+function quitToTitle() { modeLeave(null, 'quit'); }   /* leave a paused game for the title: the same clean slate as after a death, without the results (each mode's leave() does its own part) */
 /* THE SKY IS THE SONG'S — on an upright phone the fight is a strip under a tall sky: the song's title is brushed across the top,
    the moon grows and rises behind the hills, breathes with the beat and the song's loudness, carries the movement's character
    (序 jo · 破 ha · 急 kyū, 間 ma for a breakdown) and wears the ring of the cuts to come (musRing). */
@@ -8186,7 +8222,7 @@ addEventListener('dragleave', () => { if (MUS.el) MUS.el.classList.remove('over'
 addEventListener('drop', e => { if (MUS.el) MUS.el.classList.remove('over'); if (!(G.mode === 'title' || MUS.open)) return; e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { audioOn(); musFile(f); } });
 
 window.__IAI = {
-  G, P, T, SET, held, cam, music: MUS, musAnalyze, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false, VAR,
+  G, P, T, SET, held, cam, MODE, BATTLE, MUSIC, music: MUS, musAnalyze, spawnEnemy, startGame, startWave, get R() { return R; }, get VIEW() { return VIEW; }, sidePress, sideRelease, execRelease, manual: false, VAR,
   get enemies() { return enemies; }, get erupts() { return erupts; }, get pieces() { return pieces; }, screenOf, renderSfx, SFX, CH, Q,
   step(ms, n) { for (let i = 0; i < (n || 1); i++) update(ms); draw(); }, SFXN, upd: update, drw: draw, _bf: buildFigure, _dp: drawPrims, _es: enemyStyle, _de: drawEnemy, _wt: worldTransform, _bg: drawBG, _reeds: drawReeds, get counts() { return { parts: parts.length, pieces: pieces.length, fx: fx.length, decals: decals.length, afters: afters.length, texts: texts.length }; },
   get hintHidden() { return !!(G.cap || scrollUp() || bigCut() || G.roll); }, get cuts() { return CUTS; },
