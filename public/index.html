@@ -619,7 +619,19 @@ const MODE_PLAIN = {
   peek() { return 0; },                          // how far the mode has the blade loosened in the scabbard
   tame(now) { return 0; },                       // the build before a blow, 0 to 1
   gust() { return !(G.phase !== 'fight' && G.phase !== 'music' || enemies.some(e => !e.dead && Math.abs(e.x - P.x) < 230) || (active && held[active])); },   // may a gust of wind cross the field now?
-  gusted(now) {}                                 // a gust has just set off
+  gusted(now) {},                                // a gust has just set off
+  /* the clock, and harm */
+  hold(ms) { return false; },                    // a blow's hitstop: the mode takes it in its own way (true), or the game's clock stops
+  slow: true,                                    // time may be slowed (slowmo)
+  frameHeld() { return false; },                 // the frame loop: this frame is not drawn again, the last one stands
+  harm: true,                                    // he can be hurt
+  /* the sword's moves */
+  chance: true,                                  // the chance figures are thrown by the dice and belong to the fight (Kawarimi as a counter, Uragiri, Shukuchi from the fourth link, Karasu)
+  hit() { return null; },                        // the planned blow this draw is playing, or null: it says which figure is shown (show) and whether the step vanishes (vs)
+  reach(d) { return d; },                        // how far a line of cuts may run
+  aim(side, m) { return null; },                 // where a volley's next cut falls ({ x }), or null: about him, by the dice
+  spread: 180,                                   // ... and how far from him the dice may put it
+  firstCut() { pipeBeat(); }                     // the opening's pipe has just been cut
 };
 function curMode() { return MODE.cur || MODE_PLAIN; }
 function portZoom() { PZ = H > W ? 1.3 * curMode().pz * Math.pow(Math.max(1, R), 0.35) : 1; S = SB * PZ; VIEW0 = W / S / 2; VIEW = VIEW0 * R; }
@@ -631,9 +643,9 @@ const T = { real: 0, stop: 0, slowF: 1, slowUntil: 0, scale: 1 };
 function cineOn() { return SET.kcam === 'cine' || SET.kcam === 'max'; }
 function KMAX() { return SET.kcam === 'max' && !SET.reduce; }   // the maxed director: impact frames, cut-ins, crash zooms
 function budget(ms, big) { const th = KMAX() ? 0.27 : 0.17; if (R <= 1.3 || ms >= big || !(T.load > th)) return ms; return ms * clamp(1 - (T.load - th) * 9, 0.15, 1); }   // MAX may hold about a third of a battle slowed or still; the other levels keep about a fifth
-function hitstop(ms) { if (G.music) { if (ms >= 6) G.hold = Math.max(G.hold || 0, T.real + Math.min(ms, 90)); return; } ms = budget(ms, 200); if (ms < 6) return; T.stop = Math.max(T.stop, ms); }   // Music Play: the picture holds on the blow (frame()), the song's clock and the choreography do not
+function hitstop(ms) { if (curMode().hold(ms)) return; ms = budget(ms, 200); if (ms < 6) return; T.stop = Math.max(T.stop, ms); }   // Music Play: the picture holds on the blow (frame()), the song's clock and the choreography do not
 function slowmo(f, ms) {
-  if (G.music) return;   // Music Play: slow time would slow the men walking to their beats (measured: a Kasumi's slow beat made the next rank 150 ms late); the song keeps time, Setsuna and Mugen still stop it
+  if (!curMode().slow) return;   // the mode does not let time be slowed
   ms = budget(ms, 900); if (ms < 50) return;
   if (T.real > T.slowUntil || f <= T.slowF) T.slowF = f;
   T.slowUntil = Math.max(T.slowUntil, T.real + ms);
@@ -805,7 +817,7 @@ async function renderSfx(name, args, secs) {
 
 /* ---------- game state ---------- */
 const G = {
-  get music() { return MODE.cur && MODE.cur.id === 'music' ? MUS : null; },   /* asked all over the shared code: it is read from the mode, not kept as a flag of its own */
+  get music() { return MODE.cur && MODE.cur.id === 'music' ? MUS : null; },   /* read from the mode, not kept as a flag of its own; asked only by Music Play's own functions (the shared code asks curMode()) */
   mode: 'title', modeT: 0, wave: 0, phase: 'intro', phaseT: 0, spawnList: [], spawnT: 0,
   score: 0, best: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0,
   meter: 0, lastWind: -9999, gtime: 0, superFreeze: false, invert: 0, dim: 0, flash: 0, flashC: '#fff',
@@ -1148,7 +1160,7 @@ const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, bli
 let CRS = 0x2545f491; function crnd() { CRS ^= CRS << 13; CRS >>>= 0; CRS ^= CRS >>> 17; CRS ^= CRS << 5; CRS >>>= 0; return CRS / 4294967296; }   /* dice for things that are only drawn (dust, small gestures): they never touch the game's dice or the variations' */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
 function varGo(k, last) {   /* is this draw's chance variation taken? In the battle: the dice, never twice running. In Music Play the part of the song has decided (h.show, see THE PARTS): the tests' 0 and 1 in VAR still silence and force */
-  const h = G.music ? MUS.cur : null, sh = h ? h.show : undefined;
+  const h = curMode().hit(), sh = h ? h.show : undefined;
   if (sh === 0 && VAR[k] < 1) return false;
   if (sh === 1 && VAR[k] > 0) return true;
   return !last && vrnd() < VAR[k];
@@ -1330,7 +1342,7 @@ function isTell(e) {
   if (e.st === 'leap') return e.vy < 120 && Math.abs(e.x - P.x) < 110;
   return false;
 }
-function canHurt() { return G.mode === 'play' && !G.music && !P.dead && P.inv <= 0 && !(P.act && P.act.inv) && resumeK() >= 1; }
+function canHurt() { return G.mode === 'play' && curMode().harm && !P.dead && P.inv <= 0 && !(P.act && P.act.inv) && resumeK() >= 1; }
 
 function enemyPose(e) {
   const p = clonePose(POSES.idle), d = e.d;
@@ -2111,7 +2123,7 @@ function mvSenko(dir) {
   // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
   const sw1 = !!tgt && !blocked && !ct && SET.kcam !== 'off', sw = sw1 && swath >= 2, lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= (e.sen && G.gtime - e.sen < 600 ? 3 : 1);
   let vr = 'ripple', um = false;
-  if (ct && tgt === ct && !ct.d.boss && SET.kcam !== 'off' && !G.music && G.mode === 'play' && ct.y < 8 && !ct.fm && !G.uraLast) {   /* KAWARIMI as a counter: the Oni's blow falls on an afterimage */
+  if (ct && tgt === ct && !ct.d.boss && SET.kcam !== 'off' && curMode().chance && G.mode === 'play' && ct.y < 8 && !ct.fm && !G.uraLast) {   /* KAWARIMI as a counter: the Oni's blow falls on an afterimage */
     const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
     const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b);
     if (path.length === 1 && path[0] === ct && vrnd() < VAR.kawa) { G.uraLast = true; return senkoUra(dir, f, ct, true, true); }
@@ -2121,9 +2133,9 @@ function mvSenko(dir) {
     const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b).sort((p, q) => (p.x - q.x) * dir);
     const nL = path.filter(lethal).length;
     const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
-    const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !G.music && G.mode === 'play';   // one man, alone on his patch of ground
+    const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && curMode().chance && G.mode === 'play';   // one man, alone on his patch of ground
     /* Music Play's Uragiri: the step itself is untouched (same sweep, same place to stand), so the cut cannot leave its beat; only what is seen differs */
-    um = !!G.music && G.forceVar === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && varGo('ura', G.uraLast);
+    um = !curMode().chance && G.forceVar === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && varGo('ura', G.uraLast);
     if (G.forceVar) vr = G.forceVar;
     else if (uraOK && !G.uraLast && vrnd() < (isTell(tgt) ? VAR.kawa : VAR.ura)) vr = 'ura';   /* a man caught mid-swing is the likeliest to find him gone */
     else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
@@ -2146,12 +2158,12 @@ function mvSenko(dir) {
   if (um) vr = 'ura';
   return {
     id: 'senko', um, tg: um ? tgt : null, name: ct ? 'COUNTER · SENKŌ' : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : 'SENKŌ', sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : 'Flash Step', t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
-    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(G.music && !um && !SET.reduce && MUS.cur && MUS.cur.vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
+    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(!um && !SET.reduce && (curMode().hit() || {}).vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
       if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
-      else if (k < 1 && !SET.reduce && (G.music ? m.vs : m.flow >= 3 && shukuRoll(m)) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
+      else if (k < 1 && !SET.reduce && (curMode().chance ? m.flow >= 3 && shukuRoll(m) : m.vs) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
       else
       if (k < 1) { if (m.bl) P.hide = false; /* slow time caught him between places: he is seen after all, an eighth of a second at most unseen */ dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
@@ -2427,7 +2439,7 @@ function mvMidare(dir) {
    The line is marked, held and felled exactly as in the plain move; only where he ends differs (beside the last man, not at the far end of the run). Battle only. */
 function perchMan(m) {
   let b = null; for (const e of m.marks) if (!b || (e.x - b.x) * m.dir > 0) b = e;
-  if (G.mode !== 'play' || G.music || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
+  if (G.mode !== 'play' || !curMode().chance || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
   const ok = !G.karaLast && vrnd() < VAR.kara; G.karaLast = ok; return ok ? b : null;
 }
 function rankDep() { return Math.max(clamp((R - 1) * 1.1, 0, 1), G.mode === 'play' ? curMode().rankDep : 0); }   /* DEPTH IN THE RANKS: at battle scale far files stand higher, smaller and paler. On an upright phone Music Play never reaches that scale, so men standing 7 to 15 px apart read as one dark mass; there the ranks now always have most of that depth (run 11). Drawing only. */
@@ -2449,7 +2461,7 @@ function mvKaze(dir) {
   const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
     id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : ct ? 'COUNTER · KAZEKIRI' : 'KAZEKIRI', sub: kg ? 'Kazekiri · Heat Haze' : 'Wind Splitter', t: 0, dur: 620, cancelAt: 470, inv: true, s16: G.musSub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
-    dir, x0: P.x, x1: P.x + dir * (G.music ? Math.min(370 * R, VIEW * 1.35) : 370 * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
+    dir, x0: P.x, x1: P.x + dir * curMode().reach(370 * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
     upd(m) {
       if (m.t < 70) { if (!m.ci) { m.ci = 1; if (curMode().cine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
       if (m.t < 190) {
@@ -2662,7 +2674,7 @@ function mvKasumi() {
     upd(m) {
       if (m.t < 60) setPose('stance', Infinity);
       while (m.ci < times.length && m.t >= times[m.ci]) {
-        const i = m.ci++, side = i % 2 ? -1 : 1, tg = G.music ? musAim(side, m) : null, x = tg ? tg.x : P.x + side * rnd(42, G.music ? 110 : 180) * R;
+        const i = m.ci++, side = i % 2 ? -1 : 1, tg = curMode().aim(side, m), x = tg ? tg.x : P.x + side * rnd(42, curMode().spread) * R;
         setPose(['cutHi', 'cutLo', 'cutMid', 'cutRise'][i % 4], Infinity); P.face = side; ghost(x - side * 16, 0, side, 270);
         airCut(x, rnd(30, 62), rnd(0, Math.PI), rnd(46, 70), tg ? 1.2 : 0.6, { kx: 18, stun: 320, armor: 1, counter: m.counter && i < 2, launch: 0, style: 'decap', w: 4.5 });
       }
@@ -3304,8 +3316,8 @@ function startWave(n, joined) {   // joined: the next host arrives while the las
    A mode owns its runs: begin() starts one on a stage that stageReset() has just cleared, leave() ends it for the title, and whatever a mode keeps for one
    run it makes new in begin(), so that nothing outlives a run. The stage under both (the samurai, the men, the camera, the counts) is set by stageReset()
    and struck by stageToTitle(); neither asks which mode it serves. MODE.cur is the mode whose run is on the stage, through its results too; on the title
-   it is null. The shared code still asks G.music in many places: that is now read from MODE.cur (see G) and is no longer a flag anybody sets.
-   For the camera, the sky and the sound mix it asks nothing of the kind: it asks curMode() (see THE MODE'S PICTURE AND SOUND).
+   it is null. The shared code never asks which mode is running: wherever the two modes differ it asks curMode() for the mode's own answer (see MODE_PLAIN,
+   which lists every such answer with the fight's). G.music is still read from MODE.cur (see G), by Music Play's own functions only, to know their mode is on.
    BATTLE is here; MUSIC is with Music Play's code.
    ========================================================================= */
 function modeStart(m, o) {
@@ -4285,7 +4297,7 @@ function mvPipeCut() {
     upd(m) {
       if (m.stage === 0) {
         setPose('stance', 15);   /* the hand comes down from his lips to the hilt as he sinks */
-        if (m.t >= m.cut) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); if (!G.music) pipeBeat(); } else m.dur = m.t; }
+        if (m.t >= m.cut) { m.stage = 1; if (pipeCut(dir)) { P.trail.length = 0; setPose('pipeCut', Infinity); P.ss = 0.1; P.ssV = 0; SFX.shing(P.x); curMode().firstCut(); } else m.dur = m.t; }
       } else if (m.t > m.cut + 210) setPose('sheathe', 9);
       if (m.stage === 1 && m.t > m.cut + 470 && !m.clk) { m.clk = 1; SFX.click(P.x); }
     }
@@ -5780,7 +5792,7 @@ function frame() {
     if (Q.ema > 20.5) { if (++Q.slow > 90 && Q.lvl < 2) { Q.lvl++; Q.slow = 0; Q.fast = 0; } } else Q.slow = 0;
     if (Q.ema < 14 && Q.lvl > 0) { if (++Q.fast > 600) { Q.lvl--; Q.fast = 0; } } else Q.fast = 0;
   }
-  if (!window.__IAI.manual) { try { update(rdt); if (!(G.music && G.holdF && T.real < (G.hold || 0))) { draw(); G.holdF = T.real < (G.hold || 0); } } catch (err) { console.error(err); } }   /* a held frame is Music Play's hitstop */
+  if (!window.__IAI.manual) { try { update(rdt); if (!curMode().frameHeld()) { draw(); G.holdF = T.real < (G.hold || 0); } } catch (err) { console.error(err); } }   /* a held frame is Music Play's hitstop */
   requestAnimationFrame(frame);
 }
 /*MUSAN{*/
@@ -7198,6 +7210,17 @@ const MUSIC = {
   },
   gust() { if (!MUS.plan || MUS.ended) return false; const t = musNow(), b = musBeat(t + 0.03); return !(!(MUS.an.free || MUS.stand || musGate(t) < 0.35) || (!MUS.an.free && (b.pos !== 0 || b.age > 0.08))); },
   gusted(now) { if (!P.gs && (P.poseT === 'zan' || P.poseT === 'idle') && now - (P.gsEnd || 0) > 300) { const nx = MUS.plan[MUS.hi], t = musNow(), gap = nx ? nx.t - (nx.kind === 'stop' ? (nx.stopMs || 0) / 1000 : nx.lead0 || 0) - t : 9; if (gap > GEST.brim / 1000 + 0.32) { P.gs = { k: 'brim', t0: now + 160, dur: GEST.brim, a: 0, u: 0 }; P.gsLast = 'brim'; } } },   // he holds his hat against it
+  /* the clock, and harm: the song keeps the time, and nothing can hurt him */
+  hold(ms) { if (ms >= 6) G.hold = Math.max(G.hold || 0, T.real + Math.min(ms, 90)); return true; },   // the picture holds on the blow (the frame loop), the song's clock and the choreography do not
+  slow: false,   // slow time would slow the men walking to their beats (measured: a Kasumi's slow beat made the next rank 150 ms late); Setsuna and Mugen still stop it
+  frameHeld() { return G.holdF && T.real < (G.hold || 0); },   // a held frame is Music Play's hitstop
+  harm: false,
+  /* the sword's moves: the part of the song has decided what is shown */
+  chance: false,
+  hit() { return MUS.cur; },
+  reach(d) { return Math.min(d, VIEW * 1.35); },   // no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen
+  aim(side, m) { return musAim(side, m); }, spread: 110,
+  firstCut() {},
   /* the controls: he fights on his own, so a press is never a draw */
   key(e) {   // T: from the top, box still ticked. V: My version, and back. Y: Make It Your Own
     if (G.mode !== 'play' || !mioOK()) return false;
