@@ -572,7 +572,27 @@ const MODE_PLAIN = {
   sfxLevel() { return 1; },                      // the sword's level on the master (duck)
   ambience: true,                                // the world's own wind and rain are heard
   quietBuzz() { return false; },                 // the game's own haptics are held back
-  sound() {}                                     // each frame: whatever the mode's own audio needs
+  sound() {},                                    // each frame: whatever the mode's own audio needs
+  /* the controls */
+  key(e) { return false; },                      // a key of the mode's own (true: taken)
+  tapKey(e) { return false; },                   // a key that draws, taken as the mode's own before the sword sees it (true: taken)
+  pointer(x, y, e) { return false; },            // a press on the screen, taken by the mode's own controls before the menu and the sword see it (true: taken)
+  press(side) {},                                // a press on one side, in play. Nothing: the sword has it. Otherwise what became of it ('menu', or null: nothing is held)
+  sealNow: false,                                // the pause seal pauses on the press (true), or on the release, so that a held press there stays a draw
+  blurPause: true,                               // a window that loses focus pauses the run
+  resumeEase: true,                              // after a resume the field holds still, then eases back (resumeK)
+  /* what is on the screen */
+  hud() { return false; },                       // draws a HUD of the mode's own in the fight's place (true: drawn)
+  sealTag() { return G.wave === 1; },            // the small tag under the pause seal may show
+  say() { return 'Wave ' + G.wave + '.'; },      // play, for a screen reader: the live line, and the keys
+  help() { return 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'; },
+  words: { sayMusic: 'Music Play (leaves this run)', sayQuit: '', sayArm: 'quit. ', music: '♪ 音 MUSIC PLAY', quit: '✕ QUIT TO TITLE', armMusic: 'LEAVE THE RUN', armQuit: 'QUIT' },   // the two ways out of a pause, as spoken and as written
+  /* the pause screen */
+  pauseWash: 'rgba(16,13,12,.55)',               // the ink laid over the stopped world
+  pauseSub() { return null; },                   // a line of the mode's own under RESUME
+  pauseLab(room) { G.pSongC = false; return 46; },   // upright: how tall (in FS) what stands under the ensō is, given the sky's room
+  pauseSky(cx, cy, r) {},                        // drawn behind the ensō
+  pauseFoot(cx, y, a, L) {}                      // drawn under PAUSED
 };
 function curMode() { return MODE.cur || MODE_PLAIN; }
 function portZoom() { PZ = H > W ? 1.3 * curMode().pz * Math.pow(Math.max(1, R), 0.35) : 1; S = SB * PZ; VIEW0 = W / S / 2; VIEW = VIEW0 * R; }
@@ -1159,7 +1179,7 @@ function sidePress(side) {
   if (G.mode === 'title') { startGame(); return 'menu'; }
   if (G.mode === 'over') { overToTitle(); return 'menu'; }
   if (G.mode === 'pause') { resumePlay(); return 'menu'; }
-  if (G.music) { if (MUS.live) musLiveTap(); else if (MUS.ended && MUS.fin && !MUS.fin.res && !MUS.open) { MUS.fin.res = 1; G.letterT = 0; musResults(); return 'menu'; } return null; }   // Music Play: he fights on his own (listening along, a tap is a tap along to the beat); once the music has ended a tap brings the card without waiting for his ending
+  { const own = curMode().press(side); if (own !== undefined) return own; }   // the mode takes the press as its own, or leaves it to the sword
   if (held[side]) return side;
   const other = side === 'L' ? 'R' : 'L';
   const ho = held[other] && !held[other].dead ? held[other] : null;
@@ -1194,9 +1214,7 @@ addEventListener('keydown', e => {
   if (e.repeat && (e.code === 'Escape' || e.code === 'KeyP' || e.code === 'KeyM' || e.code === 'KeyQ' || e.code === 'KeyU' || e.code === 'KeyO')) { e.preventDefault(); e.stopImmediatePropagation(); return; }   /* a held key is one press: auto-repeat never flickers the pause, flips the sound or confirms a leave */
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') G.mode = 'pause'; else if (G.mode === 'pause') resumePlay(); else if (G.mode === 'over') overToTitle(); e.preventDefault(); return; }
   if (e.code === 'KeyM') { SET.sound = !SET.sound; applySettings(); return; }
-  if (e.code === 'KeyT' && G.music && G.mode === 'play' && mioOK() && mioTopOK()) { if (!e.repeat) mioTop(); e.preventDefault(); return; }   /* T: from the top, box still ticked */
-  if (e.code === 'KeyV' && G.music && G.mode === 'play' && mioOK() && (MIO.play || MIO.taps.length && !MIO.on)) { if (!e.repeat) { if (MIO.play) mioBack(true); else mioMine(); } e.preventDefault(); return; }   /* V: My version, and back */
-  if (e.code === 'KeyY' && G.music && G.mode === 'play' && mioOK() && !MIO.play) { if (!e.repeat) mioSet(!MIO.on); e.preventDefault(); return; }   /* Y: Make It Your Own */
+  if (curMode().key(e)) { e.preventDefault(); return; }   /* a key of the mode's own */
   if (e.repeat || keySide[e.code]) { if (keySide[e.code]) e.preventDefault(); return; }
   let side = null;
   if (KEYS_L.includes(e.code)) side = 'L';
@@ -1205,7 +1223,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'ArrowDown') side = P.face < 0 ? 'L' : 'R';
   if (!side) return;
   e.preventDefault();
-  if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); mioTap(null, null, e); keySide[e.code] = 'tap'; return; }   /* ticked: any of the keys that draw is a tap along */
+  if (curMode().tapKey(e)) { keySide[e.code] = 'tap'; return; }   /* the mode takes the keys that draw as its own (Make It Your Own: a tap along) */
   keySide[e.code] = sidePress(side);
 });
 addEventListener('keyup', e => {
@@ -1218,14 +1236,10 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse') touchSeen = true;
   const x = e.clientX * DPR, y = e.clientY * DPR;
   if (G.mode === 'play') { const p = pauseRect(); if (Math.hypot(x - p.cx, y - p.cy) <= p.w / 2) {   /* the seal's tap area is its round 48 css px, not a square */
-    if (G.music) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }   /* Music Play: no draws to protect, so it pauses at once */
+    if (curMode().sealNow) { G.mode = 'pause'; ptrSide[e.pointerId] = 'pause'; return; }   /* no draws to protect: it pauses at once */
     PSEAL[e.pointerId] = { t: now(), face: P.face, run: performance.now() - SEALRUN.t < 300 && !SEALRUN.seal }; SEALRUN.seal = true;   /* the fight: pause on release; a press that is held (a draw) or slides off the seal stays a draw */
   } else { SEALRUN.t = performance.now(); SEALRUN.seal = false; } }
-  if (G.music && mioBtnAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; if (MIO.play) mioBack(true); else if (MIO.btn.k === 'top') mioTop(); else mioMine(); return; }   /* My version / Back to tapping, on the box's row */
-  const flow = G.music && G.mode === 'play' && MIO.on && mioOK() && performance.now() - MIO.tapAt < 1200;   /* in the middle of tapping (a tap in the last 1.2 s) a press that lands on the box or on the song's line, where thumbs are, is one more tap: it must not untick the box or throw the song elsewhere */
-  if (G.music && !flow && mioBoxAt(x, y)) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioSet(!MIO.on); return; }   /* the tick box: Make It Your Own */
-  if (G.music && !flow && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); ptrSide[e.pointerId] = 'menu'; musSeek(sk); return; } }   /* a press on the song's line skips to that part of the song */
-  if (G.music && G.mode === 'play' && MIO.on && mioOK()) { audioOn(); ptrSide[e.pointerId] = 'menu'; mioTap(x, y, e); return; }   /* ticked: a press anywhere else is a tap along */
+  if (curMode().pointer(x, y, e)) { ptrSide[e.pointerId] = 'menu'; return; }   /* the mode's own controls on the screen come first */
   MENU.kb = false; if (e.pointerType !== 'mouse') MENU.mp = null;   /* a touch or pen never leaves a hover behind */
   if (G.mode === 'title' || G.mode === 'pause' || G.mode === 'over') { const b = menuHit(x, y); if (b) { ptrSide[e.pointerId] = 'menu'; { const o = MENU_ORDER[G.mode]; if (o && o.includes(b)) { MENU.sel = b; MENU.selMode = G.mode; } } menuAct(b); return; } }   /* the keyboard's place follows a click: the next Up/Down/Tab shows the ring on the plate just pressed */
   if (G.mode === 'pause' && MENU.rects.length) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const r of MENU.rects) { if (r.id === 'sound' && r.y < H * 0.2) continue; x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); } if (x >= x0 - 12 * DPR && x <= x1 + 12 * DPR && y >= y0 && y <= y1) { ptrSide[e.pointerId] = 'menu'; return; } }   /* a near miss between the pause plates does nothing; the open painting around them still resumes */
@@ -1249,7 +1263,7 @@ function ptrUp(e) {
 cv.addEventListener('pointerup', ptrUp); cv.addEventListener('pointercancel', ptrUp);
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
 addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-addEventListener('blur', () => { for (const k in keySide) delete keySide[k]; for (const s of ['L', 'R']) if (held[s]) { held[s].dead = true; held[s] = null; } active = null; if (G.mode === 'play' && !G.music) G.mode = 'pause'; });   /* Music Play keeps going when the window loses focus: the song is playing and he fights on his own, so there is nothing to protect by stopping it; a hidden page still pauses */
+addEventListener('blur', () => { for (const k in keySide) delete keySide[k]; for (const s of ['L', 'R']) if (held[s]) { held[s].dead = true; held[s] = null; } active = null; if (G.mode === 'play' && curMode().blurPause) G.mode = 'pause'; });   /* Music Play keeps going when the window loses focus: the song is playing and he fights on his own, so there is nothing to protect by stopping it; a hidden page still pauses */
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play') G.mode = 'pause'; if (document.hidden) mioSave(); });
 window.addEventListener('pagehide', () => mioSave());
 
@@ -5162,7 +5176,7 @@ function kakejiku(t) {   // a hanging scroll drops in with the wave in kanji, th
 function pauseRect() { const d = DPR, r = 19 * d, cx = W - 14 * d - r - SAFE.r * d, cy = 12 * d + r + SAFE.t * d; return { cx, cy, r, x: cx - 24 * d, y: cy - 24 * d, w: 48 * d, h: 48 * d }; }
 const SEALHINT = { done: (() => { try { return !!localStorage.getItem('iai_paused_v1'); } catch (e) { return false; } })() };
 function sealHint(p) {   /* wave 1, first seconds: a small ink tag under the seal says what it does, until the player has paused once */
-  if (SEALHINT.done || G.mode !== 'play' || G.wave !== 1 || G.music) return;
+  if (SEALHINT.done || G.mode !== 'play' || !curMode().sealTag()) return;
   const t = G.modeT / 1000, a = SET.reduce ? (t > 0.6 && t < 4 ? 1 : 0) : clamp((t - 0.6) / 0.2, 0, 1) * clamp((4 - t) / 0.25, 0, 1); if (a <= 0) return;
   const d = DPR, lab = touchUI() ? 'tap to pause' : 'Esc · pause'; ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${Math.round(12.5 * d)}px ${FONT}`;
   const tw = ctx.measureText(lab).width, x1 = W - 10 * d - SAFE.r * d, y = Math.max(p.cy + p.r + 22 * d, 28 * d + 44 * FS + SAFE.t * d);   /* under the seal and clear of the BEST line */ ctx.fillStyle = 'rgba(16,13,12,.8)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x1 - tw - 16 * d, y - 11 * d, tw + 16 * d, 22 * d, 5 * d); else ctx.rect(x1 - tw - 16 * d, y - 11 * d, tw + 16 * d, 22 * d); ctx.fill();
@@ -5177,7 +5191,7 @@ function pauseBtn() {
 }
 function hudInk(a) { return pal().rim ? `rgba(232,234,242,${a})` : `rgba(11,9,9,${a})`; }
 function drawHUD() {
-  if (G.music) { drawMusHUD(); return; }
+  if (curMode().hud()) return;   /* the mode draws a HUD of its own */
   const pad = 16 * DPR, padT = pad + SAFE.t * DPR, padL = pad + SAFE.l * DPR, padR = pad + SAFE.r * DPR, padB = pad + SAFE.b * DPR;   /* each edge keeps 16 px inside the safe area (notch, home indicator) */
   // HP: brushed blood blots; lost ones are dry ink rings
   for (let i = 0; i < P.maxHp; i++) {
@@ -5424,10 +5438,10 @@ function menuSel() { const o = MENU_ORDER[G.mode]; if (!o) return null; if (MENU
 function menuSay(s) { if (s === MENU.said) return; MENU.said = s; const el = document.getElementById('say'); if (el) el.textContent = s; }
 function menuHelp(s) { if (s === MENU.help) return; MENU.help = s; const el = document.getElementById('help'); if (el) el.textContent = s; }   /* the canvas's description: the keys for this screen, read when it takes focus, never announced on its own */
 function menuSpeak() {   /* what a screen reader hears: the live line names the screen and the ringed button (and its place, '2 of 5') and changes only when they do; the keys live in the quiet help line */
-  const sel = menuSel(), o = MENU_ORDER[G.mode], lab = sel ? (sel === 'sound' ? 'Sound, ' + (SET.sound ? 'on' : 'off') : sel === 'music' && G.mode === 'pause' ? (G.music ? 'Another song (ends this one)' : 'Music Play (leaves this run)') : MENU_SAY[sel] + (sel === 'quit' && G.music ? ' (end song)' : '')) : '', pos = sel && o ? ', ' + (o.indexOf(sel) + 1) + ' of ' + o.length + '.' : '.';
+  const sel = menuSel(), o = MENU_ORDER[G.mode], Wd = curMode().words, lab = sel ? (sel === 'sound' ? 'Sound, ' + (SET.sound ? 'on' : 'off') : sel === 'music' && G.mode === 'pause' ? Wd.sayMusic : MENU_SAY[sel] + (sel === 'quit' ? Wd.sayQuit : '')) : '', pos = sel && o ? ', ' + (o.indexOf(sel) + 1) + ' of ' + o.length + '.' : '.';
   if (G.mode === 'title') { menuSay('Title. ' + (MENU.kb ? lab + pos : 'Left or right begins.')); menuHelp('Up and down choose, Enter presses. Left or right begins. U: Music Play. O: moves and settings. M: sound ' + (SET.sound ? 'on' : 'off') + '.'); }
-  else if (G.mode === 'pause') { menuSay('Paused. ' + (quitArmed() ? 'Press again to ' + (G.music ? 'end the song. ' : 'quit. ') : armed('music') ? 'Press again to leave for Music Play. ' : '') + (MENU.kb ? lab + pos : touchUI() ? 'Resume is the first button.' : 'Escape resumes.')); menuHelp('Escape resumes. Up and down choose, Enter presses. Q quits. O: moves and settings. M: sound. U: Music Play.'); }
-  else if (G.mode === 'play') { menuSay(G.music ? (MIO.on && MIO.sn ? 'Make It Your Own:' + mioSayN() : 'Music Play: ' + (MUS.name || 'song') + '.' + (MIO.play ? ' My version: ' + (MUS.plan && MUS.plan.mio ? MUS.plan.mio.ts.length : 0) + ' cuts, each on your tap.' + (mioTail() ? ' Your taps end here. V goes back to tapping to add more.' : '') : MIO.on ? ' Make It Your Own is ticked: tap along to make your own.' + mioSayN() : MIO.taps.length && mioOK() ? ' ' + MIO.taps.length + ' taps of yours are kept for this song.' : '')) : 'Wave ' + G.wave + '.'); menuHelp(G.music ? 'The samurai fights to the song on his own. ' + (mioOK() && !MIO.play ? (MIO.on ? 'Make It Your Own is ticked: Space, the arrow keys, A and D are taps; Y unticks it. ' + (mioTopOK() ? 'T starts the song again from the top. ' : '') : 'Y: Make It Your Own, tap out your own version. ') + (MIO.taps.length && !MIO.on ? 'V: My version, the song played from your ' + MIO.taps.length + ' taps. ' : '') : mioOK() ? 'V: back to tapping. ' : '') + 'Escape pauses.' : 'Left or right draws toward that side; hold for bigger draws. Escape pauses.'); }
+  else if (G.mode === 'pause') { menuSay('Paused. ' + (quitArmed() ? 'Press again to ' + Wd.sayArm : armed('music') ? 'Press again to leave for Music Play. ' : '') + (MENU.kb ? lab + pos : touchUI() ? 'Resume is the first button.' : 'Escape resumes.')); menuHelp('Escape resumes. Up and down choose, Enter presses. Q quits. O: moves and settings. M: sound. U: Music Play.'); }
+  else if (G.mode === 'play') { menuSay(curMode().say()); menuHelp(curMode().help()); }
   else if (G.mode === 'over') { menuSay('You have fallen. Score ' + G.score + '.' + (MENU.kb && G.modeT > 1600 ? ' ' + MENU_SAY[menuSel()] + pos : '')); menuHelp('Enter: again. Escape or any direction: the title.'); }
 }
 addEventListener('keydown', e => {
@@ -5441,8 +5455,8 @@ addEventListener('keydown', e => {
   }
   if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') && (MENU.kb || (G.mode === 'over' && e.code !== 'Space')) && !e.repeat) { menuAct(cur); e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
-function resumePlay() { MENU.qArm = -1e9; if (G.mode === 'pause') { G.mode = 'play'; if (!G.music) G.resumeAt = T.real; } }
-function resumeK() { return G.music ? 1 : clamp((T.real - (G.resumeAt === undefined ? -1e9 : G.resumeAt) - 400) / 200, 0, 1); }   /* after a resume the field holds still for 400 ms under the lifting wash, then eases back to full speed by 600 ms: a tap that resumes never lands the player in a swing */
+function resumePlay() { MENU.qArm = -1e9; if (G.mode === 'pause') { G.mode = 'play'; if (curMode().resumeEase) G.resumeAt = T.real; } }
+function resumeK() { return !curMode().resumeEase ? 1 : clamp((T.real - (G.resumeAt === undefined ? -1e9 : G.resumeAt) - 400) / 200, 0, 1); }   /* after a resume the field holds still for 400 ms under the lifting wash, then eases back to full speed by 600 ms: a tap that resumes never lands the player in a swing */
 function armed(id) { return MENU.armId === id && performance.now() - MENU.qArm < 2500; }
 function quitArmed() { return armed('quit'); }
 function armPress(id, go) { if (G.mode !== 'pause') return; if (armed(id) && performance.now() - MENU.qArm < 200) return; if (armed(id)) { MENU.qArm = -1e9; MENU.armId = null; go(); } else { MENU.armId = id; MENU.qArm = performance.now(); } }   /* leaving asks twice: the first press arms it for 2.5 s */
@@ -5572,14 +5586,14 @@ function drawTitleMenu(L, un) {
    foot, under the thumb, with the ensō centred in the sky above it; on a wide screen the ensō and the menu stand either side of the samurai. */
 function pauseSongSub() { const an = MUS.an, f = v => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0'); let n = MUS.name || 'song'; if (n.length > 20) n = n.slice(0, 19) + '…'; return '♪ ' + n + (an.live || !an.dur ? '' : ' · ' + f(Math.max(0, musClock())) + ' / ' + f(an.dur)); }   /* the short screen's song line, on RESUME */
 function pauseMenuItems(coarse) {
-  const k = (s, key) => coarse ? s : s + ' (' + key + ')', mus = !!G.music;
-  const arm = id => (coarse ? 'TAP' : 'PRESS') + ' AGAIN TO ' + (id === 'quit' ? (mus ? 'END SONG' : 'QUIT') : (mus ? 'END THIS SONG' : 'LEAVE THE RUN'));
+  const k = (s, key) => coarse ? s : s + ' (' + key + ')', Wd = curMode().words;
+  const arm = id => (coarse ? 'TAP' : 'PRESS') + ' AGAIN TO ' + (id === 'quit' ? Wd.armQuit : Wd.armMusic);
   return [
-    { id: 'resume', lab: '再  RESUME', sub: mus && G.pSongC && MUS.an ? pauseSongSub() : coarse ? 'or tap anywhere' : 'Esc · or any direction', kind: 'paper', s: 17, big: true },
+    { id: 'resume', lab: '再  RESUME', sub: curMode().pauseSub() || (coarse ? 'or tap anywhere' : 'Esc · or any direction'), kind: 'paper', s: 17, big: true },
     { id: 'set', lab: k('◆ MOVES & SETTINGS', 'O'), kind: 'ink', s: 13 },
     { id: 'sound', lab: k(SET.sound ? '♪ SOUND · ON' : '♪ SOUND · OFF', 'M'), kind: 'ink', s: 13, off: !SET.sound },
-    { id: 'music', lab: armed('music') ? arm('music') : k(mus ? '♪ 音 ANOTHER SONG' : '♪ 音 MUSIC PLAY', 'U'), kind: armed('music') ? 'lacquer' : 'inkred', s: 13, gapBefore: true, arm: armed('music') },
-    { id: 'quit', lab: armed('quit') ? arm('quit') : k(mus ? '✕ END SONG' : '✕ QUIT TO TITLE', 'Q'), kind: armed('quit') ? 'lacquer' : 'ink', s: 13, arm: armed('quit') }
+    { id: 'music', lab: armed('music') ? arm('music') : k(Wd.music, 'U'), kind: armed('music') ? 'lacquer' : 'inkred', s: 13, gapBefore: true, arm: armed('music') },
+    { id: 'quit', lab: armed('quit') ? arm('quit') : k(Wd.quit, 'Q'), kind: armed('quit') ? 'lacquer' : 'ink', s: 13, arm: armed('quit') }
   ];
 }
 function pauseMenuLayout(items, coarse) {
@@ -5595,7 +5609,7 @@ function pauseMenuLayout(items, coarse) {
   if (wide) { const r = Math.min(H * 0.17, W * 0.12); return { out, r, ecx: W * 0.29, ecy: top + (H - top - mb) * 0.45 - 14 * FS, lift: 0 }; }
   /* upright: the painting lifts until the samurai's feet clear the first plate, and the ensō takes the sky between the HUD and his hat */
   const ly = cam.ly || 0, feet = screenOf(P.x, Math.max(0, P.y || 0))[1] + ly, hat = screenOf(P.x, Math.max(0, P.y || 0) + 100)[1] + ly;
-  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; const mioR = 18 * mioRow(); G.pSongC = !!G.music && room < (84 + mioR) * FS + 2.15 * 34 * d; const lab = (G.music && !G.pSongC ? 84 + mioR : 46) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
+  const lift = clamp(feet - (y0 - 14 * d), 0, H * 0.3), room = hat - lift - 12 * d - top; const lab = curMode().pauseLab(room) * FS;   /* a short screen in Music Play: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED */
   const r = clamp((room - lab) / 2.15, (G.pSongC ? 24 : 34) * d, Math.min(W * 0.2, 190 * d)), ecy = top + Math.max(0, (room - lab - 2 * r) * 0.5) + r;
   return { out, r, ecx: W / 2, ecy, lift };
 }
@@ -5625,15 +5639,14 @@ function drawPause(fade) {
   const out = fade !== undefined, el = SET.reduce ? 1e9 : performance.now() - (MENU.t0 || 0), fa = out ? fade : clamp(el / 120, 0, 1), ek = out ? 1 : easeOut(clamp(el / 200, 0, 1));
   // the world drains to ink while time is stopped (it washes in over 120 ms; the ensō is brushed in 200 ms)
   ctx.save(); ctx.globalAlpha = fa; ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H); ctx.restore();
-  ctx.save(); ctx.globalAlpha = fa; ctx.fillStyle = G.music ? 'rgba(16,13,12,.74)' : 'rgba(16,13,12,.55)'; ctx.fillRect(0, 0, W, H); ctx.restore();   /* Music Play: the song's sky (title, moon, glyph) recedes further behind the ensō */
+  ctx.save(); ctx.globalAlpha = fa; ctx.fillStyle = curMode().pauseWash; ctx.fillRect(0, 0, W, H); ctx.restore();
   const coarse = touchUI(), items = pauseMenuItems(coarse), L = pauseMenuLayout(items, coarse), r = L.r, cx = L.ecx, cy = L.ecy;
   ctx.save(); ctx.globalAlpha = fa;
-  if (G.music) { const g = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 1.9); g.addColorStop(0, 'rgba(16,13,12,.92)'); g.addColorStop(1, 'rgba(16,13,12,0)'); ctx.fillStyle = g; ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }   /* an ink pool clears the moon's glyph from behind the ensō */
+  curMode().pauseSky(cx, cy, r);   /* the mode's own, behind the ensō */
   ctx.save(); ctx.translate(cx, cy); ensoStroke(r, -Math.PI * 0.4, -Math.PI * 0.4 + Math.PI * 1.85 * ek, r * 0.16, 'rgba(239,230,210,.85)'); ctx.restore();
   txt('止', cx, cy + r * 0.04, Math.round(r / FS * 0.95), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
   txt('PAUSED', cx, cy + r + 26 * FS, labSz(16, 17) * menuK(), COL.bone, 'center', 800, fa * clamp(ek * 1.5, 0, 1));
-  if (G.music && MUS.an && !G.pSongC) pauseSongLine(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1), L.out[0][1] > cx ? 2 * Math.min(L.out[0][1] - 12 * DPR - cx, cx - 12 * DPR - SAFE.l * DPR) : 0);   /* beside the plates the wider bar stops short of them */
-  else if (G.music && G.pSongC && mioRow()) mioFootRow(fa * clamp(ek * 1.5, 0, 1));
+  curMode().pauseFoot(cx, cy + r + 26 * FS, fa * clamp(ek * 1.5, 0, 1), L);   /* the mode's own, under PAUSED */
   ctx.restore(); ctx.globalAlpha = HUDA;
   if (out) return;
   menuClear(); const d = DPR;
@@ -7130,6 +7143,44 @@ const MUSIC = {
   /* the mix: the song is the star. The effects sit under it at the Effects volume, trimmed to the song's loudness; no wind or rain; the phone answers his taps and not the cuts while he taps along */
   fxLevel() { return Math.max(0, +SET.fvol || 0) * (MUS.live ? 1 : MUS.fxTrim || 1); }, sfxLevel() { return MUS.sfx; }, ambience: false,
   quietBuzz() { return MIO.on && G.mode === 'play'; }, sound() { musAudio(); },
+  /* the controls: he fights on his own, so a press is never a draw */
+  key(e) {   // T: from the top, box still ticked. V: My version, and back. Y: Make It Your Own
+    if (G.mode !== 'play' || !mioOK()) return false;
+    if (e.code === 'KeyT' && mioTopOK()) { if (!e.repeat) mioTop(); return true; }
+    if (e.code === 'KeyV' && (MIO.play || MIO.taps.length && !MIO.on)) { if (!e.repeat) { if (MIO.play) mioBack(true); else mioMine(); } return true; }
+    if (e.code === 'KeyY' && !MIO.play) { if (!e.repeat) mioSet(!MIO.on); return true; }
+    return false;
+  },
+  tapKey(e) { if (!(G.mode === 'play' && MIO.on && mioOK())) return false; audioOn(); mioTap(null, null, e); return true; },   // ticked: any of the keys that draw is a tap along
+  pointer(x, y, e) {
+    if (mioBtnAt(x, y)) { audioOn(); if (MIO.play) mioBack(true); else if (MIO.btn.k === 'top') mioTop(); else mioMine(); return true; }   /* My version / Back to tapping, on the box's row */
+    const flow = G.mode === 'play' && MIO.on && mioOK() && performance.now() - MIO.tapAt < 1200;   /* in the middle of tapping (a tap in the last 1.2 s) a press that lands on the box or on the song's line, where thumbs are, is one more tap: it must not untick the box or throw the song elsewhere */
+    if (!flow && mioBoxAt(x, y)) { audioOn(); mioSet(!MIO.on); return true; }   /* the tick box: Make It Your Own */
+    if (!flow && (G.mode === 'play' || G.mode === 'pause')) { const sk = musSeekAt(x, y); if (sk !== null) { audioOn(); musSeek(sk); return true; } }   /* a press on the song's line skips to that part of the song */
+    if (G.mode === 'play' && MIO.on && mioOK()) { audioOn(); mioTap(x, y, e); return true; }   /* ticked: a press anywhere else is a tap along */
+    return false;
+  },
+  press(side) {   // listening along, a tap is a tap along to the beat; once the music has ended a tap brings the card without waiting for his ending
+    if (MUS.live) musLiveTap(); else if (MUS.ended && MUS.fin && !MUS.fin.res && !MUS.open) { MUS.fin.res = 1; G.letterT = 0; musResults(); return 'menu'; }
+    return null;
+  },
+  sealNow: true,        // no draws to protect, so the seal pauses at once
+  blurPause: false,     // the song is playing and he fights on his own: nothing to protect by stopping when the window loses focus (a hidden page still pauses)
+  resumeEase: false,    // the song keeps the time: nothing holds still after a resume
+  /* what is on the screen */
+  hud() { drawMusHUD(); return true; }, sealTag() { return false; },
+  say() { return MIO.on && MIO.sn ? 'Make It Your Own:' + mioSayN() : 'Music Play: ' + (MUS.name || 'song') + '.' + (MIO.play ? ' My version: ' + (MUS.plan && MUS.plan.mio ? MUS.plan.mio.ts.length : 0) + ' cuts, each on your tap.' + (mioTail() ? ' Your taps end here. V goes back to tapping to add more.' : '') : MIO.on ? ' Make It Your Own is ticked: tap along to make your own.' + mioSayN() : MIO.taps.length && mioOK() ? ' ' + MIO.taps.length + ' taps of yours are kept for this song.' : ''); },
+  help() { return 'The samurai fights to the song on his own. ' + (mioOK() && !MIO.play ? (MIO.on ? 'Make It Your Own is ticked: Space, the arrow keys, A and D are taps; Y unticks it. ' + (mioTopOK() ? 'T starts the song again from the top. ' : '') : 'Y: Make It Your Own, tap out your own version. ') + (MIO.taps.length && !MIO.on ? 'V: My version, the song played from your ' + MIO.taps.length + ' taps. ' : '') : mioOK() ? 'V: back to tapping. ' : '') + 'Escape pauses.'; },
+  words: { sayMusic: 'Another song (ends this one)', sayQuit: ' (end song)', sayArm: 'end the song. ', music: '♪ 音 ANOTHER SONG', quit: '✕ END SONG', armMusic: 'END THIS SONG', armQuit: 'END SONG' },
+  /* the pause screen */
+  pauseWash: 'rgba(16,13,12,.74)',   // the song's sky (title, moon, glyph) recedes further behind the ensō
+  pauseSub() { return G.pSongC && MUS.an ? pauseSongSub() : null; },
+  pauseLab(room) { const h = 84 + 18 * mioRow(); G.pSongC = room < h * FS + 2.15 * 34 * DPR; return G.pSongC ? 46 : h; },   // a short screen: the song's name and time go onto RESUME (pSongC), the sky keeps only the ensō and PAUSED
+  pauseSky(cx, cy, r) { const g = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, r * 1.9); g.addColorStop(0, 'rgba(16,13,12,.92)'); g.addColorStop(1, 'rgba(16,13,12,0)'); ctx.fillStyle = g; ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); },   // an ink pool clears the moon's glyph from behind the ensō
+  pauseFoot(cx, y, a, L) {   // which song, and where in it; beside the plates the wider bar stops short of them
+    if (MUS.an && !G.pSongC) pauseSongLine(cx, y, a, L.out[0][1] > cx ? 2 * Math.min(L.out[0][1] - 12 * DPR - cx, cx - 12 * DPR - SAFE.l * DPR) : 0);
+    else if (G.pSongC && mioRow()) mioFootRow(a);
+  },
   begin(o) {   /* o.at: from this second of the song; o.live: listening along ({ src, kind }) */
     Object.assign(G, { wave: 0, scl: 1, phase: 'music', phaseT: 0, spawnList: [], spawnT: 0, waveCount: 0, joinT: 0, hint: null, hintQ: [], forceVar: 'ripple', hold: 0, holdF: false });   /* no waves: the director brings the men */
     G.hintsSeen = new Proxy({}, { get: () => 1 });   // no lessons here: he already knows every draw
