@@ -529,7 +529,7 @@ const FONT = "'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',Georgia,serif";
    One record for each draw: what it is called, its sign, how the player makes it, what it costs and which flanks it cuts. A fact about a draw
    is written here once, and whatever needs it reads it here: the release (drawOf), the hold ring and its label, the callout, the list in
    Moves & Settings, the lesson cards, a song's director, a song's results and the ring round the moon.
-   (A draw's timing, reach and variations are still inside its own code: mvSenko and the rest.)
+   (Its timing, reach and men are set on the same record just below the table. Its variations are still inside its own code.)
      name, sub  as called out when it is drawn (the callout sets the name in capitals)
      sign       its character on the ring round the moon
      press      1: one side, 2: both sides together
@@ -550,6 +550,67 @@ const DRAWS = {
   senba:  { name: 'Senba',      sub: 'Thousand Blades · stationary', sign: '千', press: 2, hold: 480,  meter: 50,  flanks: 2, col: COL.bone,  make: () => mvSenba(),      input: 'LONG HOLD',  does: 'half meter: a thousand blades fill the field' },
   stop:   { name: 'Setsuna',    sign: '刹', of: 'senko', flanks: 1 }   /* not a draw of its own: a Senkō shown as Setsuna, the step that stops time. A song plans it by this name */
 };
+/* ---------- each draw's timing, reach and men ----------
+   Set on the same records. Until v416 these were a song's director's own: eight tables and chains keyed by the draw's name, beside the
+   figures in the draw's own code. They are here AS THEY STOOD. Where two figures describe one fact and disagree, both are here, side by
+   side, for the next step to settle: Midare's first cut is cuts[1] = 115 ms to the draw, 0.117 s to lead and 0.115 s to done and first;
+   Kazekiri reaches 370 to the draw, 330 to form and 365 to first.
+   The draw's own (its code reads these):
+     dur, cancelAt  how long it lasts (ms), and from when he may leave it for the next draw
+     cuts           Midare: when each cut falls (ms)
+     reach          Kazekiri: how far the line carries him (world units, at field scale 1)
+   What a song's director takes the draw to be:
+     lead        seconds from the release to its first contact, by which its beat is planned                        (was MUS_LEAD)
+     done(h)     seconds after the release until its last planned hit is in and he can draw again                    (was musDone)
+     clear       seconds the next rank needs to come in after it has emptied the ground near him                      (was musClear)
+     form(n, V)  where its n men should stand, as distances from him; absent: the rank for a step                     (was musForm)
+     need(h)     how many men it takes on a flank; absent: as many as were planned for it                             (was musNeed)
+     first(q)    seconds from a release now to its first kill, from where the men stand; null: nobody to cut yet.
+                 q: fr (a time rounded up to whole frames), live (the men who can be cut), dir (the side), dx (a man's
+                 distance on that side), at (where a man walking in will be when the blade arrives)                     (was musLead)
+     thr         a man may be let through to threaten him before it; not Kazekiri: its line falls after the cut, man by man   (was MUS_THR)
+     busy(a)     My version: seconds from its beat until a light draw may follow it; null or absent: wait as for any draw (was mioPlan's busy)
+   h, a: the planned cut (its kind, time, men, subdivision). */
+{ const set = F => { for (const k in F) Object.assign(DRAWS[k], F[k]); };
+  set({
+    senko: { lead: 0.03, clear: 0, thr: 1,
+      done: h => !h.stand && !(h.mio && h.thin) && musScl(h.t) >= 1.25 ? 0.4 : 0.16,   /* through a rank the last man falls 0.37 s after the release */
+      need: h => h.stand || h.thin ? 1 : Math.max(1, Math.round(1 + 4 * (musSclP(h.t) - 1))),
+      busy: a => a.thin ? (MIO.tb || 0.07) : null },
+    stop: { lead: 0.25, clear: 0.3, done: h => h.lead0 + 0.25, need: () => 7 },
+    midare: { dur: 520, cancelAt: 390, cuts: [60, 115, 170, 225, 280, 345], lead: 0.117, clear: 0.3, thr: 1,
+      done: h => 0.115 + 3 * (h.sub || 0.055) + 0.06,
+      form: n => [40, 56, 72, 88].slice(0, n),   /* the fourth man is for My version's Midare over four taps */
+      first: q => q.live.some(e => q.dx(e) > -10 && q.dx(e) < 26 + 112 * R) ? q.fr(0.115) : null,
+      busy: a => a.run ? 3 * a.sub + (MIO.mb || 0.17) : null },
+    meteor: { dur: 620, cancelAt: 450, lead: 0.317, clear: 0.35,
+      done: () => 0.47,
+      form: (n, V) => { const D = clamp(170 * R, 120, V * 0.72); return Array.from({ length: n }, (_, j) => D + (j - (n - 1) / 2) * 13); },
+      first: q => thickest(q.dir, VIEW * 0.92, 92 * R) !== null ? q.fr(0.31) : null },
+    kaze: { dur: 620, cancelAt: 470, reach: 370, lead: 0.433, clear: 0.3,
+      done: h => 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06,
+      form: (n, V) => { const z = Math.min(330 * R, V * 0.92); return Array.from({ length: n }, (_, j) => 60 + (z - 60) * j / Math.max(1, n - 1)); },
+      first: q => q.live.some(e => q.dx(e) > 0 && q.dx(e) < 365 * R) ? q.fr(0.43) : null,
+      busy: a => a.run ? (a.run - 1) * a.sub + (MIO.kb || 0.17) : null },
+    kama: { dur: 470, cancelAt: 320, lead: 0.167, clear: 0.3, thr: 1,
+      done: () => 0.33,
+      form: n => [42 * R, 78 * R].slice(0, n),
+      first: q => { for (let i = 0; i < 3; i++) if (q.live.some(e => Math.abs(q.at(e, 0.165 + 0.05 * i) - (38 + 36 * i) * R) < 24 * R)) return q.fr(0.165 + 0.05 * i); return null; },
+      busy: a => a.fg ? 0.19 : null },
+    kasumi: { dur: 720, cancelAt: 540, lead: 0.083, clear: 0.3, thr: 1,
+      done: h => Math.max(0.55, 0.07 + 3.5 * (h.sub || 0) + 0.1),
+      form: (n, V) => { const f = clamp(V * 0.8 / (144 * R), 0.6, 1); return [64 * R * f, 104 * R * f, 144 * R * f].slice(0, n); },   /* a narrow frame draws the blades' men in closer */
+      first: q => { const T2 = [0.07, 0.12, 0.17, 0.225]; for (let i = 0; i < 4; i++) { const sd = i % 2 ? -1 : 1; if (q.live.some(e => (sgn(e.x - P.x) || 1) === sd && q.at(e, T2[i]) >= 30 * R && q.at(e, T2[i]) <= 160 * R)) return q.fr(T2[i]); } return null; },
+      busy: a => a.fg ? 0.22 : null },
+    senba: { dur: 1450, cancelAt: 1260, lead: 0.483, clear: 0.4, thr: 1,
+      done: () => 1.27,
+      form: (n, V) => Array.from({ length: n }, (_, j) => 28 + j * (V - 30) / 9),   /* a man halts within a stride of his mark: these stand right where the blades fall */
+      first: q => { for (let i = 0; i < 18; i++) { const sd = i % 2 ? -1 : 1, d0 = 34 + (i >> 1) * (VIEW - 30) / 9; if (q.live.some(e => (sgn(e.x - P.x) || 1) === sd && Math.abs(q.at(e, 0.48 + 0.032 * i) - d0) < 24 * R)) return q.fr(0.48 + 0.032 * i); } return null; } },
+    mugen: { lead: 1.95, clear: 0.5,
+      done: h => h.lead0 + 0.75,
+      form: (n, V) => Array.from({ length: n }, (_, j) => 60 + (V * 0.75 - 60) * j / Math.max(1, n - 1)),
+      first: q => { const c = enemies.filter(e => !e.dead && Math.abs(e.x - P.x) < VIEW + 60).length; return c ? q.fr((680 + 80 * clamp(c * 2 + 2, 7, 16)) / 1000) : null; } }
+  }); }
 const LADDER = [1, 2].map(p => Object.keys(DRAWS).filter(k => DRAWS[k].press === p).sort((a, b) => DRAWS[a].hold - DRAWS[b].hold));   // the draws of one side, and of both sides, from the shortest hold to the longest
 function drawOf(press, ms) {   // the draw a release makes: of the draws of that press, the one with the longest hold that this hold has reached and the meter can pay for
   const L = LADDER[press - 1]; let id = L[0]; for (const k of L) { const d = DRAWS[k]; if (ms >= d.hold && (!d.meter || G.meter >= d.meter)) id = k; } return id;
@@ -2439,6 +2500,10 @@ function senkoMoon(dir, f, x1, path, lethal) {
   };
 }
 /* MIDARE — short hold: flurry of cuts in front */
+function midareCuts(o) {   /* when each cut falls: the draw's own times; in a song the first two, then one cut a subdivision (or, over four taps, on each tap) */
+  const C = DRAWS.midare.cuts, a = C[0], b = C[1];
+  return o.sub ? (o.gaps ? [a, b, b + o.gaps[0], b + o.gaps[0] + o.gaps[1], b + o.gaps[0] + o.gaps[1] + o.gaps[2]] : [a, b, b + o.sub, b + 2 * o.sub, b + 3 * o.sub]) : C.slice();
+}
 function mvMidare(dir, o) {
   const ct = counterFor(dir, 140 * R);
   let seq = pick([['cutHi', 'cutLo', 'cutRise', 'cutSpin', 'cutMid', 'cutHi'], ['cutLo', 'cutHi', 'cutSpin', 'cutRise', 'cutLo', 'cutMid'], ['cutRise', 'cutMid', 'cutLo', 'cutSpin', 'cutHi', 'cutBack']]);
@@ -2447,8 +2512,8 @@ function mvMidare(dir, o) {
   const tsu = G.mode === 'play' && varGo('tsu', G.tsuLast, o); G.tsuLast = tsu;
   if (tsu) seq = o.sub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
-    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : drawName('midare', ct), sub: tsu ? 'Midare · Whirlwind' : DRAWS.midare.sub, t: 0, dur: 520, cancelAt: 390, inv: false,
-    dir, x0: P.x, cuts: o.sub ? (o.gaps ? [60, 115, 115 + o.gaps[0], 115 + o.gaps[0] + o.gaps[1], 115 + o.gaps[0] + o.gaps[1] + o.gaps[2]] : [60, 115, 115 + o.sub, 115 + 2 * o.sub, 115 + 3 * o.sub]) : [60, 115, 170, 225, 280, 345],   /* gaps: My version's Midare over four taps, each cut on its own tap */ ci: 0, counter: !!ct, one: !!o.sub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
+    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : drawName('midare', ct), sub: tsu ? 'Midare · Whirlwind' : DRAWS.midare.sub, t: 0, dur: DRAWS.midare.dur, cancelAt: DRAWS.midare.cancelAt, inv: false,
+    dir, x0: P.x, cuts: midareCuts(o),   /* gaps: My version's Midare over four taps, each cut on its own tap */ ci: 0, counter: !!ct, one: !!o.sub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
     upd(m) {
       if (m.t < 60) { P.x = lerp(m.x0, m.x0 + dir * 26, easeOut(m.t / 60)); setPose('stance', Infinity); }
       while (m.ci < m.cuts.length && m.t >= m.cuts[m.ci]) {
@@ -2512,8 +2577,8 @@ function mvKaze(dir, o) {
   const kg = G.mode === 'play' && !SET.reduce && varGo('kage', G.kageLast, o); G.kageLast = kg;
   const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
-    id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : drawName('kaze', ct), sub: kg ? 'Kazekiri · Heat Haze' : DRAWS.kaze.sub, t: 0, dur: 620, cancelAt: 470, inv: true, s16: o.sub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
-    dir, x0: P.x, x1: P.x + dir * curMode().reach(370 * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
+    id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : drawName('kaze', ct), sub: kg ? 'Kazekiri · Heat Haze' : DRAWS.kaze.sub, t: 0, dur: DRAWS.kaze.dur, cancelAt: DRAWS.kaze.cancelAt, inv: true, s16: o.sub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
+    dir, x0: P.x, x1: P.x + dir * curMode().reach(DRAWS.kaze.reach * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
     upd(m) {
       if (m.t < 70) { if (!m.ci) { m.ci = 1; if (curMode().cine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
       if (m.t < 190) {
@@ -2614,7 +2679,7 @@ function mvMeteor(dir, o) {
      He appears, falls and lands exactly when and where Tsuiraku does; only the drawing differs. */
   const kuru = G.mode === 'play' && !SET.reduce && varGo('kuru', G.kuruLast, o); G.kuruLast = kuru;
   return {
-    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : drawName('meteor', ct), sub: kuru ? 'Tsuiraku · Falling Wheel' : DRAWS.meteor.sub, t: 0, dur: 620, cancelAt: 450, inv: true, hang: true,
+    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : drawName('meteor', ct), sub: kuru ? 'Tsuiraku · Falling Wheel' : DRAWS.meteor.sub, t: 0, dur: DRAWS.meteor.dur, cancelAt: DRAWS.meteor.cancelAt, inv: true, hang: true,
     dir, x0, cx, counter: !!ct, stage: 0, camX: x0, hit: new Set(),
     upd(m) {
       if (m.stage === 0) {   // a breath, low
@@ -2686,7 +2751,7 @@ function mvKamaitachi(o) {
      Kamaitachi ends on. The click and the cuts come when and where Kamaitachi's do. */
   const mk = G.mode === 'play' && !SET.reduce && varGo('mai', G.maiLast, o); G.maiLast = mk;
   return {
-    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : drawName('kama', ct), sub: mk ? 'Kamaitachi · Dancing Wind' : DRAWS.kama.sub, t: 0, dur: 470, cancelAt: 320, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
+    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : drawName('kama', ct), sub: mk ? 'Kamaitachi · Dancing Wind' : DRAWS.kama.sub, t: 0, dur: DRAWS.kama.dur, cancelAt: DRAWS.kama.cancelAt, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {
       if (m.stage === 0) {   // gone: the draw is heard, not seen
         m.stage = 1; P.trail.length = 0; SFX.shing(P.x); dust0(P.x, 4);
@@ -2722,7 +2787,7 @@ function mvKamaitachi(o) {
 function mvKasumi(o) {
   const ct = chordCounter(190 * R), times = o.sub ? Array.from({ length: 8 }, (_, j) => 70 + j * o.sub / 2) : [70, 120, 170, 225, 280, 335, 395, 455], lt = times[7] - 455;   /* Music Play: the blades bloom in thirty-seconds of the song */
   return {
-    id: 'kasumi', name: drawName('kasumi', ct), sub: DRAWS.kasumi.sub, t: 0, dur: 720, cancelAt: 540, inv: false, counter: !!ct, ci: 0,
+    id: 'kasumi', name: drawName('kasumi', ct), sub: DRAWS.kasumi.sub, t: 0, dur: DRAWS.kasumi.dur, cancelAt: DRAWS.kasumi.cancelAt, inv: false, counter: !!ct, ci: 0,
     upd(m) {
       if (m.t < 60) setPose('stance', Infinity);
       while (m.ci < times.length && m.t >= times[m.ci]) {
@@ -2730,7 +2795,7 @@ function mvKasumi(o) {
         setPose(['cutHi', 'cutLo', 'cutMid', 'cutRise'][i % 4], Infinity); P.face = side; ghost(x - side * 16, 0, side, 270);
         airCut(x, rnd(30, 62), rnd(0, Math.PI), rnd(46, 70), tg ? 1.2 : 0.6, { kx: 18, stun: 320, armor: 1, counter: m.counter && i < 2, launch: 0, style: 'decap', w: 4.5 });
       }
-      m.dur = 720 + Math.max(0, lt); m.cancelAt = 540 + Math.max(0, lt);
+      m.dur = DRAWS.kasumi.dur + Math.max(0, lt); m.cancelAt = DRAWS.kasumi.cancelAt + Math.max(0, lt);
       if (m.t > 520 + lt) setPose('sheathe', 12);
       if (m.t > 575 + lt && !m.bl) { m.bl = 1; if (curMode().cine('inh')) cutIn('blade', { face: P.face, pop: true, close: 65, dur: 420 }); }
       if (m.t > 640 + lt && !m.clk) {
@@ -2751,7 +2816,7 @@ function mvSenba() {
   const n = 18;
   SFX.ready(); G.letterT = 1;
   return {
-    id: 'senba', name: drawName('senba'), sub: DRAWS.senba.sub, t: 0, dur: 1450, cancelAt: 1260, inv: true, counter: false, ci: 0, stage: 0,
+    id: 'senba', name: drawName('senba'), sub: DRAWS.senba.sub, t: 0, dur: DRAWS.senba.dur, cancelAt: DRAWS.senba.cancelAt, inv: true, counter: false, ci: 0, stage: 0,
     upd(m) {
       G.dim = Math.max(G.dim, m.t < 1050 ? 0.5 : 0);
       if (m.t < 170) { setPose('deep', Infinity); return; }
@@ -6248,15 +6313,12 @@ function musNow() { return musClock() + (MUS.manual !== null ? 0 : MUS.vlat); } 
    Energy picks the vocabulary (quiet: standoffs and the kneeling click; middle: steps, flurries, the falling star on a phrase;
    full force: everything), the place in the bar and the 4/8-bar phrase picks the weight (the biggest draws open phrases), and
    the song's events claim the biggest moments: the first drop is Setsuna, a later drop (or the last climb) is Mugen.
-   Each draw's first contact is planned on its beat from the measured timing of the draws (MUS_LEAD: real seconds after the release). */
-const MUS_LEAD = { senko: 0.03, stop: 0.25, midare: 0.117, meteor: 0.317, kaze: 0.433, kama: 0.167, kasumi: 0.083, senba: 0.483, mugen: 1.95 };
+   Each draw's first contact is planned on its beat from the measured timing of the draws (each draw's lead, on its record: real seconds after the release). */
 function musDone(h) {   // seconds after the release until his last planned hit is in and he can draw again
-  const k = h.kind, L = h.lead0;
-  return k === 'senko' ? (!h.stand && !(h.mio && h.thin) && musScl(h.t) >= 1.25 ? 0.4 : 0.16) :   /* through a rank the last man falls 0.37 s after the release */ k === 'stop' ? L + 0.25 : k === 'midare' ? 0.115 + 3 * (h.sub || 0.055) + 0.06 : k === 'meteor' ? 0.47 : k === 'kaze' ? 0.433 + (h.n - 1) * (h.sub || clamp(0.7 / h.n, 0.014, 0.075)) + 0.06
-    : k === 'kama' ? 0.33 : k === 'kasumi' ? Math.max(0.55, 0.07 + 3.5 * (h.sub || 0) + 0.1) : k === 'senba' ? 1.27 : k === 'mugen' ? L + 0.75 : 0.2;
+  const d = DRAWS[h.kind]; return d && d.done ? d.done(h) : 0.2;
 }
 function musClear(h) {   // after a draw that empties the ground near him, the next rank needs this long (s) to come in
-  return { stop: 0.3, kama: 0.3, kasumi: 0.3, senba: 0.4, mugen: 0.5, midare: 0.3, meteor: 0.35, kaze: 0.3 }[h.kind] || 0;
+  const d = DRAWS[h.kind]; return (d && d.clear) || 0;
 }
 function musRng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function musPlan(an) {
@@ -6269,7 +6331,7 @@ function musPlan(an) {
   const lv = musMoves(an).lv;
   const barOf = i => Math.floor((i - an.down) / 4), nearB = td => { let bi = 0; for (let i = 1; i < B.length; i++) if (Math.abs(B[i] - td) < Math.abs(B[bi] - td)) bi = i; return bi; };
   const dropsB = an.drops.map(nearB), k0 = dropsB.length ? barOf(dropsB[0]) : 0;
-  const slot = new Array(B.length).fill(null), mk = (i, kind, o) => { const h = Object.assign({ t: B[i], i, pos: ((i - an.down) % 4 + 4) % 4, e: an.energy[i] || 0, kind, lead0: MUS_LEAD[kind], n: 1, sub: clamp(p * (half ? 0.5 : 0.25), 0.07, 0.17) }, o || {}); if (kind === 'senko' && !h.stand && musScl(h.t) >= 1.25) h.lead0 = 0.167; return h; };   /* a step through a rank is released 0.17 s ahead */
+  const slot = new Array(B.length).fill(null), mk = (i, kind, o) => { const h = Object.assign({ t: B[i], i, pos: ((i - an.down) % 4 + 4) % 4, e: an.energy[i] || 0, kind, lead0: DRAWS[kind].lead, n: 1, sub: clamp(p * (half ? 0.5 : 0.25), 0.07, 0.17) }, o || {}); if (kind === 'senko' && !h.stand && musScl(h.t) >= 1.25) h.lead0 = 0.167; return h; };   /* a step through a rank is released 0.17 s ahead */
   const relOf = h => h.t - (h.kind === 'stop' ? h.stopMs / 1000 + 0.04 : h.lead0);
   const fits = (i, h) => {   // he must be free for it, and it must leave him free for what is already written after it
     for (let j = i - 1; j >= Math.max(0, i - 12); j--) if (slot[j]) { if (relOf(slot[j]) + musDone(slot[j]) + (h.kind === 'mugen' ? 0 : musClear(slot[j])) + 0.03 > relOf(h)) return false; break; }
@@ -6388,7 +6450,7 @@ function musPlan(an) {
     for (const [i] of todo) slot[i] = null;
     for (let j = offs.length - 1; j >= 0; j--) if (tgt.has(offs[j].i)) offs.splice(j, 1);
     for (const [i, is] of todo) { const src = slot[is]; if (!src) continue;
-      const h = Object.assign({}, src, { t: B[i], i, ec: src }); if (h.kind === 'senko' && !h.stand) h.lead0 = musScl(h.t) >= 1.25 ? 0.167 : MUS_LEAD.senko;
+      const h = Object.assign({}, src, { t: B[i], i, ec: src }); if (h.kind === 'senko' && !h.stand) h.lead0 = musScl(h.t) >= 1.25 ? 0.167 : DRAWS.senko.lead;
       if (!put(i, h) && src.kind !== 'senko') put(i, mk(i, 'senko', { sd: src.sd })); }
     for (const src of offs.slice()) { const i = srcOf[src.i]; if (i === undefined || i + 1 >= B.length || src.ec && tgt.has(src.i)) continue;
       const h = Object.assign({}, src, { t: B[i] + (src.t - B[src.i]) * (B[i + 1] - B[i]) / (B[src.i + 1] - B[src.i]), i, ec: src });
@@ -6524,17 +6586,10 @@ function musCut(h, t, e) {   // start the planned draw now: its first cut lands 
   }
 }
 function musForm(h, s2) {   /* where the men of side s2 should stand (distances from him) for draw h; null = the rank for a step */
-  const k = h.kind, n = h.n || 1, V = VIEW;
-  if (k === 'senko' || k === 'stop') return null;
+  const k = h.kind, d = DRAWS[k];
+  if (!d.form) return null;
   if (!twoFlanks(k) && h.side !== s2) return [];
-  if (k === 'midare') return [40, 56, 72, 88].slice(0, n);   /* the fourth man is for My version's Midare over four taps */
-  if (k === 'meteor') { const D = clamp(170 * R, 120, V * 0.72); return Array.from({ length: n }, (_, j) => D + (j - (n - 1) / 2) * 13); }
-  if (k === 'kaze') { const z = Math.min(330 * R, V * 0.92); return Array.from({ length: n }, (_, j) => 60 + (z - 60) * j / Math.max(1, n - 1)); }
-  if (k === 'kama') return [42 * R, 78 * R].slice(0, n);
-  if (k === 'kasumi') { const f = clamp(V * 0.8 / (144 * R), 0.6, 1); return [64 * R * f, 104 * R * f, 144 * R * f].slice(0, n); }   /* a narrow frame draws the blades' men in closer */
-  if (k === 'senba') return Array.from({ length: n }, (_, j) => 28 + j * (V - 30) / 9);   /* a man halts within a stride of his mark: these stand right where the blades fall */
-  if (k === 'mugen') return Array.from({ length: n }, (_, j) => 60 + (V * 0.75 - 60) * j / Math.max(1, n - 1));
-  return [];
+  return d.form(h.n || 1, VIEW);
 }
 /*MUSDIR{*/
 /* THE ENCOUNTER DIRECTOR — the music brings the men. Once per song it reads the director's draws and writes a score of entrances: who comes in,
@@ -6548,10 +6603,8 @@ function musEn(t) { const bs = MUS.an.bars; let k = 0; while (k + 1 < bs.length 
 function musWalkV(t) { const e = musEn(t); return 30 + 125 * e * e; }   /* world units a second at the close-up scale */
 function musSclP(t) { return H > W ? 1 + (musScl(t) - 1) * MUS_PORT_SCL : Math.min(3, musScl(t)); }
 function musNeed(h, s) {   /* how many men draw h takes on flank s */
-  const k = h.kind; if (!twoFlanks(k) && h.side !== s) return 0;
-  if (k === 'senko') return h.stand || h.thin ? 1 : Math.max(1, Math.round(1 + 4 * (musSclP(h.t) - 1)));
-  if (k === 'stop') return 7;
-  return Math.max(1, h.n || 1);
+  const k = h.kind, d = DRAWS[k]; if (!twoFlanks(k) && h.side !== s) return 0;
+  return d.need ? d.need(h) : Math.max(1, h.n || 1);
 }
 function musScore(an, pl) {
   const B = an.beats, out = [], halfOf = Rr => W / (2 * SB * (H > W ? 1.3 * MUSIC.pz * Math.pow(Math.max(1, Rr), 0.35) : 1));   /* he stands this far (close-up units) from the edge a man enters at: an upright phone's closer camera puts the edge much nearer */
@@ -6722,14 +6775,7 @@ function musLead(h, fdt) {   /* seconds from a release now to the draw's first k
     return musLat(e, fdt, k, true);
   }
   const dx = e => (e.x - P.x) * dir, ad = e => Math.abs(e.x - P.x), at = (e, tau) => { const d = ad(e); return e.st === 'walk' && e.musWant ? Math.max(e.musWant - 6, d - e.spd * tau) : d; };   // where a man walking in will be when the blade arrives
-  if (k === 'midare') return live.some(e => dx(e) > -10 && dx(e) < 26 + 112 * R) ? fr(0.115) : null;
-  if (k === 'meteor') return thickest(dir, VIEW * 0.92, 92 * R) !== null ? fr(0.31) : null;
-  if (k === 'kaze') return live.some(e => dx(e) > 0 && dx(e) < 365 * R) ? fr(0.43) : null;
-  if (k === 'kama') { for (let i = 0; i < 3; i++) if (live.some(e => Math.abs(at(e, 0.165 + 0.05 * i) - (38 + 36 * i) * R) < 24 * R)) return fr(0.165 + 0.05 * i); return null; }
-  if (k === 'kasumi') { const T2 = [0.07, 0.12, 0.17, 0.225]; for (let i = 0; i < 4; i++) { const sd = i % 2 ? -1 : 1; if (live.some(e => (sgn(e.x - P.x) || 1) === sd && at(e, T2[i]) >= 30 * R && at(e, T2[i]) <= 160 * R)) return fr(T2[i]); } return null; }
-  if (k === 'senba') { for (let i = 0; i < 18; i++) { const sd = i % 2 ? -1 : 1, d0 = 34 + (i >> 1) * (VIEW - 30) / 9; if (live.some(e => (sgn(e.x - P.x) || 1) === sd && Math.abs(at(e, 0.48 + 0.032 * i) - d0) < 24 * R)) return fr(0.48 + 0.032 * i); } return null; }
-  if (k === 'mugen') { const c = enemies.filter(e => !e.dead && Math.abs(e.x - P.x) < VIEW + 60).length; return c ? fr((680 + 80 * clamp(c * 2 + 2, 7, 16)) / 1000) : null; }
-  return null;
+  const d = DRAWS[k]; return d.first ? d.first({ fr, live, dir, dx, at }) : null;
 }
 function musStand(t) {   /* a quiet passage is a standoff: letterbox, his eyes under the brim, the frame creeping in on the two of them until the downbeat */
   const h = MUS.plan[MUS.hi], sd = MUS.stand;
@@ -6755,7 +6801,6 @@ function musKill(e) {   // called from kill(): the moment a cut registers
    (the battle's ki flare), rears up with the blade over his head and starts the swing; the cut answers on the beat. Call and response.
    Visual only: his x, his state and his walk are untouched, so the contact timing cannot move. Not every man: the lone man, and now and
    then the front of a rank or the leader of a group, never two at once, never twice inside a beat and a half. */
-const MUS_THR = { senko: 1, midare: 1, kama: 1, kasumi: 1, senba: 1 };   /* not Kazekiri: its line falls after the cut, man by man */
 function musThClear(h, k, t) {   /* nothing else will cut on his flank before h: no earlier draw still to come, and the last one has finished */
   const sd = h.side; for (let j = MUS.hi; j < k; j++) { const o = MUS.plan[j]; if (o.rel === undefined && (twoFlanks(o.kind) || o.side === sd || twoFlanks(h.kind))) return false; }
   const c = MUS.cur; if (c && c.rel !== undefined && t < c.rel + musDone(c) + 0.05 && (twoFlanks(c.kind) || c.side === sd || twoFlanks(h.kind) || c.kind === 'stop' || c.kind === 'mugen')) return false;
@@ -6775,7 +6820,7 @@ function musThreat(t) {
   }
   if (!an.free && !an.live) for (let k = MUS.hi; k < pl.length && k < MUS.hi + 6; k++) {
     const h = pl[k]; if (h.thr !== undefined || h.rel !== undefined) continue; if (h.t - t > W0) break;
-    h.thr = 0; if (!MUS_THR[h.kind] || h.t - t < W0 * 0.6 || !musThClear(h, k, t)) continue;
+    h.thr = 0; if (!DRAWS[h.kind].thr || h.t - t < W0 * 0.6 || !musThClear(h, k, t)) continue;
     const e = musTarget(h); if (!e || e.mw || e.dead || e.frozen || (!twoFlanks(h.kind) && (sgn(e.x - P.x) || 1) !== h.side)) continue;
     const sx = screenOf(e.x, 0)[0]; if (sx < W * 0.04 || sx > W * 0.96) continue;
     if (enemies.some(o => o.mw && !o.dead && o.mw.k === 'wind')) continue;
@@ -7131,7 +7176,7 @@ function musTick(rdt) {
     MUS.stopMs = h.stopMs || 0;
     if (h.kind === 'senko' && T.real < (G.flowT || 0)) G.flowT = Math.max(G.flowT, T.real + 250);   /* steps on the beat are in rhythm: the chain cannot lapse while his next step is being timed */
     MUS.tNow = t; let lat = musLead(h, fdt);
-    if (lat === null && h.mio && h.kind !== 'senko' && h.kind !== 'stop' && t + (h.lead0 || 0.3) + fdt * 0.5 >= h.t) { const rest = h.gaps || (h.run > 1 ? Array(h.run - 1).fill(h.sub) : null); h.kind = 'senko'; h.lead0 = MUS_LEAD.senko; h.n = 1; h.thin = 1; h.show = 0; h.cine = {}; h.fell = 1; h.run = 0; h.gaps = null; if (rest) { let x = h.t, j = MUS.hi; for (const g of rest) { x += g; pl.splice(++j, 0, Object.assign({}, h, { t: x, cine: {} })); } }   /* a draw that stood for several taps: each of its other taps gets its own quick cut too */ lat = musLead(h, fdt); }   /* My version: the moment to begin a great draw has come and the men are not where it needs them (his last step carried him too far from them): the tap gets a quick cut instead of nothing */
+    if (lat === null && h.mio && h.kind !== 'senko' && h.kind !== 'stop' && t + (h.lead0 || 0.3) + fdt * 0.5 >= h.t) { const rest = h.gaps || (h.run > 1 ? Array(h.run - 1).fill(h.sub) : null); h.kind = 'senko'; h.lead0 = DRAWS.senko.lead; h.n = 1; h.thin = 1; h.show = 0; h.cine = {}; h.fell = 1; h.run = 0; h.gaps = null; if (rest) { let x = h.t, j = MUS.hi; for (const g of rest) { x += g; pl.splice(++j, 0, Object.assign({}, h, { t: x, cine: {} })); } }   /* a draw that stood for several taps: each of its other taps gets its own quick cut too */ lat = musLead(h, fdt); }   /* My version: the moment to begin a great draw has come and the men are not where it needs them (his last step carried him too far from them): the tap gets a quick cut instead of nothing */
     const pc = t + (lat === null ? 0 : lat);   // where the first cut would land if released now
     if (pc + fdt * 0.5 < h.t) break;   // the next frame lands closer
     MUS.hi++;
@@ -7507,7 +7552,7 @@ function musLivePlanTo(t) {
     const i = L.next++, tb = B[i]; if (tb < t + 0.05) continue;
     if (L.set && i < L.set.bi && B[L.set.bi] - tb < (L.set.kind === 'mugen' ? 2.7 : 1.3)) continue;   /* the held breath before the set-piece */
     const kb = Math.floor((i - L.i0) / 4), pos = ((i - L.i0) % 4 + 4) % 4, bar = an.bars[kb] || { e: L.m, lv: 0 }, Lv = bar.lv, e = bar.e, p8 = kb % 8, ph = Math.floor(kb / 8), A = ph % 2 ? 1 : -1;
-    const mk = (kind, o) => { const h = Object.assign({ t: tb, i, pos, e, kind, lead0: MUS_LEAD[kind], n: 1, sub, live: 1, p8 }, o || {}); if (kind === 'senko' && !h.stand && musScl(h.t) >= 1.25) h.lead0 = 0.167; return h; };
+    const mk = (kind, o) => { const h = Object.assign({ t: tb, i, pos, e, kind, lead0: DRAWS[kind].lead, n: 1, sub, live: 1, p8 }, o || {}); if (kind === 'senko' && !h.stand && musScl(h.t) >= 1.25) h.lead0 = 0.167; return h; };
     let pv = null; for (let k = pl.length - 1; k >= 0; k--) if (!pl[k].miss) { pv = pl[k]; break; }
     const put = h => { if (!musLiveFits(pv, h, t)) return false; if (h.sd) L.sd = h.sd; else if (!twoFlanks(h.kind)) { if (Math.random() > 0.18 || (pv && pv.kind === 'stop')) L.sd = -L.sd; } h.side = L.sd;
       const c = h.cine = {}; if (h.kind === 'mugen' || h.peak === 2) c.imp = c.cut = c.inh = 1; else if (h.peak === 1) c.imp = 1; if (h.kind === 'senko' && !h.stand && (p8 === 6 && pos % 2 === 0 || p8 === 2 && pos === 0)) c.whip = 1;
@@ -8030,7 +8075,7 @@ function mioPlan(an, taps) {
   const T2 = taps.filter(t => t >= 0.95 && t <= an.dur - 0.2), free = an.free || !B.length, own = new Map(), tol = clamp(p * 0.5, 0.1, 0.22);
   /* how soon after a draw's first cut the next may be released. For the draws a steady hand is given (the quick step, and the figures below) this is measured, not reckoned:
      with a tap every 0.23 s each of them, and the tap after it, still landed on time. The game's own reckoning (musDone + musClear) is kept for everything else. */
-  const busy = a => a.kind === 'senko' && a.thin ? (MIO.tb || 0.07) : a.run && a.kind === 'midare' ? 3 * a.sub + (MIO.mb || 0.17) : a.run && a.kind === 'kaze' ? (a.run - 1) * a.sub + (MIO.kb || 0.17) : !a.fg ? null : a.kind === 'kama' ? 0.19 : a.kind === 'kasumi' ? 0.22 : null;
+  const busy = a => { const d = DRAWS[a.kind]; return d.busy ? d.busy(a) : null; };
   const after = (a, h) => { if (!a) return true; const bz = (h.kind === 'senko' && h.thin) || h.fg ? busy(a) : null;   /* only for a light draw: a line of ten still needs the ground refilled */ return bz !== null ? a.t + bz <= rel(h) + 1e-6 : rel(a) + musDone(a) + (h.kind === 'mugen' ? 0 : musClear(a)) + 0.03 <= rel(h); };
   const rf = musRng((T2.length * 7919 + Math.round((T2[0] || 0) * 1000) + Math.round(an.dur * 10)) | 0); let cool = 0, lastFig = '', stepsLeft = 0, nKama = 0, nMid = 0, nMet = 0, nStep = 0;
   if (!free && MIO.var !== 'plain') { let j = 0; for (const b of base) { while (j + 1 < T2.length && Math.abs(T2[j + 1] - b.t) <= Math.abs(T2[j] - b.t)) j++;
@@ -8039,14 +8084,14 @@ function mioPlan(an, taps) {
   for (let k = 0; k < T2.length; k++) {
     const t = T2[k]; let run = 1; while (k + run < T2.length && run < 10 && T2[k + run] - T2[k + run - 1] < 0.19) run++;
     const nx = k + 1 < T2.length ? T2[k + 1] - t : 99, b0 = run > 1 ? null : own.get(k), b = b0 && b0.kind === 'senko' && !b0.stand && MIO.var !== 'novoc' ? null : b0;   /* the game's plain step is no draw to take: the figures below decide */ while (bi + 1 < B.length && Math.abs(B[bi + 1] - t) <= Math.abs(B[bi] - t)) bi++;
-    const i = free ? -1 : bi, quick = () => ({ t, i, pos: free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: MUS_LEAD.senko, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1, thin: 1 });
+    const i = free ? -1 : bi, quick = () => ({ t, i, pos: free ? 0 : ((bi - an.down) % 4 + 4) % 4, e: free ? 0.5 : an.energy[bi] || 0, kind: 'senko', lead0: DRAWS.senko.lead, n: 1, sub, side, cine: {}, p8: -1, part: 'S', show: 0, mio: 1, thin: 1 });
     let h = null;
     const rg = run > 1 ? (T2[k + run - 1] - t) / (run - 1) : 0;
     if (run > 1 && MIO.var !== 'norun') for (const kind of run === 4 ? ['midare', 'kaze'] : rg >= 0.1 ? ['kaze'] : ['kaze', 'midare']) {   /* Midare always makes four cuts, so it is the first choice only for four taps. Where the line (one man a tap) has no room for its wind-up, taps a tenth of a second apart or more are each a quick step (measured: they land), and only a faster flurry falls back on Midare */
-      const c = quick(), g = clamp((T2[k + run - 1] - t) / (run - 1), 0.07, 0.17); delete c.thin; c.kind = kind; c.lead0 = MUS_LEAD[kind]; c.n = run; c.sub = g; c.run = run;
+      const c = quick(), g = clamp((T2[k + run - 1] - t) / (run - 1), 0.07, 0.17); delete c.thin; c.kind = kind; c.lead0 = DRAWS[kind].lead; c.n = run; c.sub = g; c.run = run;
       if (rel(c) > 0.9 && after(last, c)) { h = c; k += run - 1; break; } }
     if (b) { const c = Object.assign({}, b, { t, i, mio: 1, cine: Object.assign({}, b.cine) }); delete c.echo; delete c.ecT; delete c.rm; delete c.vs; delete c.drop;
-      if (rel(c) > 0.9 && after(last, c) && (nx > 90 || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) h = c; }
+      if (rel(c) > 0.9 && after(last, c) && (nx > 90 || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - DRAWS.senko.lead)) h = c; }
     if (!h && !free && (!last || t - last.t - (last.run ? (last.run - 1) * last.sub : 0) >= Math.max(1.6, 4 * p))) { const c = quick(); delete c.thin; c.stand = true; if (after(last, c)) h = c; }   /* after a silence: a standoff */
     /* FIGURES (v402) — a steady hand used to get the same quick step on almost every tap (93% of them at a tap a beat), because the planner reckoned every other draw too long
        to fit between two taps. Measured, five of them fit. So where a tap has no draw yet, the taps are read in figures, and no figure follows itself: a few quick steps;
@@ -8068,11 +8113,11 @@ function mioPlan(an, taps) {
       const c = quick(); c.fn = name;
       if (name === 'steps' && !free && nx >= 0.45 && musScl(t) >= 1.25) { delete c.thin; c.lead0 = 0.167; }   /* room for a step through the rank */
       if (name === 'steps') c.show = nStep++ % 2;   /* every other step may be seen as Uragiri, where one man stands alone before him */
-      else if (name === 'kama') { delete c.thin; c.kind = 'kama'; c.lead0 = MUS_LEAD.kama; c.n = en >= 0.6 ? 2 : 1; c.show = nKama++ % 2; c.fg = 1; }
-      else if (name === 'kasumi') { delete c.thin; c.kind = 'kasumi'; c.lead0 = MUS_LEAD.kasumi; c.n = 3; c.fg = 1; }
-      else if (name === 'meteor') { delete c.thin; c.kind = 'meteor'; c.lead0 = MUS_LEAD.meteor; c.n = 2; c.show = nMet++ % 2; }
-      else if (name === 'midare') { delete c.thin; c.kind = 'midare'; c.lead0 = MUS_LEAD.midare; c.n = 4; c.run = 4; c.gaps = fig4(); c.sub = (c.gaps[0] + c.gaps[1] + c.gaps[2]) / 3; c.show = nMid++ % 2; c.fg = 1; }
-      if (rel(c) > 0.9 && after(last, c) && (name !== 'meteor' || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - MUS_LEAD.senko)) { h = c; if (c.run) k += c.run - 1; if (name === 'steps') cool--; else cool = nx < 0.36 ? 2 : 1; }
+      else if (name === 'kama') { delete c.thin; c.kind = 'kama'; c.lead0 = DRAWS.kama.lead; c.n = en >= 0.6 ? 2 : 1; c.show = nKama++ % 2; c.fg = 1; }
+      else if (name === 'kasumi') { delete c.thin; c.kind = 'kasumi'; c.lead0 = DRAWS.kasumi.lead; c.n = 3; c.fg = 1; }
+      else if (name === 'meteor') { delete c.thin; c.kind = 'meteor'; c.lead0 = DRAWS.meteor.lead; c.n = 2; c.show = nMet++ % 2; }
+      else if (name === 'midare') { delete c.thin; c.kind = 'midare'; c.lead0 = DRAWS.midare.lead; c.n = 4; c.run = 4; c.gaps = fig4(); c.sub = (c.gaps[0] + c.gaps[1] + c.gaps[2]) / 3; c.show = nMid++ % 2; c.fg = 1; }
+      if (rel(c) > 0.9 && after(last, c) && (name !== 'meteor' || rel(c) + musDone(c) + musClear(c) + 0.03 <= t + nx - DRAWS.senko.lead)) { h = c; if (c.run) k += c.run - 1; if (name === 'steps') cool--; else cool = nx < 0.36 ? 2 : 1; }
     }
     if (!h) { const c = quick(); if (after(last, c)) { h = c; cool--; } }
     if (!h) { skipped++; continue; }
