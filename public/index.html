@@ -6498,7 +6498,7 @@ function musCut(h, t, e) {   // start the planned draw now: its first cut lands 
     h.side = sgn(e.x - P.x) || 1;
     startDraw('senko', e.x < P.x ? -1 : 1, { fig: h.show, vs: h.vs, vr: k === 'stop' ? 'stop' : 'ripple', stopMs: k === 'stop' ? h.stopMs : 0, thin: !!h.thin && k === 'senko' });
   } else {
-    if (!DRAWS[k].meter && G.meter >= 100) G.meter = 99;   /* LEFT AS IT WAS: when a song made its draws through a pretend release, a full meter was taken down a point before each hold so that the hold could not come out as Mugen. Nothing needs that now, but it shows: the glow of a full meter goes out for a moment and its chime sounds again when the next man falls. Whether a song should fill a meter at all is the owner's to say */
+    /* a song's meter (v414, the owner's choice): it fills from the men he cuts and stays full, the glow round him with it, until a great draw spends it (Senba, Mugen), as in a battle; nothing takes it down before a held draw any more */
     startDraw(k, DRAWS[k].press === 2 ? h.side : h.side < 0 ? -1 : 1, { fig: h.show, vs: h.vs, granted: true, sub: h.sub ? h.sub * 1000 : 0, gaps: h.gaps && k === 'midare' ? h.gaps.map(g => g * 1000) : null });
   }
   MUS.pend = T.real + musDone(h) * 1000; if (P.act) { h.vr = P.act.vs ? 'shuku' : P.act.vr || P.act.id; if (e) h.d0 = Math.round(Math.abs(e.x - P.act.x0 || 0)); }
