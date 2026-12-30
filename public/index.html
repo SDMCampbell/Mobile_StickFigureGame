@@ -661,7 +661,7 @@ const AIR = 26;   // an air cut (airCut) takes whoever stands within this of whe
    whether he had just done it was a loose field on the stage for each (seven of them, which no new run cleared).
    On the draw:
      voice(m, x)   what is heard at x as it begins (drawVoice)
-     chain         Senkō: what a link of a chain is called, in place of the draw's own name
+     chain         Senkō: what a link of a chain is called, in place of the draw's own name, and how long the chain is kept
    A variation:
      name, sub     as it is called out (called)
      chain         Senkō: its second line as a link of a chain, where the first line is the chain's; absent: it keeps its own name in a chain
@@ -680,7 +680,7 @@ const AIR = 26;   // an air cut (airCut) takes whoever stands within this of whe
   D.midare.voice = (m, x) => SFX.shing(x);
   D.kaze.voice = (m, x) => { SFX.shing(x); SFX.tear(x + m.dir * 120); };
   D.meteor.voice = (m, x) => SFX.rush(x);
-  D.senko.chain = { name: f => 'SHUKUCHI ×' + (f + 1), sub: 'Flash Step Chain' };
+  D.senko.chain = { name: f => 'SHUKUCHI ×' + (f + 1), sub: 'Flash Step Chain', keep: 560 };   /* keep: how long (ms) after a step that cut the next step is still a link */
   D.senko.vars = {
     ura:   { name: 'URAGIRI', sub: 'Senkō · Behind you', chain: 'Uragiri · Behind you', odds: 0.3, still: true, voice: air },   /* he is behind the one man. In a battle he goes there; in a song the step is untouched and it is only seen (so not with reduced motion on: senkoForm) */
     kawa:  { name: 'KAWARIMI', sub: 'Senkō · He cut an afterimage', odds: 0.6, with: 'ura', song: false, still: true },   /* Uragiri against a man caught mid-swing, who is the likeliest to find him gone; and the same as a counter */
@@ -694,6 +694,43 @@ const AIR = 26;   // an air cut (airCut) takes whoever stands within this of whe
     kara: { name: 'KARASU', sub: 'Kazekiri · The Crow Alights', odds: 0.4, song: false } };
   D.meteor.vars = { kuru: { name: 'KURUMA', sub: 'Tsuiraku · Falling Wheel', odds: 0.3 } };
   D.kama.vars = { mai: { name: 'MAIKAZE', sub: 'Kamaitachi · Dancing Wind', odds: 0.3 } }; }
+/* ---------- what the rest of the game asks of a draw (v420) ----------
+   The kill camera, the captions, the formations, the blade's trail and the camera used to test the name of the draw on the stage (21 tests,
+   and two names of draws that no longer exist). What they wanted to know is declared here, on the draw (or on the variation it is seen
+   as, which is asked first), and they ask it with drawFact(m, fact):
+     travels       he crosses ground: the blade leaves a trail as he moves, and the camera leads him in the draw's first 200 ms
+     inFlight      he is mid-dash or mid-fall: the field is not stopped to introduce a formation
+     turned        a ward or braced spears stop it dead: it loses its safety and he is thrown back
+     low           how long (ms) he stays low after its sheathe; absent: 360
+     ownFrame      the camera does not follow him: the draw frames itself
+     films(nb)     it directs its own cinema: the most one of its kills may weigh in the kill camera, nb men having fallen at once
+     stilled       it has already held the world still (Setsuna): its kills get no struck frame, and the deciding blow no held still
+     speaks        it counts its fallen and says so itself: no 'n AT ONCE' over it
+     tally: false  no count of the men over him (Kogetsu shows its own)
+     shot(e, wk, ad)   the kill camera's grammar for one man (e) cut by it: wk the kill's weight up to 1, ad the side it was drawn toward
+     deciding      how the wave's deciding blow is captioned when it is this draw's
+     onKill(m, e)  what the draw itself keeps of each of its kills
+   A BLOW CARRIES THE DRAW THAT MADE IT (by, on what hitEnemy is given). A KILL IS STILL TOLD TO THE DRAW ON THE STAGE WHEN IT LANDS
+   (killDraw), as it always was. The two are not always the same: a rank cut by a step, or Kazekiri's line, falls a moment later, and by
+   then he may be in his next draw or in none. In a battle about a quarter of the kills that are filmed land so, nearly all of them
+   Kazekiri's, and so they are filmed without Kazekiri's own restraint (films). Telling a kill to the draw that made it is one line in
+   killDraw, but it changes how those kills look, so it is the owner's choice and was not made in this step. */
+{ const D = DRAWS, own = nb => nb >= 2 ? 1.2 : 0.6, hold = () => { cam.fx = 0; cam.froll = 0; cam.fz = Math.max(cam.fz, 1.08); };   // stationary: hold a symmetric frame
+  Object.assign(D.senko, { travels: true, inFlight: true, turned: true, shot: (e, wk, ad) => { cam.fx = ad * VIEW * 0.16 * wk + (e.x - P.x) * 0.1; cam.froll *= 0.6; } });   // whip ahead along the dash
+  Object.assign(D.senko.vars.stop, { films: () => 0.9, stilled: true });   // Setsuna has already held the world still: its kills land at speed
+  D.senko.vars.moon.tally = false;
+  D.midare.shot = (e, wk) => { cam.fz += 0.09 * wk; cam.fx = (e.x - P.x) * 0.35; };   // tight on the flurry
+  Object.assign(D.meteor, { inFlight: true, low: 520, deciding: ['天', 'FROM THE SKY · THE DECIDING BLOW'], shot: () => { cam.fz = 0.9; cam.fx = 0; cam.fy = 0; cam.froll = 0; } });   // crash zoom-out on the shockwave
+  Object.assign(D.kaze, { travels: true, films: own });
+  D.kama.shot = hold;
+  Object.assign(D.kasumi, { films: () => 0.9, speaks: true, shot: hold, onKill: m => { m.kills = (m.kills || 0) + 1; } });   // Kasumi saves its weight for the sheathe
+  Object.assign(D.senba, { films: own, shot: hold });
+  Object.assign(D.mugen, { films: own, ownFrame: true }); }
+function drawFact(m, k) {   /* what the record of the draw m says of k, the variation it is seen as first; undefined for no draw, and for what stands in P.act and is not a draw */
+  const d = m && DRAWS[m.id]; if (!d) return undefined; const v = d.vars && d.vars[m.vr]; return v && v[k] !== undefined ? v[k] : d[k];
+}
+function killDraw(o) { return P.act; }   /* the draw a kill is told to (see above; o.by is the draw that made the blow) */
+function chainKeep(alive) { if (alive) G.flowT = T.real + DRAWS.senko.chain.keep; else { G.flowT = 0; G.flow = 0; } }   /* THE CHAIN'S UPKEEP, at the end of every form of the step: one that cut keeps the chain alive for the next, one into nothing ends it */
 const LADDER = [1, 2].map(p => Object.keys(DRAWS).filter(k => DRAWS[k].press === p).sort((a, b) => DRAWS[a].hold - DRAWS[b].hold));   // the draws of one side, and of both sides, from the shortest hold to the longest
 function drawOf(press, ms) {   // the draw a release makes: of the draws of that press, the one with the longest hold that this hold has reached and the meter can pay for
   const L = LADDER[press - 1]; let id = L[0]; for (const k of L) { const d = DRAWS[k]; if (ms >= d.hold && (!d.meter || G.meter >= d.meter)) id = k; } return id;
@@ -1313,7 +1350,7 @@ function setPose(name, rate, ms) {
   const snap = rate === Infinity;
   /* THE LOW RECOVERY, in the battle too (run 11): a move that ends by sheathing used to stand him straight up. He now ends it low, a breath above his guard, holds that for a
      third of a second (longer out of Tsuiraku's landing) and then straightens slowly. A drawing only: what he can do next, and when, is unchanged. */
-  if (name === 'sheathe' && P.act && curMode().lowAfter && G.mode === 'play' && !P.dead && P.act.id !== 'chiburi') P.lowT = Math.max(P.lowT || 0, T.real + (P.act.id === 'meteor' ? 520 : 360));
+  if (name === 'sheathe' && P.act && curMode().lowAfter && G.mode === 'play' && !P.dead && P.act.id !== 'chiburi') P.lowT = Math.max(P.lowT || 0, T.real + (drawFact(P.act, 'low') || 360));
   if (name === 'sheathe' && (P.noto || P.pose.dr)) {   /* NŌTŌ — the blade no longer vanishes when a move ends: it is brought round to the mouth of the scabbard (drawn back to meet it) and slid home, in the time the move already allowed before its click */
     if (!P.noto) { P.noto = { t: 0, dur: ms || clamp(980 / (snap ? 14 : rate), 66, 170), from: clonePose(P.pose), q0: P.dq || 0, to: lowNow() ? 'zan' : 'sheathe' }; P.tw = null; P.at = null; }
     P.poseT = name; P.poseRate = snap ? 14 : rate; return;
@@ -1986,7 +2023,7 @@ function kill(e, style, dir, o) {
   addScore(e.d.score * mult * (o.counter ? 2 : 1));
   meterGain((e.d.boss ? 40 : 6));
   const sw = o.swath;
-  { const hs = sw ? (sw.last ? (sw.n >= swathThr() && (R < 1.3 || T.real - (G.swBeatT || -1e9) > 2200) ? 60 : R > 1.3 ? 0 : 10) : 0) : (o.counter ? 30 : 55) * (e.d.boss || duelClass(e) ? 1 : Math.pow(R, -1.5)) * (R > 1.3 && P.act && P.act.hit && P.act.hit.size > 2 && !duelClass(e) ? 0 : 1); if (hs >= 8) hitstop(hs); }   // the third man of one draw doesn't stop time again   // in a crowd one death is a beat of the drum, not a pause
+  { const hs = sw ? (sw.last ? (sw.n >= swathThr() && (R < 1.3 || T.real - (G.swBeatT || -1e9) > 2200) ? 60 : R > 1.3 ? 0 : 10) : 0) : (o.counter ? 30 : 55) * (e.d.boss || duelClass(e) ? 1 : Math.pow(R, -1.5)) * (R > 1.3 && (d => d && d.hit && d.hit.size > 2)(killDraw(o)) && !duelClass(e) ? 0 : 1); if (hs >= 8) hitstop(hs); }   // the third man of one draw doesn't stop time again   // in a crowd one death is a beat of the drum, not a pause
   shake(e.d.boss ? 0.7 : sw && !sw.last ? 0.07 : 0.28, dir, 0.2);
   if (!sw || sw.last) killCam(e, o);
   if (!o.quiet) SFX.kill(e.x);
@@ -2102,8 +2139,8 @@ function severUpdate() {   // queued severs (Kazekiri) land on schedule even if 
 function killCam(e, o) {
   if (G.mode !== 'play' || SET.kcam === 'off') return;
   const lite = SET.kcam === 'light';
-  const big = P.act && /kaze|mugen|senba|kasumi/.test(P.act.id);   // those draws direct their own cinema
-  if (P.act && P.act.id === 'kasumi') P.act.kills = (P.act.kills || 0) + 1;
+  const m = killDraw(o), films = drawFact(m, 'films'), told = drawFact(m, 'onKill');   /* the draw that made this kill: its record says how it is filmed (films: it directs its own cinema) */
+  if (told) told(m, e);
   let w = Math.pow(R, -1.5);   // a plain kill is a full beat in a duel, a pulse in a battle
   if (o.counter) w = e.d.boss || R < 1.3 ? 3 : 2;
   if (e.d.boss) w = 5;
@@ -2127,10 +2164,9 @@ function killCam(e, o) {
       const vs = KC.b.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)), pick = [vs[0], vs[Math.floor(vs.length / 2)], vs[vs.length - 1]], fc = sgn(pick[2].x - P.x) || P.face;
       if (H > W) cutIn('victim', { x: pick[1].x, y: 40, face: fc, dur: 900 }); else cutIn('tri', { dur: 1050, face: fc, vs: pick.map((v, i) => ({ x: v.x, y: 40, face: fc, t: 0, seed: i, track: null, v })) });
     }
-    if (!(P.act && P.act.id === 'kasumi')) caption((nb <= 10 ? kanjiNum(nb) : nb) + '人斬り', nb + ' AT ONCE', 2);
-  } else if (nb >= 2) { w = Math.max(Math.min(w, 0.6), 0.6); if (o.swath && !(P.act && P.act.vr === 'moon')) popText(P.x, P.y + 84, '×' + nb, COL.bone, 13); }
-  if (big && w < 4) w = Math.min(w, P.act.id === 'kasumi' ? 0.9 : nb >= 2 ? 1.2 : 0.6);
-  const stp = P.act && P.act.vr === 'stop'; if (stp && w < 4) w = Math.min(w, 0.9);   // Setsuna has already held the world still: its kills land at speed   // Kasumi saves its weight for the sheathe
+    if (!drawFact(m, 'speaks')) caption((nb <= 10 ? kanjiNum(nb) : nb) + '人斬り', nb + ' AT ONCE', 2);
+  } else if (nb >= 2) { w = Math.max(Math.min(w, 0.6), 0.6); if (o.swath && drawFact(m, 'tally') !== false) popText(P.x, P.y + 84, '×' + nb, COL.bone, 13); }
+  if (films && w < 4) w = Math.min(w, films(nb));
   const red = SET.reduce ? 0.5 : lite ? 0.55 : 1;
   cam.fz = 1 + Math.min(0.32, 0.07 * w) * red;           // zoom punch
   cam.fx = (e.x - P.x) * Math.min(0.6, 0.18 * w);        // lean the frame toward the victim
@@ -2144,14 +2180,10 @@ function killCam(e, o) {
   cam.froll = SET.reduce || w < 1 || nb >= 3 ? 0 : -sgn(e.x - P.x) * Math.min(0.075, 0.017 * w);   // dutch tilt: horizon dips toward the cut
   // camera grammar per draw (single kills; multi-kill shots keep their wide framing)
   if (nb < 2) {
-  const id = P.act && P.act.id, ad = P.act ? P.act.dir || P.face : P.face, wk = Math.min(1, w);
-  if (id === 'senko') { cam.fx = ad * VIEW * 0.16 * wk + (e.x - P.x) * 0.1; cam.froll *= 0.6; }                  // whip ahead along the dash
-  else if (id === 'midare') { cam.fz += 0.09 * wk; cam.fx = (e.x - P.x) * 0.35; }                                    // tight on the flurry
-  else if (id === 'meteor') { cam.fz = 0.9; cam.fx = 0; cam.fy = 0; cam.froll = 0; }                                   // crash zoom-out on the shockwave
-  else if (id === 'kama' || id === 'kasumi' || id === 'senba') { cam.fx = 0; cam.froll = 0; cam.fz = Math.max(cam.fz, 1.08); }   // stationary: hold a symmetric frame
+  const shot = drawFact(m, 'shot'); if (shot) shot(e, Math.min(1, w), m.dir || P.face);
   }
   if (lite) { cam.froll = 0; cam.fw = Math.min(cam.fw, 0.9); }
-  if (KMAX() && !G.impact && curMode().cine('imp', () => w >= (R > 1.3 ? 2 : 1.8) && T.real - (G.impT || -1e9) > (R > 1.3 ? 950 : 520) && !stp)) {   /* Music Play: the struck frames fall where the music puts them */   // MAX: every weighted kill gets its struck frame (in a battle, the weightiest, and with air between them)
+  if (KMAX() && !G.impact && curMode().cine('imp', () => w >= (R > 1.3 ? 2 : 1.8) && T.real - (G.impT || -1e9) > (R > 1.3 ? 950 : 520) && !drawFact(m, 'stilled'))) {   /* Music Play: the struck frames fall where the music puts them */   // MAX: every weighted kill gets its struck frame (in a battle, the weightiest, and with air between them)
     G.impT = T.real; impact(e.x, e.y + 45 * e.d.sc, Math.min(150, 55 + 18 * w), o.counter ? 'sun' : w >= 4 ? 'flick' : nb >= 2 ? 'neg' : e.type === 'brute' ? 'flick' : 'paper');
   }
   if (KMAX() && R > 1.3 && curMode().cine('cut', () => w >= 2.4 && !(o.counter && duelClass(e)) && T.real - (G.vicT || -1e9) > 4500)) {   // battle scale: open a window on the one who fell
@@ -2170,12 +2202,12 @@ function killCam(e, o) {
     G.finale = { t0: T.real, until: T.real + (SET.reduce ? 900 : boss ? 2900 : 1500), head, x: e.x, boss };
     slowmo(boss ? 0.12 : 0.22, SET.reduce ? 500 : boss ? 2300 : 1000); G.letterT = 1;
     if (KMAX() && !boss) { G.crack = { x: e.x, y: e.y + 45, t0: T.real, seed: Math.random() * 99 }; SFX.glass(e.x); }   // MAX: the deciding blow cracks the frame
-    if (!boss && !SET.reduce && cineOn() && !stp) { hitstop(420); G.mono = T.real + 420; G.finale.until += 420; duck(0.04, 40); setTimeout(() => { duck(0.55, 30); SFX.taiko(e.x, true); metal(440, 2.2, 0.08, 0.02, 0.6); }, 420); }
+    if (!boss && !SET.reduce && cineOn() && !drawFact(m, 'stilled')) { hitstop(420); G.mono = T.real + 420; G.finale.until += 420; duck(0.04, 40); setTimeout(() => { duck(0.55, 30); SFX.taiko(e.x, true); metal(440, 2.2, 0.08, 0.02, 0.6); }, 420); }
     if (!boss) {   // the deciding blow: a held still, named for how it ended
       let big = '斬', sub = 'THE DECIDING BLOW';
       if (nb >= 2) { big = (nb <= 10 ? kanjiNum(nb) : nb) + '人斬り'; sub = nb + ' WITH ONE DRAW'; }
       else if (o.counter) { big = '返'; sub = 'TURNED ASIDE · THE DECIDING BLOW'; }
-      else if (P.act && P.act.id === 'meteor') { big = '天'; sub = 'FROM THE SKY · THE DECIDING BLOW'; }
+      else if (drawFact(m, 'deciding')) [big, sub] = drawFact(m, 'deciding');
       caption(big, sub, 3);
     }
   }
@@ -2316,6 +2348,7 @@ function counterFor(dir, range) {
   return best;
 }
 function sweep(xa, xb, ymax, m, o) {
+  o.by = m;
   region(xa, xb, -10, ymax, e => { if (m.hit.has(e.id)) return; m.hit.add(e.id); hitEnemy(e, o.dmg, o); slashArc(e.x, e.y + 40 * e.d.sc, o.dir, 30 + Math.random() * 10, rnd(-0.6, 0.6)); SFX.cut(e.x); hitstop(o.hs === undefined ? 35 : o.hs); });
 }
 
@@ -2421,7 +2454,7 @@ function mvSenko(dir, o) {
         if (m.hit.has(e.id)) return; m.hit.add(e.id);
         slashArc(e.x, e.y + 40 * e.d.sc, dir, 30 + Math.random() * 10, rnd(-0.6, 0.6));
         if (!m.done && wouldKill(e, 1)) { e.frozen = true; e.cutMark = 1; m.cut.push(e); if (m.cut.length % 3 === 1) SFX.cut(e.x); }
-        else { hitEnemy(e, 1, { dmg: 1, dir, kx: 30, stun: 380, armor: 0, style: 'decap' }); SFX.cut(e.x); }
+        else { hitEnemy(e, 1, { by: m, dmg: 1, dir, kx: 30, stun: 380, armor: 0, style: 'decap' }); SFX.cut(e.x); }
       });
       else sweep(px - dir * DRAWS.senko.behind, P.x + dir * DRAWS.senko.ahead, 85, m, { dmg: 1, dir: m.um ? -dir : dir, kx: 30, stun: 380, counter: m.counter, armor: 0, style: 'decap', hs: (m.hit.size < 2 ? 35 : m.hit.size < 6 ? 12 : 0) * Math.pow(R, -1.5) });
       if (k >= 1 && !m.done && m.cut.length >= 3) showHint('swath');
@@ -2433,9 +2466,9 @@ function mvSenko(dir, o) {
           const a = all[0].x, b = all[n - 1].x;
           G.swShot = { t0: T.real, dur: 45 + n * step + 420, xa: a, xb: b, zf: clamp((2 * VIEW) / (Math.abs(b - a) + 300 * R), 1.08, 1.42), d: dir };
         }
-        all.forEach((e, i) => G.severQ.push({ e, at: G.gtime + (click ? 240 - m.t : DRAWS.senko.fall) + i * step, dmg: 1, o: { dir, kx: 30, stun: 380, style: 'decap', quiet: i % 3 !== 0 && i !== n - 1, swath: { n, i, last: i === n - 1, all } } }));
+        all.forEach((e, i) => G.severQ.push({ e, at: G.gtime + (click ? 240 - m.t : DRAWS.senko.fall) + i * step, dmg: 1, o: { by: m, dir, kx: 30, stun: 380, style: 'decap', quiet: i % 3 !== 0 && i !== n - 1, swath: { n, i, last: i === n - 1, all } } }));
       }
-      if (k >= 1 && !m.done) { if (G.combo > m.c0 || m.cut.length) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; } }   // a step that cuts keeps the chain alive; a step into nothing ends it
+      if (k >= 1 && !m.done) chainKeep(G.combo > m.c0 || m.cut.length);   // a step that cuts keeps the chain alive; a step into nothing ends it
       if (k >= 1 && !m.done) { m.done = true; if (!m.um) streak(m.x0, m.x1, 40, COL.ink, 5 + m.flow); m.fin = m.vr === 'click' ? 'kneel' : pick(['follow', 'follow', 'kneel', 'spinBack']); setPose(m.fin, Infinity); arrive(dir, m.fin === 'kneel' ? 220 : 150); if (m.fin === 'kneel') { P.ss = -0.28; skid(P.x, dir); }
         if (m.bl) { P.hide = false; snapPose(m.fin); P.trail.length = 0; vanishFx(P.x, 0, -dir); }
         if (m.um) { P.hide = false; P.face = -dir; snapPose('cutMid'); P.trail.length = 0; vanishFx(P.x, 0, -dir); if (m.tg) m.tg.uraT = 0; } }
@@ -2480,10 +2513,10 @@ function senkoUra(dir, f, tgt, kw, counter) {   /* kw: the man was mid-swing (KA
         m.stage = 3; P.peek = 0; T.slowUntil = T.real; T.slowF = 1; T.sm = 1; /* the breath is over: the cut is at full speed */ setPose('cutMid', Infinity); P.ss = 0.18; P.ssV = 0; SFX.shing(P.x);
         if (!tgt.dead) {
           tgt.frozen = false; tgt.uraT = 0; tgt.uraK = 0; m.hit.add(tgt.id);
-          hitEnemy(tgt, 1, { dir: -dir, kx: 60, stun: 380, armor: 0, style: 'decap', counter: !!counter });
+          hitEnemy(tgt, 1, { by: m, dir: -dir, kx: 60, stun: 380, armor: 0, style: 'decap', counter: !!counter });
           slashArc(tgt.x, tgt.y + 40 * tgt.d.sc, -dir, 36, rnd(-0.3, 0.3), 7); SFX.cut(tgt.x); hitstop(45); shake(0.2, -dir, 0);
         }
-        if (G.combo > m.c0) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; }
+        chainKeep(G.combo > m.c0);
         if (m.flow === 1 && G.combo > m.c0) showHint('chain');
       }
       if (m.stage < 3) return;
@@ -2533,8 +2566,8 @@ function senkoStop(dir, f, x1, path, lethal, stopMs) {   /* stopMs: a song's own
           const live = path.filter(e => !e.dead && lethal(e)), nl = live.length, mid = (x0 + x1) / 2; let i = 0;
           for (const e of path) {
             if (e.dead) continue;
-            if (live.includes(e)) { i++; hitEnemy(e, 1, { dir, kx: 170, stun: 500, big: true, style: Math.random() < 0.72 ? 'blast' : 'decap', quiet: i % 4 !== 0 && i !== nl, swath: { n: nl, i: i - 1, last: i === nl, all: live } }); }
-            else hitEnemy(e, 1, { dir, kx: 60, stun: 450, armor: 0, style: 'decap' });
+            if (live.includes(e)) { i++; hitEnemy(e, 1, { by: m, dir, kx: 170, stun: 500, big: true, style: Math.random() < 0.72 ? 'blast' : 'decap', quiet: i % 4 !== 0 && i !== nl, swath: { n: nl, i: i - 1, last: i === nl, all: live } }); }
+            else hitEnemy(e, 1, { by: m, dir, kx: 60, stun: 450, armor: 0, style: 'decap' });
           }
           fx.push({ k: 'rstroke', x: mid, y: Y, a: 0.012 * dir, len: len + 40 * R, w: 6.5 * Math.sqrt(R), life: 0.5, max: 0.5, born: T.real, bleed: 1 });
           streak(x0, x1, Y, COL.ink, 8);
@@ -2544,7 +2577,7 @@ function senkoStop(dir, f, x1, path, lethal, stopMs) {   /* stopMs: a song's own
           G.impLine = { x0, x1, y: Y, dir }; const full = !KMAX() || G.stopFullW !== G.wave || nl >= 5; G.stopFullW = G.wave; impact(mid, Y, lite ? 55 : 80, KMAX() ? 'flick' : 'paper'); G.impBand = !full;   // MAX: the wave's first, or a great one, takes the whole frame; the rest strike a band through the fight   // one struck frame: the whole picture dragged along the blade
           duck(0.55, 15); SFX.sever(mid); SFX.taiko(mid, true); thump(64, 0.4, 0.5); if (nl) SFX.ripple(mid, 9, Math.max(14, nl), true);
           arrive(dir, 150); if (nl >= 3) showHint('swath'); if (m.flow === 1 && nl) showHint('chain');
-          if (G.combo > m.c0) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; }
+          chainKeep(G.combo > m.c0);
         }
         return;
       }
@@ -2575,15 +2608,15 @@ function senkoBlink(dir, f, x1, path, lethal) {
         if (lastStop) for (const e of mine) if (lethal(e)) lastL = e;
         for (const e of mine) {
           m.hit.add(e.id);
-          if (lethal(e)) { m.ki++; hitEnemy(e, 1, { dir: sgn(e.x - P.x) || fc, kx: 60, stun: 380, style: Math.random() < 0.6 ? 'decap' : 'halve', quiet: m.ki % 3 !== 0 && e !== lastL, swath: { n: nL, i: m.ki - 1, last: e === lastL, all } }); if (T.real - (G.ripT || -1e9) > 13 || e === lastL) { G.ripT = T.real; SFX.ripple(e.x, m.ki - 1, nL, e === lastL); } }
-          else hitEnemy(e, 1, { dir: sgn(e.x - P.x) || fc, kx: 30, stun: 380, armor: 0, style: 'decap' });
+          if (lethal(e)) { m.ki++; hitEnemy(e, 1, { by: m, dir: sgn(e.x - P.x) || fc, kx: 60, stun: 380, style: Math.random() < 0.6 ? 'decap' : 'halve', quiet: m.ki % 3 !== 0 && e !== lastL, swath: { n: nL, i: m.ki - 1, last: e === lastL, all } }); if (T.real - (G.ripT || -1e9) > 13 || e === lastL) { G.ripT = T.real; SFX.ripple(e.x, m.ki - 1, nL, e === lastL); } }
+          else hitEnemy(e, 1, { by: m, dir: sgn(e.x - P.x) || fc, kx: 30, stun: 380, armor: 0, style: 'decap' });
         }
         if (mine.length) SFX.cut(stops[j]);
       }
       if (m.t >= K * sd && !m.done) {
         m.done = true; afterimage(true); P.afterT = 0; streak(P.x, x1, 40, COL.ink, 4 + f);
         P.x = x1; P.face = dir; setPose('follow', Infinity); arrive(dir, 150); showHint('swath');
-        if (G.combo > m.c0) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; }
+        chainKeep(G.combo > m.c0);
       }
       if (m.t > m.dt + 70) setPose('sheathe', 14);
       if (m.t > m.dt + 45) m.inv = false;
@@ -2617,8 +2650,8 @@ function senkoMoon(dir, f, x1, path, lethal) {
         for (let i = 0; i < 26; i++) parts.push({ x: cx + rnd(-0.5, 0.5) * wd, y: rnd(H0 * 0.3, H0), vx: rnd(-30, 30), vy: rnd(-520, -260), r: rnd(1, 2.2), life: rnd(0.5, 0.9), c: COL.blood, blood: 1 });
         const live = all.filter(e => !e.dead); let i = 0;
         for (const e of path) { if (e.dead) continue; m.hit.add(e.id); e.frozen = false; e.cutMark = 0;
-          if (live.includes(e)) { i++; hitEnemy(e, 1, { dir: sgn(e.x - cx) || dir, kx: 150, stun: 500, big: true, style: Math.random() < 0.5 ? 'decap' : 'halve', quiet: i % 4 !== 0 && i !== live.length, swath: { n: live.length, i: i - 1, last: i === live.length, all: live } }); }
-          else hitEnemy(e, 2, { dir: sgn(e.x - cx) || dir, kx: 80, stun: 600, armor: 1, style: 'halve' }); }
+          if (live.includes(e)) { i++; hitEnemy(e, 1, { by: m, dir: sgn(e.x - cx) || dir, kx: 150, stun: 500, big: true, style: Math.random() < 0.5 ? 'decap' : 'halve', quiet: i % 4 !== 0 && i !== live.length, swath: { n: live.length, i: i - 1, last: i === live.length, all: live } }); }
+          else hitEnemy(e, 2, { by: m, dir: sgn(e.x - cx) || dir, kx: 80, stun: 600, armor: 1, style: 'halve' }); }
         SFX.sever(cx); SFX.ripple(cx, 9, Math.max(14, live.length), true); SFX.taiko(cx, true);
         shake(0.75, 0, -1); hitstop(80); slowmo(0.3, SET.kcam === 'light' ? 160 : 340); G.flash = SET.reduce ? 0.15 : 0.4; G.flashC = '#c4161f';
         if (live.length) caption('紅月', live.length + ' UNDER THE BLOOD MOON', 2.6);
@@ -2628,7 +2661,7 @@ function senkoMoon(dir, f, x1, path, lethal) {
         const k = clamp((m.t - 300) / 130, 0, 1); P.x = lerp(cx, x1, k); P.y = H0 * (1 - k * k); P.face = dir; setPose('plunge', Infinity); afterimage(); m.camX = lerp(cx, x1, k);
       } else if (m.stage === 2) {
         m.stage = 3; m.hang = false; P.x = x1; P.y = 0; P.air = false; P.vy = 0; P.face = dir; setPose('land', Infinity); stretch(-0.26); dust(P.x, 10); ring(P.x, 4, 70 * Math.sqrt(R)); shake(0.3, 0, -1); SFX.step(P.x); G.letterT = 0; m.camX = x1;
-        showHint('swath'); G.flowT = T.real + 560;
+        showHint('swath'); chainKeep(true);
       }
       if (m.t > 520) setPose('sheathe', 12);
       if (m.t > m.dt + 45) m.inv = false;
@@ -2673,7 +2706,7 @@ function mvMidare(dir, o) {
           if (m.one && e !== one) return;
           any = true;
           if (!last && R < 1.3) e.x += (P.x + dir * 58 - e.x) * 0.35;
-          hitEnemy(e, last || (m.one && i > 0) ? 1.3 : 0.55, { dir, kx: last ? 170 : 8, stun: last ? 520 : 280, armor: 1, counter: m.counter, launch: e.y > 10 ? 260 : 0, style: last ? 'halve' : 'decap' });
+          hitEnemy(e, last || (m.one && i > 0) ? 1.3 : 0.55, { by: m, dir, kx: last ? 170 : 8, stun: last ? 520 : 280, armor: 1, counter: m.counter, launch: e.y > 10 ? 260 : 0, style: last ? 'halve' : 'decap' });
         });
         if (any) { SFX.cut(P.x + dir * 50); if (last) thump(48, 0.35, 0.5); hitstop((last ? 70 : 28) / R); if (last) shake(0.25, dir, 0); }
       }
@@ -2783,7 +2816,7 @@ function mvKaze(dir, o) {
         const order = m.marks.slice().sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x)), xe = m.pm ? m.px : P.x;   /* (Karasu: the line's far end is the hat, not where he now stands) */
         const stp = m.s16 || clamp(700 / Math.max(1, order.length), 14, 75);   // Music Play: one man per sixteenth
         if (m.gh) for (const g of m.gh) { const d = Math.abs(g.x - P.x) / Math.max(1, Math.abs(m.x1 - m.x0)); g.life = g.max = 200 + d * (stp * order.length + 280); }   // the ghosts go out one by one, back down the line with the falling   // a long line falls as one wave, not a slow count
-        order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { dir, heavy: true, armor: 3, style: e === m.pm ? 'cleave' : 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
+        order.forEach((e, i) => G.severQ.push({ e, at: G.gtime + i * stp, o: { by: m, dir, heavy: true, armor: 3, style: e === m.pm ? 'cleave' : 'halve', kx: 90, stun: 800, counter: m.counter, big: true, launch: e.y > 10 ? 300 : 0 } }));
         if (m.marks.length) { shake(0.6, -dir, 0); hitstop(90); SFX.sever(P.x); if (m.marks.length >= 2 && curMode().cine('imp')) { if (KMAX()) { G.impLine = { x0: m.x0, x1: xe, y: 45, dir }; impact((m.x0 + xe) / 2, 45, 100, 'neg'); } else impact(xe, 45, 80); } }   // MAX: the wind splitter's frame is dragged along its whole line, in the negative
         if (m.pm) m.fall = T.real + stp * order.length + 260; else
         if (m.marks.length >= 2 && SET.kcam !== 'off') G.dolly = { x0: P.x, x1: order[order.length - 1].x, t0: T.real, dur: 420 + stp * order.length };
@@ -2858,7 +2891,7 @@ function mvMeteor(dir, o) {
           const all = vict.filter(lethal), n = all.length; let i = 0;
           for (const e of vict) {
             m.hit.add(e.id); const L = all.includes(e); if (L) i++;
-            hitEnemy(e, 2, { dir: sgn(e.x - cx) || dir, armor: 2, kx: 130, stun: 650, counter: e === ct, big: true, style: Math.abs(e.x - cx) < rad * 0.4 ? 'halve' : 'decap',
+            hitEnemy(e, 2, { by: m, dir: sgn(e.x - cx) || dir, armor: 2, kx: 130, stun: 650, counter: e === ct, big: true, style: Math.abs(e.x - cx) < rad * 0.4 ? 'halve' : 'decap',
               quiet: L && i % 4 !== 0 && i !== n, swath: L && n >= 2 ? { n, i: i - 1, last: i === n, all } : undefined });
           }
           if (n >= 2) SFX.ripple(cx, 6, n, true);
@@ -2914,7 +2947,7 @@ function mvKamaitachi(o) {
       }
       while (m.stage === 3 && m.ri < DRAWS.kama.rings.length && m.t >= DRAWS.kama.hit + m.ri * DRAWS.kama.gap) {   // the wave: nearest first, both ways at once
         const i = m.ri++;
-        for (const d of [-1, 1]) airCut(P.x + d * DRAWS.kama.rings[i] * R, 44, d < 0 ? Math.PI - ANG[i] : ANG[i], 70 + 8 * i, 1.3, { kx: 70, stun: 500, counter: m.counter, style: i === 1 ? 'halve' : 'decap', w: 6, hs: 16, q: i > 0, once: m.once });   // the rings overlap, but no one is cut twice
+        for (const d of [-1, 1]) airCut(P.x + d * DRAWS.kama.rings[i] * R, 44, d < 0 ? Math.PI - ANG[i] : ANG[i], 70 + 8 * i, 1.3, { by: m, kx: 70, stun: 500, counter: m.counter, style: i === 1 ? 'halve' : 'decap', w: 6, hs: 16, q: i > 0, once: m.once });   // the rings overlap, but no one is cut twice
       }
       if (m.t > 390) setPose('sheathe', 10);
     }
@@ -2933,7 +2966,7 @@ function mvKasumi(o) {
       while (m.ci < times.length && m.t >= times[m.ci]) {
         const i = m.ci++, side = i % 2 ? -1 : 1, tg = curMode().aim(side, m), x = tg ? tg.x : P.x + side * rnd(42, curMode().spread) * R;
         setPose(['cutHi', 'cutLo', 'cutMid', 'cutRise'][i % 4], Infinity); P.face = side; ghost(x - side * 16, 0, side, 270);
-        airCut(x, rnd(30, 62), rnd(0, Math.PI), rnd(46, 70), tg ? 1.2 : 0.6, { kx: 18, stun: 320, armor: 1, counter: m.counter && i < 2, launch: 0, style: 'decap', w: 4.5 });
+        airCut(x, rnd(30, 62), rnd(0, Math.PI), rnd(46, 70), tg ? 1.2 : 0.6, { by: m, kx: 18, stun: 320, armor: 1, counter: m.counter && i < 2, launch: 0, style: 'decap', w: 4.5 });
       }
       m.dur = DRAWS.kasumi.dur + Math.max(0, lt); m.cancelAt = DRAWS.kasumi.cancelAt + Math.max(0, lt);
       if (m.t > 520 + lt) setPose('sheathe', 12);
@@ -2967,7 +3000,7 @@ function mvSenba() {
       while (m.stage >= 3 && m.ci < n && m.t >= S.hit + m.ci * S.gap) {   // near to far, alternating sides
         const i = m.ci++, side = i % 2 ? -1 : 1, dist = S.at(i, VIEW);
         if (i % 2 === 0 || i > 11) ghost(P.x + side * (dist - 16), 0, side, 260, pick(['cutHi', 'cutMid', 'cutLo']));
-        airCut(P.x + side * dist, rnd(24, 70), rnd(0, Math.PI), rnd(60, 96), 1.7, { kx: 60, stun: 600, armor: 2, heavy: true, style: Math.random() < 0.5 ? 'decap' : 'halve', w: 6.5, hs: 18 });
+        airCut(P.x + side * dist, rnd(24, 70), rnd(0, Math.PI), rnd(60, 96), 1.7, { by: m, kx: 60, stun: 600, armor: 2, heavy: true, style: Math.random() < 0.5 ? 'decap' : 'halve', w: 6.5, hs: 18 });
       }
       if (m.ci >= n && m.stage === 3) { m.stage = 4; G.letterT = 0; shake(0.5); SFX.sever(P.x); }
       if (m.stage >= 4) m.inv = m.t < 1150;
@@ -3035,7 +3068,7 @@ function mvMugen(dir) {
         m.stage = 3; G.superFreeze = false; G.dim = 0;
         for (const e of m.targets) {   // everything dies on the split
           if (e.dead) continue;
-          hitEnemy(e, e.type === 'ronin' ? 10 : 99, { dir: sgn(e.x - m.x0), heavy: true, armor: 9, style: Math.random() < 0.5 ? 'decap' : 'halve', kx: 200, big: true });
+          hitEnemy(e, e.type === 'ronin' ? 10 : 99, { by: m, dir: sgn(e.x - m.x0), heavy: true, armor: 9, style: Math.random() < 0.5 ? 'decap' : 'halve', kx: 200, big: true });
         }
         if (SET.kcam !== 'off') { SFX.breath(P.x, true); G.orbit = { t0: T.real, dur: SET.reduce ? 700 : 1500 }; }
         for (const r of arrows) r.dead = true;
@@ -3691,7 +3724,7 @@ function formsTick(gms) {
     if (!G.hintsSeen[fm.kind] && G.phase === 'fight' && live.some(e => Math.abs(e.x - cam.x) < VIEW * 0.92)) showHint(fm.kind);
     const fmNear = fm.hill ? Math.abs(fm.hill.x - P.x) : Math.min(...live.map(e => Math.abs(e.x - P.x)));
     if (KMAX() && G.phase === 'fight' && !(G.fmRoll || {})[fm.kind] && fmNear < VIEW * 0.35 && !G.roll) (G.fmRoll = G.fmRoll || {})[fm.kind] = 1;   /* already at the spears: too late to introduce them - no freeze mid-exchange */
-    if (KMAX() && G.phase === 'fight' && !(G.fmRoll || {})[fm.kind] && !G.roll && !G.finale && !scrollUp() && !bigCut() && fmNear < VIEW * 0.95 && (!P.act || (P.act.id !== 'senko' && P.act.id !== 'meteor'))) {   /* not mid-dash or mid-fall: a flash step is never frozen halfway */   // MAX: the first of each kind is introduced - the field stops, the frame finds them, their name is stamped
+    if (KMAX() && G.phase === 'fight' && !(G.fmRoll || {})[fm.kind] && !G.roll && !G.finale && !scrollUp() && !bigCut() && fmNear < VIEW * 0.95 && !drawFact(P.act, 'inFlight')) {   /* not mid-dash or mid-fall: a flash step is never frozen halfway */   // MAX: the first of each kind is introduced - the field stops, the frame finds them, their name is stamped
       (G.fmRoll = G.fmRoll || {})[fm.kind] = 1; let a = 1e9, b2 = -1e9; for (const e of live) { a = Math.min(a, e.x); b2 = Math.max(b2, e.x); }
       G.roll = { t0: T.real, dur: 950, kind: fm.kind, x: fm.hill ? fm.hill.x : (a + b2) / 2, y: fm.hill ? fm.hill.h : 0 }; hitstop(700); G.letterT = 1; SFX.horn(G.roll.x); metal(330, 1.2, 0.05, 0.1, 0.6);
     }
@@ -3820,7 +3853,7 @@ function fmWardBefore(dir, tgt) {   // the nearest warded man on the way to the 
 }
 function fmTurn(e, dir, txt) {   // the blow is turned: steel on a ward; a step that meets it is stopped dead, and seen
   SFX.clang(e.x); hitstop(45); shake(0.15, -dir, 0);
-  if (P.act && P.act.id === 'senko') { P.act.inv = false; P.vx = -dir * 240; }
+  if (drawFact(P.act, 'turned')) { P.act.inv = false; P.vx = -dir * 240; }
   if (T.real - (e.txtT || -1e9) > 700 && T.real - (G.fmTxtT || -1e9) > (R > 1.3 ? 1500 : 300)) { e.txtT = G.fmTxtT = T.real; popText(e.x, e.y + 105, txt, COL.bone, 12); }
   for (let i = 0; i < 7; i++) parts.push({ x: e.x - dir * 12, y: e.y + 48, vx: rnd(-240, 240), vy: rnd(0, 280), r: 1, life: 0.3, c: COL.gold, spark: 1 });
   if (e.fm) showHint(e.fm.kind);
@@ -3830,7 +3863,7 @@ function fmImpale(e, dir) {   // he steps onto braced points: thrown back; wound
   for (let i = 0; i < 8; i++) parts.push({ x: e.x - dir * 30, y: 46, vx: rnd(-200, 200), vy: rnd(0, 260), r: 1, life: 0.3, c: COL.gold, spark: 1 });
   if (T.real - (G.fmTxtT || -1e9) > 600) { G.fmTxtT = T.real; popText(P.x, P.y + 100, 'BRACED SPEARS', COL.red, 13); }
   showHint('spearwall');
-  if (P.dead || P.inv > 0) { if (P.act && P.act.id === 'senko') P.act.inv = false; P.vx = -dir * 300; return; }
+  if (P.dead || P.inv > 0) { if (drawFact(P.act, 'turned')) P.act.inv = false; P.vx = -dir * 300; return; }
   G.fmImp = (G.fmImp || 0) + 1;
   if (!G.braceBroke || G.fmImp <= 2) { endDraw('broken'); P.inv = 600; P.hurtT = 240; snapPose('hurtHit'); P.vx = -dir * 340; bleed(P.x, P.y + 44, -dir, 4); return; }   // the first time it only throws him back
   hurtPlayer(e); P.vx = -dir * 340;
@@ -4113,7 +4146,7 @@ function updatePlayer(dt, gms) {
       const L = P.lastO, n = Math.min(9, Math.floor(Math.abs(o[2] - L[2]) / 0.3));
       for (let j = 1; j <= n; j++) { const q = j / (n + 1), oo = figOrg(lerp(L[0], P.x, q), lerp(L[1], P.y + (P.act && P.act.lift || 0), q), lerp(L[2], o[2], q)); P.trail.push({ a: tp(oo, 6), b: tp(oo, 46), age: 0 }); }
     }
-    if (swing > 0.04 || o[2] || (P.act && /senko|kaze|rise|sky/.test(P.act.id) && Math.abs(P.x - (P.lastX || P.x)) > 6)) P.trail.push({ a, b, age: 0 });
+    if (swing > 0.04 || o[2] || (drawFact(P.act, 'travels') && Math.abs(P.x - (P.lastX || P.x)) > 6)) P.trail.push({ a, b, age: 0 });
     P.lastSw = P.pose.sw; P.lastX = P.x; P.lastO = [P.x, P.y + (P.act && P.act.lift || 0), o[2]];
   }
   for (const s of P.trail) s.age += gms;
@@ -4417,7 +4450,7 @@ function simWorld(dt, gms, rdt) {
   if (G.mode === 'title') tx = P.x + (cam.ox || 0);
   if (G.boss && !G.boss.dead) tx = lerp(tx, (P.x + G.boss.x) / 2, 0.25);
   // spring camera: leads into dashes, overshoots a touch on arrival, then settles
-  if (camX === null && P.act && /senko|rise|kaze|sky/.test(P.act.id) && P.act.t < 200) tx += P.act.dir * 46 * R;
+  if (camX === null && drawFact(P.act, 'travels') && P.act.t < 200) tx += P.act.dir * 46 * R;
   if (!P.dead && G.mode !== 'title' && camX === null) tx = P.x + clamp(tx - P.x, -(half - (mg - 4) * R), half - (mg - 4) * R);   // leads stack; the sum still keeps him in frame
   if (G.mode === 'title' || rdt > 45) cam.x += (tx - cam.x) * (1 - Math.exp(-rdt / 140));
   else { const sdt = rdt / 1000; cam.vx += ((tx - cam.x) * 62 - cam.vx * 11.5) * sdt; cam.x += cam.vx * sdt; }
@@ -4425,7 +4458,7 @@ function simWorld(dt, gms, rdt) {
   /* He is never left outside the picture. The spring above lags a dash, and on a phone held upright a cut to the other side took him past the edge of the frame
      for a few frames on almost every change of side (measured: 25 of 24 alternating taps at 390x844, up to a seventh of the width beyond the edge; none on a wide screen).
      Once he reaches the margin the frame travels with him. This holds for moves that name their own camera point too (a Senko's does, and still trailed him). Mugen scatters him on purpose and is left alone, as are the times he is not there to be seen. */
-  if (!P.dead && (!P.hide || (P.act && (P.act.bl || P.act.rv))) && G.mode === 'play' && PIPE.e < 0.5 && !(P.act && P.act.id === 'mugen')) {   /* an unseen Shukuchi step is followed too, so the frame is already there when he is */
+  if (!P.dead && (!P.hide || (P.act && (P.act.bl || P.act.rv))) && G.mode === 'play' && PIPE.e < 0.5 && !drawFact(P.act, 'ownFrame')) {   /* an unseen Shukuchi step is followed too, so the frame is already there when he is */
     const lim = Math.max(20, VIEW / Math.max(0.3, cam.z / cam.bz) - (G.dolly ? 12 : 26) * R), px = figOrg()[0], d = px - cam.x;
     if (Math.abs(d) > lim) { const vm = 18 * VIEW / Math.max(0.3, cam.z / cam.bz), st = clamp(px - sgn(d) * lim - cam.x, -vm * rdt / 1000, vm * rdt / 1000); cam.x += st; if (sgn(d) * cam.vx < 0) cam.vx = 0; }   /* never faster than the picture can be read: about a seventh of its width in a sixtieth of a second, so a step across the whole field (Kazekiri, a teleport) is followed, not jumped to */
   }
