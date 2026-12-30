@@ -556,6 +556,9 @@ const DRAWS = {
    and some of the copies had drifted apart.
    The draw's own (its code reads these; times in ms from the release, distances in world units at field scale 1):
      dur, cancelAt   how long it lasts, and from when he may leave it for the next draw
+     dt(f), fall     Senkō: how long the step takes as link f of a chain, and how long after he arrives the first of a held rank falls
+     ahead, behind   Senkō: how far before and behind him the blade takes a man as he passes
+     pre, trav, hold Setsuna: the breath before, the crossing (of n men), and the stillness after it
      hit             when its first kill falls
      cuts            Midare, Kasumi: when each cut falls. Midare's first only wounds, so its hit is its second cut
      step, reach     Midare: how far he steps in, and how far past him the cuts carry
@@ -569,15 +572,19 @@ const DRAWS = {
                      frame's edge it takes men, and how many cuts it makes of c men
    What a song's director takes the draw to be, worked out from those wherever the draw has the figure:
      lead        seconds from the release to its first kill, by which its beat is planned: its hit in whole frames at sixty a second,
-                 to the millisecond (Midare 115 ms is 0.117 s). Senkō, Setsuna and Mugen have no one hit, so theirs is typed here:
+                 to the millisecond (Midare 115 ms is 0.117 s). Senkō, Setsuna and Mugen have no one hit, so theirs is typed here
+                 (a step to one man lands as his blade reaches him, 0 to 0.1 s; leadRank, a step through a rank, is worked out):
                  Mugen's kill falls 1.24 to 1.96 s after the release, by how many men are in sight, and 1.95 is the director's allowance for a full field
      done(h)     seconds after the release until its last planned hit is in and he can draw again
      clear       seconds the next rank needs to come in after it has emptied the ground near him
      form(n, V)  where its n men should stand, as distances from him; absent: the rank for a step
      need(h)     how many men it takes on a flank; absent: as many as were planned for it
      first(q)    seconds from a release now to its first kill, from where the men stand; null: nobody to cut yet.
-                 q: h (the planned cut), fr (a time rounded up to whole frames), live (the men who can be cut), dir (the side),
-                 dx (a man's distance on that side), at (where a man walking in will be when the blade arrives)
+                 q: h (the planned cut), fr (a time rounded up to whole frames), fdt (a frame), live (the men who can be cut), dir (the side),
+                 dx (a man's distance on that side), at (where a man walking in will be when the blade arrives), man() (the man a step
+                 would go for), now (the song's time), stopMs (the song's length for Setsuna's stillness).
+                 Senkō and Setsuna answer by asking the step itself (senkoLook, senkoWhen): the director keeps no copy of the step
+     rank(h)     Senkō: the planner's guess that this step will go through a rank
      edge()      how far out its cuts can fall, with a little to spare: the next men wait just beyond it; absent: no further than its own men
      thr         a man may be let through to threaten him before it; not Kazekiri: its line falls after the cut, man by man
      busy(a)     My version: seconds from its beat until a light draw may follow it; null or absent: wait as for any draw
@@ -588,11 +595,25 @@ const AIR = 26;   // an air cut (airCut) takes whoever stands within this of whe
 { const D = DRAWS, set = F => { for (const k in F) Object.assign(D[k], F[k]); }, sec = ms => ms / 1000,
     fr60 = ms => Math.round(Math.ceil(ms * 0.06 - 1e-6) / 0.06) / 1000;   /* ms in whole frames at sixty a second, to the millisecond, in seconds */
   set({
-    senko: { lead: 0.03, clear: 0, thr: 1,
-      done: h => !h.stand && !(h.mio && h.thin) && musScl(h.t) >= 1.25 ? 0.4 : 0.16,   /* through a rank the last man falls 0.37 s after the release */
+    senko: { dt: f => Math.max(68, 105 - 9 * f), fall: 45, ahead: 22, behind: 4, lead: 0.03, clear: 0, thr: 1,
+      rank: h => !h.stand && musScl(h.t) >= 1.25,   /* the planner's guess, made when the song is read and nowhere else: at this scale of field a step will have a rank to go through */
+      done: h => D.senko.rank(h) && !(h.mio && h.thin) ? 0.4 : 0.16,   /* through a rank the last man falls 0.37 s after the release */
       need: h => h.stand || h.thin ? 1 : Math.max(1, Math.round(1 + 4 * (musSclP(h.t) - 1))),
+      first: q => { const h = q.h, e = q.man(); if (!e) return null;
+        if (h.stand) return senkoWhen(e, q.fr, {});
+        /* a step: through the rank if the rank is standing there when it is time to go that way, else to one man - decided once, so a rank arriving late cannot change the timing */
+        if (!h.thin) {
+          const L = senkoLook(sgn(e.x - P.x) || 1, { f: flowNext() }), S = D.senko;
+          if (L.rank) return senkoWhen(e, q.fr, {});
+          const swLat = q.fr(S.dt(L.tgt ? L.f : 0) / 1000) + q.fr(S.fall / 1000);
+          if (R > 1.02 && SET.kcam !== 'off' && q.now + swLat + q.fdt * 0.5 < h.t) return swLat;   // still time for the rank to form
+          h.thin = 1;
+        }
+        return senkoWhen(e, q.fr, { thin: true }); },
       busy: a => a.thin ? (MIO.tb || 0.07) : null },
-    stop: { lead: 0.25, clear: 0.3, done: h => h.lead0 + 0.25, need: () => 7 },
+    stop: { pre: 34, trav: (n, f) => clamp(120 + 6 * n, 130, 195) * (f ? 0.9 : 1), hold: (n, f) => SET.kcam === 'light' || f || (n < 2 && R >= 1.3) ? 66 : 84,
+      lead: 0.25, clear: 0.3, done: h => h.lead0 + 0.25, need: () => 7,
+      first: q => { const e = q.man(); return e ? senkoWhen(e, q.fr, { stop: true, stopMs: q.stopMs }) : null; } },
     midare: { dur: 520, cancelAt: 390, step: 26, reach: 118, cuts: [60, 115, 170, 225, 280, 345], clear: 0.3, thr: 1,
       done: h => sec(D.midare.hit) + 3 * (h.sub || 0.055) + 0.06,
       form: n => [40, 56, 72, 88].slice(0, n),   /* the fourth man is for My version's Midare over four taps */
@@ -632,7 +653,8 @@ const AIR = 26;   // an air cut (airCut) takes whoever stands within this of whe
       first: q => { const M = D.mugen, c = enemies.filter(e => !e.dead && Math.abs(e.x - P.x) < VIEW + M.sight).length; return c ? q.fr(sec(M.open + M.gap * M.cutsFor(c) + M.split)) : null; } }
   });
   D.midare.hit = D.midare.cuts[1]; D.kasumi.hit = D.kasumi.cuts[0];
-  for (const k in D) if (D[k].hit) D[k].lead = fr60(D[k].hit); }
+  for (const k in D) if (D[k].hit) D[k].lead = fr60(D[k].hit);
+  D.senko.leadRank = fr60(D.senko.dt(0)) + fr60(D.senko.fall); }   /* a step through a rank: the step, then the first of them falls */
 const LADDER = [1, 2].map(p => Object.keys(DRAWS).filter(k => DRAWS[k].press === p).sort((a, b) => DRAWS[a].hold - DRAWS[b].hold));   // the draws of one side, and of both sides, from the shortest hold to the longest
 function drawOf(press, ms) {   // the draw a release makes: of the draws of that press, the one with the longest hold that this hold has reached and the meter can pay for
   const L = LADDER[press - 1]; let id = L[0]; for (const k of L) { const d = DRAWS[k]; if (ms >= d.hold && (!d.meter || G.meter >= d.meter)) id = k; } return id;
@@ -1702,13 +1724,19 @@ function nearest(dir, range, opts = {}) {
   }
   return best;
 }
+function inStretch(e, a, b, ymin, ymax) {   // does this man stand in the stretch a..b (a <= b), between those heights: alive, not already held, any part of his body in it
+  if (e.dead || e.frozen) return false;
+  const hw = 10 * e.d.sc;
+  if (e.x + hw < a || e.x - hw > b) return false;
+  return !(e.y > ymax || e.y + 60 * e.d.sc < ymin);
+}
+function standing(xa, xb, ymax, ymin = -Infinity) {   // WHO STANDS IN THIS STRETCH: only looked at. region() asks the same of each man, and also turns arrows and cuts the reeds
+  const a = Math.min(xa, xb), b = Math.max(xa, xb); return enemies.filter(e => inStretch(e, a, b, ymin, ymax));
+}
 function region(xa, xb, ymin, ymax, fn) {
   const a = Math.min(xa, xb), b = Math.max(xa, xb);
   for (const e of enemies.slice()) {
-    if (e.dead || e.frozen) continue;
-    const hw = 10 * e.d.sc;
-    if (e.x + hw < a || e.x - hw > b) continue;
-    if (e.y > ymax || e.y + 60 * e.d.sc < ymin) continue;
+    if (!inStretch(e, a, b, ymin, ymax)) continue;   /* asked man by man as it goes: a cut on one man may fell or hold the next */
     fn(e);
   }
   for (const r of arrows) if (r.x >= a - 6 && r.x <= b + 6 && r.y >= ymin && r.y <= ymax + 20 && !r.dead) deflect(r);
@@ -1721,6 +1749,7 @@ function deflect(r) {
 }
 
 function midSwing(e) { return !!e.sen && G.gtime - e.sen < 900; }   /* a man taken in the middle of his own attack (counterFor stamps him): for 900 ms a cut does him three times its harm */
+function wouldKill(e, dmg, counter) { return !e.d.boss && !(e.armor > 0) && e.hp <= dmg * (midSwing(e) || counter ? 3 : 1); }   /* WILL THIS CUT KILL HIM outright: never a boss, never through armour; three times the harm on a man mid-swing or on a counter (hitEnemy's own rule, asked before the blow) */
 function hitEnemy(e, dmg, o) {
   if (e.dead) return false;
   const dir = o.dir || sgn(e.x - P.x);
@@ -2238,11 +2267,11 @@ function sweep(xa, xb, ymax, m, o) {
 function shukuRoll(m) {   /* Shukuchi was every link of a chain from the fourth: on a phone held upright that was the samurai blinking out on every tap. It is now a chance on each such link, never two running */
   if (m.sk === undefined) { m.sk = !G.shukuLast && vrnd() < VAR.shuku; G.shukuLast = m.sk; } return m.sk;
 }
-function mvSenko(dir, o) {
-  const f = T.real < (G.flowT || 0) ? Math.min(5, (G.flow || 0) + 1) : 0; G.flow = f; if (f + 1 > (G.bestFlow || 1)) G.bestFlow = f + 1;
-  G.lastStep = { x: P.x, dir, t: T.real, used: 0 };   // where he just was: a swing or an arrow that arrives too late finds an afterimage there
-  if (f >= 1) ghost(P.x, P.y, P.face, 360 + 150 * f);   // a chain leaves a standing ghost at every link: at x6 the whole path is on the field   // shukuchi: steps taken in rhythm shrink the earth - each link is quicker and reaches further
-  const ct0 = counterFor(dir, 270 * R), tgt0 = ct0 || nearest(dir, 250 * R * (1 + 0.1 * f), { maxY: 75 });
+function flowNext() { return T.real < (G.flowT || 0) ? Math.min(5, (G.flow || 0) + 1) : 0; }   // the link of the chain a step taken now would be
+function senkoLook(dir, o) {   /* ASK THE STEP what it would do toward dir from here: its mark, where he would end, whether it would go on through a rank. Nothing is done.
+     mvSenko carries out what this answers, and a song's director asks the same question to time its release, where it used to keep a copy of this working out.
+     o: f (the link of the chain it would be), ct (the man it answers, when it is a counter), thin (a song's step to one man: never on through the rank) */
+  const f = o.f || 0, ct0 = o.ct || null, tgt0 = ct0 || nearest(dir, 250 * R * (1 + 0.1 * f), { maxY: 75 });
   const ward = fmWardBefore(dir, tgt0), ct = ward ? null : ct0, tgt = ward || tgt0;   // a formation's ward between him and his mark stops the step there
   const wallish = e => e.armor > 0 || (e.type === 'ronin' && e.st !== 'stagger');
   let x1, blocked = false, swath = 0;
@@ -2256,17 +2285,35 @@ function mvSenko(dir, o) {
       x1 = tgt.x + dir * (wall <= span ? Math.min(far + 46, wall - 22) : far + 46);
     }
   } else x1 = P.x + dir * 115 * R * (1 + 0.1 * f);
+  /* THE TWO FORMS OF THE STEP, decided here and nowhere else: a step TO ONE MAN cuts as it passes; a step THROUGH A RANK (two or more behind its mark, the kill camera not off)
+     holds the men it passes and lets them fall behind him. held: it may hold at all (Setsuna and the step's other variations need only this) */
+  const held = !!tgt && !blocked && !ct && SET.kcam !== 'off', S = DRAWS.senko;
+  return { f, ct, tgt, x1, held, rank: held && swath >= 2, path: () => standing(P.x - dir * S.behind, x1 + dir * S.ahead, 75) };   /* path: the men his blade passes on the way */
+}
+function senkoWhen(e, fr, o) {   /* ASK THE STEP when its first cut would land if released now toward this man: seconds, at full speed, in whole frames (fr rounds up to them).
+     o: thin (a step to one man), stop (as Setsuna, with stopMs a song's own length for the stillness) */
+  const dir = sgn(e.x - P.x) || 1, L = senkoLook(dir, { f: flowNext(), thin: o.thin }); if (!L.tgt) return 0;
+  const S = DRAWS.senko, mdt = S.dt(L.f) / 1000;
+  if (o.stop && SET.kcam !== 'off') { const Z = DRAWS.stop, n = L.path().length; return fr(Math.max(Z.pre + Z.trav(n, L.f) + Z.hold(n, L.f), o.stopMs || 0) / 1000); }
+  if (L.rank) return fr(mdt) + fr(S.fall / 1000);   // through a rank: they are held as he passes, and the first falls a moment after he arrives
+  const d = Math.abs(L.tgt.x - P.x), need = d - S.ahead - 10 * L.tgt.d.sc; if (need <= 0) return 0;
+  const k = 1 - Math.cbrt(1 - Math.min(0.999, need / Math.abs(L.x1 - P.x)));   /* how far through the step his blade first reaches the man */
+  return fr(k * mdt);
+}
+function mvSenko(dir, o) {
+  const f = flowNext(); G.flow = f; if (f + 1 > (G.bestFlow || 1)) G.bestFlow = f + 1;
+  G.lastStep = { x: P.x, dir, t: T.real, used: 0 };   // where he just was: a swing or an arrow that arrives too late finds an afterimage there
+  if (f >= 1) ghost(P.x, P.y, P.face, 360 + 150 * f);   // a chain leaves a standing ghost at every link: at x6 the whole path is on the field   // shukuchi: steps taken in rhythm shrink the earth - each link is quicker and reaches further
+  const L = senkoLook(dir, { f, ct: counterFor(dir, 270 * R), thin: o.thin }), ct = L.ct, tgt = L.tgt, x1 = L.x1;   /* the working out; from here on it is carried out */
   // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
-  const sw1 = !!tgt && !blocked && !ct && SET.kcam !== 'off', sw = sw1 && swath >= 2, lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= (midSwing(e) ? 3 : 1);
+  const sw1 = L.held, sw = L.rank, lethal = e => wouldKill(e, 1);
   let vr = 'ripple', um = false;
   if (ct && tgt === ct && !ct.d.boss && SET.kcam !== 'off' && curMode().chance && G.mode === 'play' && ct.y < 8 && !ct.fm && !G.uraLast) {   /* KAWARIMI as a counter: the Oni's blow falls on an afterimage */
-    const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
-    const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b);
+    const path = L.path();
     if (path.length === 1 && path[0] === ct && vrnd() < VAR.kawa) { G.uraLast = true; return senkoUra(dir, f, ct, true, true); }
   }
   if (sw1) {
-    const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
-    const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b).sort((p, q) => (p.x - q.x) * dir);
+    const path = L.path().sort((p, q) => (p.x - q.x) * dir);
     const nL = path.filter(lethal).length;
     const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
     const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && curMode().chance && G.mode === 'play';   // one man, alone on his patch of ground
@@ -2293,7 +2340,7 @@ function mvSenko(dir, o) {
   }
   if (um) vr = 'ura';
   return {
-    id: 'senko', um, tg: um ? tgt : null, name: ct ? drawName('senko', true) : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : drawName('senko'), sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : DRAWS.senko.sub, t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: Math.max(68, 105 - 9 * f), c0: G.combo, vr,
+    id: 'senko', um, tg: um ? tgt : null, name: ct ? drawName('senko', true) : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : drawName('senko'), sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : DRAWS.senko.sub, t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: DRAWS.senko.dt(f), c0: G.combo, vr,
     dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(!um && !SET.reduce && o.vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
@@ -2303,13 +2350,13 @@ function mvSenko(dir, o) {
       else
       if (k < 1) { if (m.bl) P.hide = false; /* slow time caught him between places: he is seen after all, an eighth of a second at most unseen */ dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
-      if (m.sw) region(px - dir * 4, P.x + dir * 22, -10, 85, e => {   // a swath: he is through them before they know; they fall behind him
+      if (m.sw) region(px - dir * DRAWS.senko.behind, P.x + dir * DRAWS.senko.ahead, -10, 85, e => {   // a swath: he is through them before they know; they fall behind him
         if (m.hit.has(e.id)) return; m.hit.add(e.id);
         slashArc(e.x, e.y + 40 * e.d.sc, dir, 30 + Math.random() * 10, rnd(-0.6, 0.6));
-        if (!m.done && !e.d.boss && !(e.armor > 0) && e.hp <= (midSwing(e) ? 3 : 1)) { e.frozen = true; e.cutMark = 1; m.cut.push(e); if (m.cut.length % 3 === 1) SFX.cut(e.x); }
+        if (!m.done && wouldKill(e, 1)) { e.frozen = true; e.cutMark = 1; m.cut.push(e); if (m.cut.length % 3 === 1) SFX.cut(e.x); }
         else { hitEnemy(e, 1, { dmg: 1, dir, kx: 30, stun: 380, armor: 0, style: 'decap' }); SFX.cut(e.x); }
       });
-      else sweep(px - dir * 4, P.x + dir * 22, 85, m, { dmg: 1, dir: m.um ? -dir : dir, kx: 30, stun: 380, counter: m.counter, armor: 0, style: 'decap', hs: (m.hit.size < 2 ? 35 : m.hit.size < 6 ? 12 : 0) * Math.pow(R, -1.5) });
+      else sweep(px - dir * DRAWS.senko.behind, P.x + dir * DRAWS.senko.ahead, 85, m, { dmg: 1, dir: m.um ? -dir : dir, kx: 30, stun: 380, counter: m.counter, armor: 0, style: 'decap', hs: (m.hit.size < 2 ? 35 : m.hit.size < 6 ? 12 : 0) * Math.pow(R, -1.5) });
       if (k >= 1 && !m.done && m.cut.length >= 3) showHint('swath');
       if (k >= 1 && !m.done && m.flow === 1 && (G.combo > m.c0 || m.cut.length)) showHint('chain');
       if (k >= 1 && !m.done && m.cut.length) {   // the ripple: they come apart in the order he passed them
@@ -2319,7 +2366,7 @@ function mvSenko(dir, o) {
           const a = all[0].x, b = all[n - 1].x;
           G.swShot = { t0: T.real, dur: 45 + n * step + 420, xa: a, xb: b, zf: clamp((2 * VIEW) / (Math.abs(b - a) + 300 * R), 1.08, 1.42), d: dir };
         }
-        all.forEach((e, i) => G.severQ.push({ e, at: G.gtime + (click ? 240 - m.t : 45) + i * step, dmg: 1, o: { dir, kx: 30, stun: 380, style: 'decap', quiet: i % 3 !== 0 && i !== n - 1, swath: { n, i, last: i === n - 1, all } } }));
+        all.forEach((e, i) => G.severQ.push({ e, at: G.gtime + (click ? 240 - m.t : DRAWS.senko.fall) + i * step, dmg: 1, o: { dir, kx: 30, stun: 380, style: 'decap', quiet: i % 3 !== 0 && i !== n - 1, swath: { n, i, last: i === n - 1, all } } }));
       }
       if (k >= 1 && !m.done) { if (G.combo > m.c0 || m.cut.length) G.flowT = T.real + 560; else { G.flowT = 0; G.flow = 0; } }   // a step that cuts keeps the chain alive; a step into nothing ends it
       if (k >= 1 && !m.done) { m.done = true; if (!m.um) streak(m.x0, m.x1, 40, COL.ink, 5 + m.flow); m.fin = m.vr === 'click' ? 'kneel' : pick(['follow', 'follow', 'kneel', 'spinBack']); setPose(m.fin, Infinity); arrive(dir, m.fin === 'kneel' ? 220 : 150); if (m.fin === 'kneel') { P.ss = -0.28; skid(P.x, dir); }
@@ -2387,7 +2434,7 @@ function vanishFx(x, y, dir) {   // the air closing where a man was (or opening 
 /* SETSUNA — a swath variation: the world stops. Only he moves; one line crosses the rank, and when time returns the cut lands on every one of them at once */
 function senkoStop(dir, f, x1, path, lethal, stopMs) {   /* stopMs: a song's own length for the stillness */
   const x0 = P.x, n = path.length, lite = SET.kcam === 'light', Y = 42, len = Math.abs(x1 - x0);
-  const pre = 34, trav = clamp(120 + 6 * n, 130, 195) * (f ? 0.9 : 1), hold = Math.max(lite || f || (n < 2 && R >= 1.3) ? 66 : 84, (stopMs || 0) - pre - trav), gs = Math.max(34 * Math.sqrt(R), len / 7);
+  const Z = DRAWS.stop, pre = Z.pre, trav = Z.trav(n, f), hold = Math.max(Z.hold(n, f), (stopMs || 0) - pre - trav), gs = Math.max(34 * Math.sqrt(R), len / 7);
   const end = m => { const ts = G.ts; if (ts && ts.m === m) G.ts = null; for (const e of path) if (e.cutMark) e.cutMark = 0; };
   return {
     id: 'senko', name: f ? 'SHUKUCHI ×' + (f + 1) : 'SETSUNA', sub: f ? 'Setsuna · Time stops' : 'Time stops', t: 0, dt: 0, dur: 230, cancelAt: 60, inv: true, flow: f, c0: G.combo, vr: 'stop',
@@ -2609,7 +2656,7 @@ function mvKaze(dir, o) {
         P.x = lerp(m.x0, m.x1, k);
         m.gh = m.gh || [];
         /* KARASU is chosen here, before the run, from the men who stand in its way: there is no run to see. He is gone from his spot, and the frame opens along the way he went */
-        if (m.kd === undefined) { m.kd = 1; if (!kg) { const c = [], xa = Math.min(m.x0, m.x1 + dir * 20), xb = Math.max(m.x0, m.x1 + dir * 20); for (const e of enemies) { const hw = 10 * e.d.sc; if (!e.dead && !e.frozen && e.x + hw >= xa && e.x - hw <= xb && e.y <= 140 && e.y + 60 * e.d.sc >= -10) c.push(e); }   /* region()'s own test, only looked at: region() also cuts the reeds and turns arrows */
+        if (m.kd === undefined) { m.kd = 1; if (!kg) { const c = standing(m.x0, m.x1 + dir * 20, 140, -10);   /* the men his run will mark, only looked at */
           const pm = perchMan({ marks: c, dir, x0: m.x0 });
           if (pm) { m.pm = pm; m.vr = 'kara'; m.cx0 = cam.x; P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 420, 'deep'); vanishFx(m.x0, 0, dir); SFX.air(m.x0); } } }
         if (kg) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 380, 'deep'); vanishFx(m.x0, 0, dir); SFX.air(m.x0); } }
@@ -2740,7 +2787,7 @@ function mvMeteor(dir, o) {
           m.stage = 3; m.hang = false; P.y = gy; P.air = gy > 0; P.vy = gy > 0 ? 240 : 0; setPose('land', Infinity); stretch(-0.3);
           ring(cx, 4, rad * 1.05); dust(cx, 18); shake(0.6, 0, -1); hitstop(70); SFX.boom(cx); if (KMAX() && curMode().cine('imp')) impact(cx, gy + 30, 95, 'ink');   // MAX: he lands like ink thrown on the page
           const vict = []; region(cx - rad, cx + rad, -10, 170, e => vict.push(e));
-          const lethal = e => !e.d.boss && !(e.armor > 0) && e.hp <= 2 * (midSwing(e) || e === ct ? 3 : 1);
+          const lethal = e => wouldKill(e, 2, e === ct);
           const all = vict.filter(lethal), n = all.length; let i = 0;
           for (const e of vict) {
             m.hit.add(e.id); const L = all.includes(e); if (L) i++;
@@ -6357,7 +6404,7 @@ function musPlan(an) {
   const lv = musMoves(an).lv;
   const barOf = i => Math.floor((i - an.down) / 4), nearB = td => { let bi = 0; for (let i = 1; i < B.length; i++) if (Math.abs(B[i] - td) < Math.abs(B[bi] - td)) bi = i; return bi; };
   const dropsB = an.drops.map(nearB), k0 = dropsB.length ? barOf(dropsB[0]) : 0;
-  const slot = new Array(B.length).fill(null), mk = (i, kind, o) => { const h = Object.assign({ t: B[i], i, pos: ((i - an.down) % 4 + 4) % 4, e: an.energy[i] || 0, kind, lead0: DRAWS[kind].lead, n: 1, sub: clamp(p * (half ? 0.5 : 0.25), 0.07, 0.17) }, o || {}); if (kind === 'senko' && !h.stand && musScl(h.t) >= 1.25) h.lead0 = 0.167; return h; };   /* a step through a rank is released 0.17 s ahead */
+  const slot = new Array(B.length).fill(null), mk = (i, kind, o) => { const h = Object.assign({ t: B[i], i, pos: ((i - an.down) % 4 + 4) % 4, e: an.energy[i] || 0, kind, lead0: DRAWS[kind].lead, n: 1, sub: clamp(p * (half ? 0.5 : 0.25), 0.07, 0.17) }, o || {}); if (kind === 'senko' && DRAWS.senko.rank(h)) h.lead0 = DRAWS.senko.leadRank; return h; };   /* a step through a rank is released 0.17 s ahead */
   const relOf = h => h.t - (h.kind === 'stop' ? h.stopMs / 1000 + 0.04 : h.lead0);
   const fits = (i, h) => {   // he must be free for it, and it must leave him free for what is already written after it
     for (let j = i - 1; j >= Math.max(0, i - 12); j--) if (slot[j]) { if (relOf(slot[j]) + musDone(slot[j]) + (h.kind === 'mugen' ? 0 : musClear(slot[j])) + 0.03 > relOf(h)) return false; break; }
@@ -6476,7 +6523,7 @@ function musPlan(an) {
     for (const [i] of todo) slot[i] = null;
     for (let j = offs.length - 1; j >= 0; j--) if (tgt.has(offs[j].i)) offs.splice(j, 1);
     for (const [i, is] of todo) { const src = slot[is]; if (!src) continue;
-      const h = Object.assign({}, src, { t: B[i], i, ec: src }); if (h.kind === 'senko' && !h.stand) h.lead0 = musScl(h.t) >= 1.25 ? 0.167 : DRAWS.senko.lead;
+      const h = Object.assign({}, src, { t: B[i], i, ec: src }); if (h.kind === 'senko' && !h.stand) h.lead0 = DRAWS.senko.rank(h) ? DRAWS.senko.leadRank : DRAWS.senko.lead;
       if (!put(i, h) && src.kind !== 'senko') put(i, mk(i, 'senko', { sd: src.sd })); }
     for (const src of offs.slice()) { const i = srcOf[src.i]; if (i === undefined || i + 1 >= B.length || src.ec && tgt.has(src.i)) continue;
       const h = Object.assign({}, src, { t: B[i] + (src.t - B[src.i]) * (B[i + 1] - B[i]) / (B[src.i + 1] - B[src.i]), i, ec: src });
@@ -6576,23 +6623,6 @@ function musTarget(h) {   // his planned man if he is in reach, else the head of
   let e = null, bd = 1e9;
   for (const o of enemies) { if (o.dead || o.frozen || o.y > 60) continue; const d = Math.abs(o.x - P.x); if (d > 240 * R) continue; const sc = d + (h.side && sgn(o.x - P.x) !== h.side ? 120 : 0); if (sc < bd) { bd = sc; e = o; } }
   return e;
-}
-function musGeo(dir, thin) {   // where a Senkō toward dir would end and who stands in its path (mirrors mvSenko)
-  const f = T.real < (G.flowT || 0) ? Math.min(5, (G.flow || 0) + 1) : 0, tgt = nearest(dir, 250 * R * (1 + 0.1 * f), { maxY: 75 }); if (!tgt) return null;
-  let x1 = tgt.x + dir * 46, swath = 0;
-  if (R > 1.02 && !thin) { const sp = 190 * (R - 1) * (1 + 0.16 * f); let far = 0; for (const e of enemies) { if (e.dead || e.frozen || e.y > 75 || e === tgt) continue; const d = (e.x - tgt.x) * dir; if (d > 0 && d <= sp) { far = Math.max(far, d); swath++; } } x1 = tgt.x + dir * (far + 46); }
-  const a = Math.min(P.x - dir * 4, x1 + dir * 22), b = Math.max(P.x - dir * 4, x1 + dir * 22);
-  const path = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75 && e.x + 10 * e.d.sc >= a && e.x - 10 * e.d.sc <= b);
-  return { f, tgt, x1, sw: swath >= 2 && SET.kcam !== 'off', n: path.length };   /* (v358) with the camera setting off mvSenko never holds a rank (its sw1): the step cuts as it passes, so it must be timed as a plain step, not released a rank's hold early */
-}
-function musLat(e, fdt, kind, thin) {   // how long after the release the first cut lands, at full speed, in whole frames
-  const fr = v => Math.max(1, Math.ceil(v / fdt - 1e-6)) * fdt, dir = sgn(e.x - P.x) || 1, g = musGeo(dir, thin); if (!g) return 0;
-  const mdt = Math.max(68, 105 - 9 * g.f) / 1000;
-  if (kind === 'stop' && SET.kcam !== 'off') { const trav = clamp(120 + 6 * g.n, 130, 195) * (g.f ? 0.9 : 1); return fr(Math.max(34 + trav + (g.f || (g.n < 2 && R >= 1.3) || SET.kcam === 'light' ? 66 : 84), MUS.stopMs || 0) / 1000); }
-  if (g.sw) return fr(mdt) + fr(0.045);   // through a rank: they are frozen as he passes, and the first falls 45 ms after he arrives
-  const d = Math.abs(g.tgt.x - P.x), need = d - 22 - 10 * g.tgt.d.sc; if (need <= 0) return 0;
-  const k = 1 - Math.cbrt(1 - Math.min(0.999, need / Math.abs(g.x1 - P.x)));
-  return fr(k * mdt);
 }
 function musCut(h, t, e) {   // start the planned draw now: its first cut lands on h.t
   h.rel = t; MUS.cur = h; const k = h.kind; h.pre = new Set(enemies.filter(o => o.frozen && !o.dead).map(o => o.id));   // men an earlier draw has already marked are its kills, not this one's
@@ -6785,23 +6815,10 @@ function musAim(side, m) {   // Kasumi in Music Play: each blade finds a man on 
   for (const e of enemies) { if (e.dead || e.frozen || m.aimed.has(e.id) || (sgn(e.x - P.x) || 1) !== side) continue; const d = Math.abs(e.x - P.x); if (d < DRAWS.kasumi.aim[0] * R || d > DRAWS.kasumi.aim[1] * R) continue; if (m.aimed.size >= 2) { const sx = screenOf(e.x, 0)[0]; if (sx < W * 0.03 || sx > W * 0.97) continue; } if (d < bd) { bd = d; best = e; } }   /* after the first blade each way, the rest find men the frame can see */
   if (best) m.aimed.add(best.id); return best;
 }
-function musLead(h, fdt) {   /* seconds from a release now to the draw's first kill, from where the men stand (null: nobody to cut yet) */
-  const k = h.kind, fr = v => Math.max(1, Math.ceil(v / fdt - 1e-6)) * fdt, live = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75), dir = h.side;
-  if (k === 'senko' || k === 'stop') {
-    const e = musTarget(h); if (!e) return null;
-    if (k === 'stop' || h.stand) return musLat(e, fdt, k);
-    /* a step: through the rank if the rank is standing there when it is time to go that way, else a single cut — decided once, so a rank arriving late cannot change the timing */
-    const dir = sgn(e.x - P.x) || 1, g = musGeo(dir);
-    if (!h.thin) {
-      if (g && g.sw) return musLat(e, fdt, k);
-      const swLat = fr(Math.max(68, 105 - 9 * (g ? g.f : 0)) / 1000) + fr(0.045);
-      if (R > 1.02 && SET.kcam !== 'off' && MUS.tNow + swLat + fdt * 0.5 < h.t) return swLat;   // still time for the rank to form
-      h.thin = 1;
-    }
-    return musLat(e, fdt, k, true);
-  }
+function musLead(h, fdt) {   /* seconds from a release now to the draw's first kill, from where the men stand (null: nobody to cut yet): the draw's own answer (first, on its record) */
+  const fr = v => Math.max(1, Math.ceil(v / fdt - 1e-6)) * fdt, live = enemies.filter(e => !e.dead && !e.frozen && e.y <= 75), dir = h.side;
   const dx = e => (e.x - P.x) * dir, ad = e => Math.abs(e.x - P.x), at = (e, tau) => { const d = ad(e); return e.st === 'walk' && e.musWant ? Math.max(e.musWant - 6, d - e.spd * tau) : d; };   // where a man walking in will be when the blade arrives
-  const d = DRAWS[k]; return d.first ? d.first({ h, fr, live, dir, dx, at }) : null;
+  const d = DRAWS[h.kind]; return d.first ? d.first({ h, fdt, fr, live, dir, dx, at, man: () => musTarget(h), now: MUS.tNow, stopMs: MUS.stopMs || 0 }) : null;
 }
 function musStand(t) {   /* a quiet passage is a standoff: letterbox, his eyes under the brim, the frame creeping in on the two of them until the downbeat */
   const h = MUS.plan[MUS.hi], sd = MUS.stand;
@@ -6875,7 +6892,7 @@ function musThreatPose(e, p) {   /* rear up (the first third of the beat, snappe
 /* THE FLIGHT — now and then (about one cut in ten; twice as likely if the men beside him have just fallen) the man about to be cut breaks:
    on the off-beat before his cut he turns his back and runs. A step through to a lone man only (nobody close behind him to run into), and
    only where the frame has room. He runs until the release, then stops dead mid-stride: the release is timed every frame from where he
-   stands (musLead/musLat), so the cut still lands on its beat; no draw is ever released at a man still moving. */
+   stands (musLead, which asks the draw itself), so the cut still lands on its beat; no draw is ever released at a man still moving. */
 function musFleeL() { const p = MUS.an.period || 0.5; return p <= 0.5 ? 1.5 * p : p / 2; }   /* he breaks on the off-beat: a beat and a half before his cut (half a beat when the beat is slow) */
 function musFleeTry(h, e, t) {
   if (h.kind !== 'senko' || SET.reduce || MUS.an.free) return false;
@@ -7578,7 +7595,7 @@ function musLivePlanTo(t) {
     const i = L.next++, tb = B[i]; if (tb < t + 0.05) continue;
     if (L.set && i < L.set.bi && B[L.set.bi] - tb < (L.set.kind === 'mugen' ? 2.7 : 1.3)) continue;   /* the held breath before the set-piece */
     const kb = Math.floor((i - L.i0) / 4), pos = ((i - L.i0) % 4 + 4) % 4, bar = an.bars[kb] || { e: L.m, lv: 0 }, Lv = bar.lv, e = bar.e, p8 = kb % 8, ph = Math.floor(kb / 8), A = ph % 2 ? 1 : -1;
-    const mk = (kind, o) => { const h = Object.assign({ t: tb, i, pos, e, kind, lead0: DRAWS[kind].lead, n: 1, sub, live: 1, p8 }, o || {}); if (kind === 'senko' && !h.stand && musScl(h.t) >= 1.25) h.lead0 = 0.167; return h; };
+    const mk = (kind, o) => { const h = Object.assign({ t: tb, i, pos, e, kind, lead0: DRAWS[kind].lead, n: 1, sub, live: 1, p8 }, o || {}); if (kind === 'senko' && DRAWS.senko.rank(h)) h.lead0 = DRAWS.senko.leadRank; return h; };
     let pv = null; for (let k = pl.length - 1; k >= 0; k--) if (!pl[k].miss) { pv = pl[k]; break; }
     const put = h => { if (!musLiveFits(pv, h, t)) return false; if (h.sd) L.sd = h.sd; else if (!twoFlanks(h.kind)) { if (Math.random() > 0.18 || (pv && pv.kind === 'stop')) L.sd = -L.sd; } h.side = L.sd;
       const c = h.cine = {}; if (h.kind === 'mugen' || h.peak === 2) c.imp = c.cut = c.inh = 1; else if (h.peak === 1) c.imp = 1; if (h.kind === 'senko' && !h.stand && (p8 === 6 && pos % 2 === 0 || p8 === 2 && pos === 0)) c.whip = 1;
@@ -8137,7 +8154,7 @@ function mioPlan(an, taps) {
         let tot = 0; for (const c of can) tot += c[1]; let r = rf() * tot; name = can[can.length - 1][0]; for (const c of can) { r -= c[1]; if (r < 0) { name = c[0]; break; } }
         if (name === 'steps') stepsLeft = can.length > 1 ? Math.floor(rf() * 3) : 0; lastFig = name; }
       const c = quick(); c.fn = name;
-      if (name === 'steps' && !free && nx >= 0.45 && musScl(t) >= 1.25) { delete c.thin; c.lead0 = 0.167; }   /* room for a step through the rank */
+      if (name === 'steps' && !free && nx >= 0.45 && DRAWS.senko.rank(c)) { delete c.thin; c.lead0 = DRAWS.senko.leadRank; }   /* room for a step through the rank */
       if (name === 'steps') c.show = nStep++ % 2;   /* every other step may be seen as Uragiri, where one man stands alone before him */
       else if (name === 'kama') { delete c.thin; c.kind = 'kama'; c.lead0 = DRAWS.kama.lead; c.n = en >= 0.6 ? 2 : 1; c.show = nKama++ % 2; c.fg = 1; }
       else if (name === 'kasumi') { delete c.thin; c.kind = 'kasumi'; c.lead0 = DRAWS.kasumi.lead; c.n = 3; c.fg = 1; }
