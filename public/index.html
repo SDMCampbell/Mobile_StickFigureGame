@@ -1727,8 +1727,7 @@ function mvOpen(dir) {
 function duelOpen(e, dir) {
   if (P.dead) return;
   if (!(P.act && P.act.id === 'open')) {
-    if (P.act && G.ts && G.ts.m === P.act) G.ts = null;
-    P.act = mvOpen(dir); P.hide = false; P.peek = 0; P.trail.length = 0; P.air = P.y > 1; G.letterT = 0; cam.tz = 1;
+    endDraw('broken'); P.act = mvOpen(dir);
     setPose('recoil', Infinity); P.ss = -0.14; P.ssV = 0;
     G.opens = (G.opens || 0) + 1; SFX.open(P.x);
   }
@@ -2046,7 +2045,7 @@ function hurtPlayer(e) {
   const dmg = e.d.dmg;
   P.hp -= dmg; P.inv = 1000; P.hurtT = 260;
   if (KMAX() && P.hp > 0) impact(P.x, P.y + 50, 75, 'hurt');   // MAX: his wound gets a struck frame of its own - blood ground, and him in bone
-  P.act = null; P.trail.length = 0; G.letterT = 0; cam.tz = 1; duck(0.55, 20);
+  endDraw('broken'); duck(0.55, 20);
   P.vx = sgn(P.x - e.x) * 260;
   if (held[active]) held[active].t = now();   // charge broken
   G.combo = 0; G.comboT = 0;
@@ -2083,13 +2082,30 @@ function startDraw(id, dir, o) {
   const d = DRAWS[id]; o = o || {};
   if (d.meter) { if (o.granted) G.meter = Math.max(G.meter, d.meter); G.meter -= d.meter; }   // what it costs is paid as it begins
   if (dir) P.face = dir;
-  P.trail.length = 0;
+  endDraw('next');
   const m = d.make(dir, o);
   P.act = m;
   callout(m.name, m.sub, m.counter ? COL.gold : d.col);
   drawVoice(m);
   m.upd(m, 0);
   return m;
+}
+/* THE END OF A DRAW. Whatever stands in P.act leaves the stage here and nowhere else, whatever ended it:
+     'done'    it ran its length (updatePlayer)
+     'next'    he goes straight on into the next draw, which takes its place (startDraw)
+     'broken'  it was broken off: by a wound (hurtPlayer), by the braced spears that throw him back (fmImpale), or by a parry, which leaves him open (duelOpen)
+   What a move may have switched on is put back here, once. Its own marks on him and on the world go at every ending: him hidden or
+   half seen, the great draw's hold on the men, and time stopped by this move. The picture (the letterbox, the camera's push-in) goes
+   back to plain unless the next draw is taking it over. A move that did not run its length leaves no trail behind it. One that was
+   broken off leaves him falling if it had him off the ground, and standing on it if not; the next draw takes him on from where he is.
+   (Until v415 five places each kept a list of their own of these, no two the same.) */
+function endDraw(how) {
+  const m = P.act;
+  if (m && G.ts && G.ts.m === m) { G.ts = null; for (const e of enemies) if (e.cutMark === 1 && !e.frozen) e.cutMark = 0; }   // stopped time belongs to the step that stopped it
+  P.act = null; P.hide = false; P.peek = 0; G.superFreeze = false;
+  if (how !== 'next') { G.letterT = 0; cam.tz = 1; }
+  if (how !== 'done') P.trail.length = 0;
+  if (how === 'broken') { P.air = P.y > 1; if (!P.air) P.y = 0; }
 }
 function execRelease(r) {   // a release becomes a draw: which sides were let go, and how long they were held
   const both = r.side === 'B';
@@ -3611,7 +3627,7 @@ function fmImpale(e, dir) {   // he steps onto braced points: thrown back; wound
   showHint('spearwall');
   if (P.dead || P.inv > 0) { if (P.act && P.act.id === 'senko') P.act.inv = false; P.vx = -dir * 300; return; }
   G.fmImp = (G.fmImp || 0) + 1;
-  if (!G.braceBroke || G.fmImp <= 2) { P.act = null; P.inv = 600; P.hurtT = 240; snapPose('hurtHit'); P.vx = -dir * 340; bleed(P.x, P.y + 44, -dir, 4); return; }   // the first time it only throws him back
+  if (!G.braceBroke || G.fmImp <= 2) { endDraw('broken'); P.inv = 600; P.hurtT = 240; snapPose('hurtHit'); P.vx = -dir * 340; bleed(P.x, P.y + 44, -dir, 4); return; }   // the first time it only throws him back
   hurtPlayer(e); P.vx = -dir * 340;
 }
 function formPose(e, p) {   // stance cues for the formations
@@ -3834,9 +3850,8 @@ function updatePlayer(dt, gms) {
   const m = P.act;
   if (m) {
     m.t += gms; m.upd(m, gms);
-    if (P.act === m && m.t >= m.dur) { P.act = null; G.letterT = 0; cam.tz = 1; if (G.superFreeze) { G.superFreeze = false; } }
+    if (P.act === m && m.t >= m.dur) endDraw('done');
   }
-  if (!P.act) { P.hide = false; P.peek = 0; }
   // physics
   const hang = m && m.hang;
   if (P.air && !hang) {
