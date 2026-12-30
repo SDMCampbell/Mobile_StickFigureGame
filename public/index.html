@@ -655,12 +655,56 @@ const AIR = 26;   // an air cut (airCut) takes whoever stands within this of whe
   D.midare.hit = D.midare.cuts[1]; D.kasumi.hit = D.kasumi.cuts[0];
   for (const k in D) if (D[k].hit) D[k].lead = fr60(D[k].hit);
   D.senko.leadRank = fr60(D.senko.dt(0)) + fr60(D.senko.fall); }   /* a step through a rank: the step, then the first of them falls */
+/* ---------- each draw's voice and variations (v419) ----------
+   A draw may be seen in more than one way. Every such way is declared here, on its draw, as vars. Until v419 its odds were in one table
+   (VAR), its name and its voice were typed where the draw is made, where it may be seen was a chain of tests at each of nine places, and
+   whether he had just done it was a loose field on the stage for each (seven of them, which no new run cleared).
+   On the draw:
+     voice(m, x)   what is heard at x as it begins (drawVoice)
+     chain         Senkō: what a link of a chain is called, in place of the draw's own name
+   A variation:
+     name, sub     as it is called out (called)
+     chain         Senkō: its second line as a link of a chain, where the first line is the chain's; absent: it keeps its own name in a chain
+     voice(m, x)   what is heard instead of the draw's voice
+     odds          A CHANCE FIGURE: how often it is taken when it could be, by the variations' own dice (vrnd) and never twice running.
+                   A song decides for itself and says so as it asks for the draw (startDraw's fig). These are the figures the tests reach as VAR
+     with          for "never twice running" it counts as this other one
+     song: false   it is never seen in a song (absent: in a battle and in a song)
+     still: true   it is still seen with reduced motion on (absent: it is not)
+     from          Shukuchi: from which link of a chain
+     take, men, rest   Senkō's FORMS THROUGH A RANK, one of which is chosen by the game's dice (senkoForm): how often, how many of the men
+                   it passes must be about to fall, and how long (ms) since it was last seen. Zan'ei and Zanshin share one throw (take
+                   is each one's share of it); calm is Zanshin's share with reduced motion on, where it is the only one */
+{ const D = DRAWS, air = (m, x) => SFX.air(x);   // no draw is heard yet
+  D.senko.voice = (m, x) => { SFX.shing(x); SFX.rush(x); if (m.flow) { at(x); const fq = 660 * Math.pow(2, m.flow / 6); tone(fq, fq, 0.2, 0.06, 'triangle', 0, 0.3); } };
+  D.midare.voice = (m, x) => SFX.shing(x);
+  D.kaze.voice = (m, x) => { SFX.shing(x); SFX.tear(x + m.dir * 120); };
+  D.meteor.voice = (m, x) => SFX.rush(x);
+  D.senko.chain = { name: f => 'SHUKUCHI ×' + (f + 1), sub: 'Flash Step Chain' };
+  D.senko.vars = {
+    ura:   { name: 'URAGIRI', sub: 'Senkō · Behind you', chain: 'Uragiri · Behind you', odds: 0.3, still: true, voice: air },   /* he is behind the one man. In a battle he goes there; in a song the step is untouched and it is only seen (so not with reduced motion on: senkoForm) */
+    kawa:  { name: 'KAWARIMI', sub: 'Senkō · He cut an afterimage', odds: 0.6, with: 'ura', song: false, still: true },   /* Uragiri against a man caught mid-swing, who is the likeliest to find him gone; and the same as a counter */
+    shuku: { odds: 0.3, from: 3 },   /* the step is not seen to cross. In a battle a chance on each link from the fourth; in a song when the song asks for it (startDraw's vs) */
+    stop:  { name: 'SETSUNA', sub: 'Time stops', chain: 'Setsuna · Time stops', take: (nL, gap) => Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1)), men: 1, rest: 800, still: true },   /* time stops on a fifth to a third of the steps that kill: more often through a rank than for one man, and the likelier the more steps since the last (gap) */
+    moon:  { name: 'KŌGETSU', sub: 'Blood Moon', take: 0.5, men: () => Math.max(5, swathThr()), rest: 7000 },
+    blink: { name: "ZAN'EI", sub: 'Afterimages', chain: "Zan'ei · Afterimages", take: 0.4, men: 3 },
+    click: { name: 'ZANSHIN', sub: 'They fall on the click', chain: 'Zanshin · they fall on the click', take: 0.15, calm: 0.3, men: 3, still: true } };
+  D.midare.vars = { tsu: { name: 'TSUMUJI', sub: 'Midare · Whirlwind', odds: 0.3, still: true } };
+  D.kaze.vars = { kage: { name: 'KAGERO', sub: 'Kazekiri · Heat Haze', odds: 0.3 },
+    kara: { name: 'KARASU', sub: 'Kazekiri · The Crow Alights', odds: 0.4, song: false } };
+  D.meteor.vars = { kuru: { name: 'KURUMA', sub: 'Tsuiraku · Falling Wheel', odds: 0.3 } };
+  D.kama.vars = { mai: { name: 'MAIKAZE', sub: 'Kamaitachi · Dancing Wind', odds: 0.3 } }; }
 const LADDER = [1, 2].map(p => Object.keys(DRAWS).filter(k => DRAWS[k].press === p).sort((a, b) => DRAWS[a].hold - DRAWS[b].hold));   // the draws of one side, and of both sides, from the shortest hold to the longest
 function drawOf(press, ms) {   // the draw a release makes: of the draws of that press, the one with the longest hold that this hold has reached and the meter can pay for
   const L = LADDER[press - 1]; let id = L[0]; for (const k of L) { const d = DRAWS[k]; if (ms >= d.hold && (!d.meter || G.meter >= d.meter)) id = k; } return id;
 }
 function holdOf(tier) { return DRAWS[LADDER[0][tier]].hold; }   // a tier is a draw's place among the draws of one side (0: the tap ... 4: Mugen)
 function drawName(k, counter) { return (counter ? 'COUNTER · ' : '') + DRAWS[k].name.toUpperCase(); }   // as called out
+function called(id, vr, ct, f) {   /* how a draw is called out, as itself or as one of its variations (vr), as a counter (ct) and as link f of a chain: its two lines */
+  const d = DRAWS[id], v = d.vars && d.vars[vr], own = !!(v && v.name), c = f && d.chain ? d.chain : null;
+  const n1 = c && (own ? !!v.chain : !ct), n2 = c && (own ? !!v.chain : true);   /* a link of a chain is called by the chain's name; a counter is called by the draw's */
+  return { name: (ct ? 'COUNTER · ' : '') + (n1 ? c.name(f) : own ? v.name : d.name.toUpperCase()), sub: n2 ? (own ? v.chain : c.sub) : own ? v.sub : d.sub };
+}
 function twoFlanks(k) { const d = DRAWS[k]; return !!d && d.flanks === 2; }
 
 /* ---------- canvas ---------- */
@@ -1286,15 +1330,32 @@ function setPose(name, rate, ms) {
   if (to.dr) { if (!fr.dr) P.trail.length = 0; for (const e of [0, k[1] * 0.5]) { tweenPose(e); P.trail.push({ a: bladeAt(6), b: bladeAt(46), age: 0 }); } }   // the smear on the contact frame: where the blade has just been
   tweenPose(k[1]);
 }
-const VAR = { ura: 0.3, tsu: 0.3, kuru: 0.3, kage: 0.3, mai: 0.3, kawa: 0.6, blink: 0.4, kara: 0.4, shuku: 0.3 };   /* how often each chance variation is taken when it could be (tests set these through __IAI.VAR: 0 silences one, 1 forces it) */
+const VAR = { blink: 0.4 };   /* the tests' handle on the odds (__IAI.VAR: 0 silences a chance figure, 1 forces it). Each name reads and sets the figure where it is kept, on its draw's own record (DRAWS[id].vars). blink is not a draw's but the Kage's: how often he does to the samurai what the samurai does to them */
+for (const id in DRAWS) for (const k in DRAWS[id].vars || {}) { const v = DRAWS[id].vars[k]; if (v.odds !== undefined) Object.defineProperty(VAR, k, { enumerable: true, get: () => v.odds, set: x => { v.odds = x; } }); }
 let CRS = 0x2545f491; function crnd() { CRS ^= CRS << 13; CRS >>>= 0; CRS ^= CRS >>> 17; CRS ^= CRS << 5; CRS >>>= 0; return CRS / 4294967296; }   /* dice for things that are only drawn (dust, small gestures): they never touch the game's dice or the variations' */
 let VRS = ((Date.now() ^ 0x9e3779b9) >>> 0) || 1; function vrnd() { VRS ^= VRS << 13; VRS >>>= 0; VRS ^= VRS >>> 17; VRS ^= VRS << 5; VRS >>>= 0; return VRS / 4294967296; }   // their own dice: taking or not taking a variation never shifts the game's other random choices
-function varGo(k, last, o) {   /* is this draw's chance variation taken? In the battle: the dice, never twice running. In Music Play the part of the song has decided and the draw was asked for it (o.fig, from h.show: see THE PARTS): the tests' 0 and 1 in VAR still silence and force */
-  const sh = o ? o.fig : undefined;
-  if (sh === 0 && VAR[k] < 1) return false;
-  if (sh === 1 && VAR[k] > 0) return true;
-  return !last && vrnd() < VAR[k];
+/* THE CHOICE OF A VARIATION (v419). Whether a draw is seen as one of its variations is decided here and nowhere else, from what the
+   variation's record says (see each draw's voice and variations), and G.lately is the one record of what he did lately. A new run
+   starts it clean (stageReset).
+     varCan    may it be seen here at all: in a run, in this mode, with this setting of reduced motion
+     varRoll   is it taken now? Where a song has decided (o.fig, from the plan's h.show: see THE PARTS) that is the answer, and the tests' 0
+               and 1 in VAR still silence and force; otherwise the variations' dice, never twice running. The record is not written
+     varDid    write down that it was taken, or that it was not
+     varTake   both, for a draw that asks once as it begins. can false: the draw's own conditions for it are not met, and it counts as not taken
+     varOn     could it be seen here if it were asked for (a song's vanishing step) */
+function latelyNew() { return { last: {}, n: {}, gap: 2, stopT: -1e9, moonT: -1e9 }; }   /* last: was each chance figure taken at its last chance; n: how many times each variation has been taken (for the tests); gap: the steps since time last stopped; stopT, moonT: when Setsuna and Kōgetsu were last seen */
+G.lately = latelyNew();
+function varCan(v) { return G.mode === 'play' && (curMode().chance || v.song !== false) && (!!v.still || !SET.reduce); }
+function varRoll(id, k, o) {
+  const v = DRAWS[id].vars[k], sh = o ? o.fig : undefined;
+  if (!varCan(v)) return false;
+  if (sh === 0 && v.odds < 1) return false;
+  if (sh === 1 && v.odds > 0) return true;
+  return !G.lately.last[v.with || k] && vrnd() < v.odds;
 }
+function varDid(id, k, go) { const H = G.lately; H.last[DRAWS[id].vars[k].with || k] = go; if (go) H.n[k] = (H.n[k] || 0) + 1; }
+function varTake(id, k, o, can) { const go = can !== false && varRoll(id, k, o); varDid(id, k, go); return go; }
+function varOn(id, k) { const v = DRAWS[id].vars[k]; return varCan(v) && v.odds > 0; }
 function snapPose(name) { P.pose = clonePose(POSES[name]); P.poseT = name; P.poseRate = Infinity; P.tw = null; P.noto = null; P.at = name; P.dq = POSES[name].dr ? 0.5 : 0; }   // no in-betweens: he was not there, and now he is
 function dashPose(k) { setPose(k < 0.26 ? 'dash' : k < 0.7 ? 'dashFly' : 'dashBrake', Infinity); }   // the step is three drawings now: the drive off the back foot, the flight, the reach
 function bladeAt(d) { const p = P.pose; return toWorld(p.hF[0] + Math.cos(p.sw) * d, p.hF[1] + Math.sin(p.sw) * d, P.x, P.y, P.face, 1, 0); }
@@ -2183,7 +2244,7 @@ function die() {
 /* THE START OF A DRAW. A draw begins here and nowhere else, whoever asks for it: the player's release (execRelease finds the draw his hold
    means) or a song, which names the draw it planned (musCut). dir: the side he draws toward (0: he stays as he faces, a draw of both sides).
    o: what the asker wants of this draw; nothing, for a release. A song says here what it used to leave on the stage for the draw to find:
-     fig      the part of the song has decided whether the draw's chance figure is shown (1) or not (0); undefined: the dice (varGo)
+     fig      the part of the song has decided whether the draw's chance figure is shown (1) or not (0); undefined: the dice (varRoll)
      vr       the step's own form: 'stop' is Setsuna, 'ripple' the plain step
      stopMs   how long Setsuna holds the world still
      thin     the step takes its one man and does not carry on through the rank behind him
@@ -2224,13 +2285,8 @@ function execRelease(r) {   // a release becomes a draw: which sides were let go
   const both = r.side === 'B';
   startDraw(drawOf(both ? 2 : 1, r.ms), both ? 0 : r.side === 'L' ? -1 : 1);
 }
-function drawVoice(m) {   // every draw has its own voice
-  const x = P.x;
-  if (m.vr === 'ura') SFX.air(x);   // no draw is heard yet
-  else if (m.id === 'senko') { SFX.shing(x); SFX.rush(x); if (m.flow) { at(x); const fq = 660 * Math.pow(2, m.flow / 6); tone(fq, fq, 0.2, 0.06, 'triangle', 0, 0.3); } }
-  else if (m.id === 'midare') SFX.shing(x);
-  else if (m.id === 'kaze') { SFX.shing(x); SFX.tear(x + m.dir * 120); }
-  else if (m.id === 'meteor') { SFX.rush(x); }
+function drawVoice(m) {   // every draw has its own voice, and a variation may have another: each is on its record
+  const d = DRAWS[m.id], v = d.vars && d.vars[m.vr], say = (v && v.voice) || d.voice; if (say) say(m, P.x);
 }
 function swathThr() { return Math.max(2, Math.round(2 * Math.pow(R, 1.5)), Math.ceil(1.6 * (G.swAvg || 0))); }   // how many at once is remarkable depends on the size of the field - and on what he has been doing lately
 function duelClass(e) { return !!e.d.boss || e.type === 'brute'; }   // the counter is the language of duels: the Ronin and the Oni
@@ -2265,7 +2321,7 @@ function sweep(xa, xb, ymax, m, o) {
 
 /* SENKŌ — tap: dash through the nearest enemy */
 function shukuRoll(m) {   /* Shukuchi was every link of a chain from the fourth: on a phone held upright that was the samurai blinking out on every tap. It is now a chance on each such link, never two running */
-  if (m.sk === undefined) { m.sk = !G.shukuLast && vrnd() < VAR.shuku; G.shukuLast = m.sk; } return m.sk;
+  if (m.sk === undefined) m.sk = varTake('senko', 'shuku'); return m.sk;
 }
 function flowNext() { return T.real < (G.flowT || 0) ? Math.min(5, (G.flow || 0) + 1) : 0; }   // the link of the chain a step taken now would be
 function senkoLook(dir, o) {   /* ASK THE STEP what it would do toward dir from here: its mark, where he would end, whether it would go on through a rank. Nothing is done.
@@ -2300,53 +2356,64 @@ function senkoWhen(e, fr, o) {   /* ASK THE STEP when its first cut would land i
   const k = 1 - Math.cbrt(1 - Math.min(0.999, need / Math.abs(L.x1 - P.x)));   /* how far through the step his blade first reaches the man */
   return fr(k * mdt);
 }
+/* WHICH OF ITS FORMS A STEP TAKES (v419): chosen here and nowhere else, from the forms declared on Senkō's record. L: what the step would
+   do (senkoLook). o: what was asked of it (a song's vr and fig). Answers vr (the form: 'ripple' is the plain step), um (a song's Uragiri:
+   the plain step, seen as Uragiri), kw (Kawarimi as a counter), and for a step that holds its men, path (the men it passes, in order)
+   and nL (how many of them will fall). What he did is written to G.lately here. */
+function senkoForm(dir, L, o, lethal) {
+  const V = DRAWS.senko.vars, H = G.lately, ct = L.ct, tgt = L.tgt, sw = L.rank, fight = curMode().chance;
+  if (ct && tgt === ct && !ct.d.boss && SET.kcam !== 'off' && ct.y < 8 && !ct.fm && !H.last.ura) {   /* KAWARIMI as a counter: the Oni's blow falls on an afterimage */
+    const path = L.path();
+    if (path.length === 1 && path[0] === ct && varRoll('senko', 'kawa')) { varDid('senko', 'kawa', true); return { vr: 'ura', um: false, kw: true }; }   /* (a counter that is not Kawarimi leaves the record as it was) */
+  }
+  if (!L.held) return { vr: 'ripple', um: false };
+  // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
+  const path = L.path().sort((p, q) => (p.x - q.x) * dir), nL = path.filter(lethal).length, gap = H.gap;
+  const one = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm;   // one man, alone on his patch of ground
+  const uraOK = one && fight && G.mode === 'play';
+  /* Music Play's Uragiri: the step itself is untouched (same sweep, same place to stand), so the cut cannot leave its beat; only what is seen differs */
+  const um = !fight && o.vr === 'ripple' && one && !SET.reduce && varRoll('senko', 'ura', o);
+  let vr = 'ripple';
+  if (o.vr || G.forceVar) vr = o.vr || G.forceVar;   /* asked for by a song; G.forceVar is the tests' own switch, never set in play */
+  else if (uraOK && varRoll('senko', isTell(tgt) ? 'kawa' : 'ura', o)) vr = 'ura';
+  else if (nL >= V.stop.men && gap >= 1 && G.mode === 'play' && T.real - H.stopT > V.stop.rest && Math.random() < V.stop.take(nL, gap)) vr = 'stop';   /* never twice running */
+  else if (sw && nL >= V.click.men) {
+    if (SET.reduce) vr = Math.random() < V.click.calm ? 'click' : 'ripple';
+    else if (nL >= V.moon.men() && T.real - H.moonT > V.moon.rest && Math.random() < V.moon.take) vr = 'moon';
+    else { const r = Math.random(); vr = r < V.blink.take ? 'blink' : r < V.blink.take + V.click.take ? 'click' : 'ripple'; }
+  }
+  if (vr === 'ura') { if (!uraOK) vr = 'ripple'; } else
+  if (vr === 'stop' ? nL < V.stop.men : nL < V.click.men || !sw) vr = 'ripple';   /* asked for or forced, a form still needs its men */
+  varDid('senko', 'ura', vr === 'ura' || um);   // never twice running
+  H.gap = vr === 'stop' ? 0 : gap + 1;
+  if (vr === 'stop') H.stopT = T.real; if (vr === 'moon') H.moonT = T.real;
+  if (vr !== 'ura' && !um) H.n[vr] = (H.n[vr] || 0) + 1;
+  return { vr, um, path, nL };
+}
 function mvSenko(dir, o) {
   const f = flowNext(); G.flow = f; if (f + 1 > (G.bestFlow || 1)) G.bestFlow = f + 1;
   G.lastStep = { x: P.x, dir, t: T.real, used: 0 };   // where he just was: a swing or an arrow that arrives too late finds an afterimage there
   if (f >= 1) ghost(P.x, P.y, P.face, 360 + 150 * f);   // a chain leaves a standing ghost at every link: at x6 the whole path is on the field   // shukuchi: steps taken in rhythm shrink the earth - each link is quicker and reaches further
   const L = senkoLook(dir, { f, ct: counterFor(dir, 270 * R), thin: o.thin }), ct = L.ct, tgt = L.tgt, x1 = L.x1;   /* the working out; from here on it is carried out */
-  // a step through a rank never plays out the same way twice: the ripple, the fall on the click, the afterimages, or the blood moon. He always ends in the same place.
   const sw1 = L.held, sw = L.rank, lethal = e => wouldKill(e, 1);
-  let vr = 'ripple', um = false;
-  if (ct && tgt === ct && !ct.d.boss && SET.kcam !== 'off' && curMode().chance && G.mode === 'play' && ct.y < 8 && !ct.fm && !G.uraLast) {   /* KAWARIMI as a counter: the Oni's blow falls on an afterimage */
-    const path = L.path();
-    if (path.length === 1 && path[0] === ct && vrnd() < VAR.kawa) { G.uraLast = true; return senkoUra(dir, f, ct, true, true); }
-  }
+  const F = senkoForm(dir, L, o, lethal), vr = F.vr, um = F.um;   /* which of its forms this step takes */
+  if (F.kw) return senkoUra(dir, f, ct, true, true);
   if (sw1) {
-    const path = L.path().sort((p, q) => (p.x - q.x) * dir);
-    const nL = path.filter(lethal).length;
-    const gap = G.stopGap === undefined ? 2 : G.stopGap;   // time stops on a fifth to a third of the steps that kill - more often through a rank than for one man - and never twice running
-    const uraOK = !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && curMode().chance && G.mode === 'play';   // one man, alone on his patch of ground
-    /* Music Play's Uragiri: the step itself is untouched (same sweep, same place to stand), so the cut cannot leave its beat; only what is seen differs */
-    um = !curMode().chance && o.vr === 'ripple' && !sw && nL === 1 && path.length === 1 && path[0] === tgt && tgt.y < 8 && !tgt.fm && !SET.reduce && varGo('ura', G.uraLast, o);
-    if (o.vr || G.forceVar) vr = o.vr || G.forceVar;   /* asked for by a song; G.forceVar is the tests' own switch, never set in play */
-    else if (uraOK && !G.uraLast && vrnd() < (isTell(tgt) ? VAR.kawa : VAR.ura)) vr = 'ura';   /* a man caught mid-swing is the likeliest to find him gone */
-    else if (nL >= 1 && gap >= 1 && G.mode === 'play' && T.real - (G.stopT || -1e9) > 800 && Math.random() < Math.min(0.75, (nL >= 2 ? 0.44 : R < 1.3 ? 0.3 : 0.26) + 0.12 * (gap - 1))) vr = 'stop';
-    else if (sw && nL >= 3) {
-      if (SET.reduce) vr = Math.random() < 0.3 ? 'click' : 'ripple';
-      else if (nL >= Math.max(5, swathThr()) && T.real - (G.moonT || -1e9) > 7000 && Math.random() < 0.5) vr = 'moon';
-      else { const r = Math.random(); vr = r < 0.4 ? 'blink' : r < 0.55 ? 'click' : 'ripple'; }
-    }
-    if (vr === 'ura') { if (!uraOK) vr = 'ripple'; } else
-    if (vr === 'stop' ? nL < 1 : nL < 3 || !sw) vr = 'ripple';
-    G.uraLast = vr === 'ura' || um;   // never twice running
-    G.stopGap = vr === 'stop' ? 0 : gap + 1;
-    (G.varN = G.varN || {})[vr] = (G.varN[vr] || 0) + 1;
+    const path = F.path, nL = F.nL;
     if (KMAX() && vr !== 'stop' && vr !== 'blink' && vr !== 'moon' && T.real - (G.whip ? G.whip.t0 : -1e9) > 380 && curMode().cine('whip')) { G.whip = { t0: T.real, dir, n: nL, dur: 260 + 12 * Math.min(10, nL) }; SFX.whip(P.x, nL); if (R < 1.6) slowmo(0.35, 110 + 10 * Math.min(4, nL)); }   // up close the step ramps: the pass in slow time, the arrival at full speed   // MAX: the camera whips along the cut and the frame smears
     if (vr === 'ura') return senkoUra(dir, f, tgt, isTell(tgt), false);
-    if (vr === 'stop') { G.stopT = T.real; return senkoStop(dir, f, x1, path, lethal, o.stopMs); }
+    if (vr === 'stop') return senkoStop(dir, f, x1, path, lethal, o.stopMs);
     if (vr === 'blink') return senkoBlink(dir, f, x1, path, lethal);
     if (vr === 'moon') return senkoMoon(dir, f, x1, path, lethal);
   }
-  if (um) vr = 'ura';
   return {
-    id: 'senko', um, tg: um ? tgt : null, name: ct ? drawName('senko', true) : f ? 'SHUKUCHI ×' + (f + 1) : um ? 'URAGIRI' : vr === 'click' ? 'ZANSHIN' : drawName('senko'), sub: um ? (f ? 'Uragiri · Behind you' : 'Senkō · Behind you') : vr === 'click' ? (f ? 'Zanshin · they fall on the click' : 'They fall on the click') : f ? 'Flash Step Chain' : DRAWS.senko.sub, t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: DRAWS.senko.dt(f), c0: G.combo, vr,
-    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(!um && !SET.reduce && o.vs && VAR.shuku > 0),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
+    id: 'senko', um, tg: um ? tgt : null, ...called('senko', um ? 'ura' : vr, ct, f), t: 0, dur: 300, cancelAt: Math.max(92, 140 - 11 * f), inv: true, flow: f, dt: DRAWS.senko.dt(f), c0: G.combo, vr: um ? 'ura' : vr,
+    dir, x0: P.x, x1, hit: new Set(), counter: !!ct, done: false, sw, cut: [], vs: !!(!um && o.vs && varOn('senko', 'shuku')),   /* vs: a solo's vanishing step (Music Play): Shukuchi's drawing on the plain step, the cuts where and when they were */
     upd(m) {
       const k = clamp(m.t / m.dt, 0, 1), px = P.x;
       P.x = lerp(m.x0, m.x1, easeOut(k));
       if (k < 1 && m.um) { if (!P.hide) { P.hide = true; P.trail.length = 0; ghost(m.x0, 0, dir, 300, 'stance'); vanishFx(m.x0, P.y, dir); ghost(m.x1, 0, -dir, m.dt + 70, 'stance'); m.tg.uraT = T.real; } }   /* gone; and a pale image of him already stands behind the man */
-      else if (k < 1 && !SET.reduce && (curMode().chance ? m.flow >= 3 && shukuRoll(m) : m.vs) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
+      else if (k < 1 && !SET.reduce && (curMode().chance ? m.flow >= DRAWS.senko.vars.shuku.from && shukuRoll(m) : m.vs) && !(m.bl && T.real - m.blT > 120)) { if (!m.bl) { P.hide = true; m.bl = 1; m.blT = T.real; P.trail.length = 0; vanishFx(m.x0, P.y, dir); } }   /* SHUKUCHI from the fourth link: the earth has shrunk so far that there is no step left to see. He is at one end of the stroke, then at the other */
       else
       if (k < 1) { if (m.bl) P.hide = false; /* slow time caught him between places: he is seen after all, an eighth of a second at most unseen */ dashPose(k); afterimage(m.flow >= 2); P.ss = 0.3; P.ssV = 0; }
       if (m.um && m.hit.size && !m.arc) { m.arc = 1; slashArc(m.tg.x + dir * 10, m.tg.y + 42, -dir, 40, 0.2, 7); }   /* the stroke comes from behind him */
@@ -2384,7 +2451,7 @@ function mvSenko(dir, o) {
 function senkoUra(dir, f, tgt, kw, counter) {   /* kw: the man was mid-swing (KAWARIMI: his blow finishes on the afterimage); counter: he is duel class, and the cut is a counter */
   const x0 = P.x, xb = tgt.x + dir * (31 + (tgt.d.sc > 1.2 ? 8 : 0)), pre = 60, hold = kw ? 190 : 150;
   return {
-    id: 'senko', counter: !!counter, name: (counter ? 'COUNTER · ' : '') + (kw ? 'KAWARIMI' : f ? 'SHUKUCHI ×' + (f + 1) : 'URAGIRI'), sub: kw ? 'Senkō · He cut an afterimage' : f ? 'Uragiri · Behind you' : 'Senkō · Behind you', t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
+    id: 'senko', counter: !!counter, ...called('senko', kw ? 'kawa' : 'ura', counter, f), t: 0, dt: 0, dur: 250, cancelAt: 70, inv: true, flow: f, c0: G.combo, vr: 'ura',
     dir, x0, x1: xb, hit: new Set(), cut: [], rt: 0, stage: 0, camX: x0,
     upd(m) {
       if (m.stage === 0) {   // gone: an afterimage and a pinch of air where he stood
@@ -2437,7 +2504,7 @@ function senkoStop(dir, f, x1, path, lethal, stopMs) {   /* stopMs: a song's own
   const Z = DRAWS.stop, pre = Z.pre, trav = Z.trav(n, f), hold = Math.max(Z.hold(n, f), (stopMs || 0) - pre - trav), gs = Math.max(34 * Math.sqrt(R), len / 7);
   const end = m => { const ts = G.ts; if (ts && ts.m === m) G.ts = null; for (const e of path) if (e.cutMark) e.cutMark = 0; };
   return {
-    id: 'senko', name: f ? 'SHUKUCHI ×' + (f + 1) : 'SETSUNA', sub: f ? 'Setsuna · Time stops' : 'Time stops', t: 0, dt: 0, dur: 230, cancelAt: 60, inv: true, flow: f, c0: G.combo, vr: 'stop',
+    id: 'senko', ...called('senko', 'stop', false, f), t: 0, dt: 0, dur: 230, cancelAt: 60, inv: true, flow: f, c0: G.combo, vr: 'stop',
     dir, x0, x1, hit: new Set(), cut: [], sw: true, rt: 0, stage: 0, pi: 0, gx: x0 - dir * 1e6, mk: 0,
     upd(m) {
       if (m.stage === 0) {   // the world stops between one heartbeat and the next
@@ -2495,7 +2562,7 @@ function senkoBlink(dir, f, x1, path, lethal) {
   const own = path.map(e => { let b = 0; for (let j = 1; j < K; j++) if (Math.abs(e.x - stops[j]) < Math.abs(e.x - stops[b])) b = j; return b; });
   const all = path.filter(lethal), nL = all.length;
   return {
-    id: 'senko', name: f ? 'SHUKUCHI ×' + (f + 1) : "ZAN'EI", sub: f ? "Zan'ei · Afterimages" : 'Afterimages', t: 0, dt: K * sd + 12, dur: K * sd + 215, cancelAt: K * sd + 50, inv: true, flow: f, c0: G.combo, vr: 'blink',
+    id: 'senko', ...called('senko', 'blink', false, f), t: 0, dt: K * sd + 12, dur: K * sd + 215, cancelAt: K * sd + 50, inv: true, flow: f, c0: G.combo, vr: 'blink',
     dir, x0, x1, hit: new Set(), cut: [], sw: true, si: 0, ki: 0, camX: x0, done: false,
     upd(m) {
       m.camX = lerp(x0, x1, easeOut(clamp(m.t / m.dt, 0, 1)));
@@ -2527,9 +2594,9 @@ function senkoBlink(dir, f, x1, path, lethal) {
 /* KŌGETSU — a swath variation for the biggest ranks: he is above them against a blood moon, one cut falls through all of them, and he lands beyond */
 function senkoMoon(dir, f, x1, path, lethal) {
   const x0 = P.x, n = path.length, xa = path[0].x, xb = path[n - 1].x, cx = (xa + xb) / 2, H0 = 118 + 30 * R, all = path.filter(lethal), nL = all.length;
-  G.moonT = T.real; G.swBeatT = T.real;
+  G.swBeatT = T.real;
   return {
-    id: 'senko', name: 'KŌGETSU', sub: 'Blood Moon', t: 0, dt: 430, dur: 640, cancelAt: 480, inv: true, flow: f, c0: G.combo, vr: 'moon', hang: true,
+    id: 'senko', ...called('senko', 'moon', false, f), t: 0, dt: 430, dur: 640, cancelAt: 480, inv: true, flow: f, c0: G.combo, vr: 'moon', hang: true,
     dir, x0, x1, hit: new Set(), cut: [], sw: true, camX: x0, stage: 0,
     upd(m) {
       if (m.t < 90) {   // gone from the ground
@@ -2579,10 +2646,10 @@ function mvMidare(dir, o) {
   let seq = pick([['cutHi', 'cutLo', 'cutRise', 'cutSpin', 'cutMid', 'cutHi'], ['cutLo', 'cutHi', 'cutSpin', 'cutRise', 'cutLo', 'cutMid'], ['cutRise', 'cutMid', 'cutLo', 'cutSpin', 'cutHi', 'cutBack']]);
   /* TSUMUJI - by chance the same six cuts are thrown as a whirl: he turns on the spot, back and front by turns, and the blade goes round him in a rising spiral.
      Only the drawing differs: the cut times, the reach and the damage are Midare's. */
-  const tsu = G.mode === 'play' && varGo('tsu', G.tsuLast, o); G.tsuLast = tsu;
+  const tsu = varTake('midare', 'tsu', o);
   if (tsu) seq = o.sub ? ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutRise'] : ['cutMid', 'cutSpin', 'cutLo', 'cutSpin', 'cutHi', 'cutRise'];   /* Music Play's Midare has five cuts */
   return {
-    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, name: tsu ? (ct ? 'COUNTER · TSUMUJI' : 'TSUMUJI') : drawName('midare', ct), sub: tsu ? 'Midare · Whirlwind' : DRAWS.midare.sub, t: 0, dur: DRAWS.midare.dur, cancelAt: DRAWS.midare.cancelAt, inv: false,
+    id: 'midare', vr: tsu ? 'tsu' : '', wh: 1, ...called('midare', tsu ? 'tsu' : '', ct), t: 0, dur: DRAWS.midare.dur, cancelAt: DRAWS.midare.cancelAt, inv: false,
     dir, x0: P.x, cuts: midareCuts(o),   /* gaps: My version's Midare over four taps, each cut on its own tap */ ci: 0, counter: !!ct, one: !!o.sub,   /* Music Play: from the second cut on, one man per cut, in sixteenths */
     upd(m) {
       if (m.t < m.cuts[0]) { P.x = lerp(m.x0, m.x0 + dir * DRAWS.midare.step, easeOut(m.t / m.cuts[0])); setPose('stance', Infinity); }   /* he steps in until the first cut */
@@ -2626,8 +2693,8 @@ function mvMidare(dir, o) {
    The line is marked, held and felled exactly as in the plain move; only where he ends differs (beside the last man, not at the far end of the run). Battle only. */
 function perchMan(m) {
   let b = null; for (const e of m.marks) if (!b || (e.x - b.x) * m.dir > 0) b = e;
-  if (G.mode !== 'play' || !curMode().chance || SET.reduce || m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50) { G.karaLast = false; return null; }
-  const ok = !G.karaLast && vrnd() < VAR.kara; G.karaLast = ok; return ok ? b : null;
+  const can = !(m.marks.length < 2 || !b || b.dead || duelClass(b) || b.y > 6 || b.st === 'air' || b.st === 'down' || b.hp > 4 || (b.x - m.x0) * m.dir < 50);   /* a last man he can stand on */
+  return varTake('kaze', 'kara', null, can) ? b : null;
 }
 function rankDep() { return Math.max(clamp((R - 1) * 1.1, 0, 1), G.mode === 'play' ? curMode().rankDep : 0); }   /* DEPTH IN THE RANKS: at battle scale far files stand higher, smaller and paler. On an upright phone Music Play never reaches that scale, so men standing 7 to 15 px apart read as one dark mass; there the ranks now always have most of that depth (run 11). Drawing only. */
 function perchTop(e) {   /* the top of a man's hat as he is drawn (his rank's depth and size included) */
@@ -2644,10 +2711,10 @@ function mvKaze(dir, o) {
   const ct = counterFor(dir, 380 * R);
   /* KAGERO - by chance there is no run to see: he is gone from where he stood, a pale image of him is cutting beside every man of the line at once,
      and he is standing at its far end. The line is marked, held and falls exactly as Kazekiri's does. */
-  const kg = G.mode === 'play' && !SET.reduce && varGo('kage', G.kageLast, o); G.kageLast = kg;
+  const kg = varTake('kaze', 'kage', o);
   const KP = ['cutHi', 'cutLo', 'cutMid', 'cutRise', 'cutBack'];
   return {
-    id: 'kaze', vr: kg ? 'kage' : '', name: kg ? (ct ? 'COUNTER · KAGERO' : 'KAGERO') : drawName('kaze', ct), sub: kg ? 'Kazekiri · Heat Haze' : DRAWS.kaze.sub, t: 0, dur: DRAWS.kaze.dur, cancelAt: DRAWS.kaze.cancelAt, inv: true, s16: o.sub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
+    id: 'kaze', vr: kg ? 'kage' : '', ...called('kaze', kg ? 'kage' : '', ct), t: 0, dur: DRAWS.kaze.dur, cancelAt: DRAWS.kaze.cancelAt, inv: true, s16: o.sub || 0,   /* (was a second 'sub', which replaced the move's subtitle with a 0) */
     dir, x0: P.x, x1: P.x + dir * curMode().reach(DRAWS.kaze.reach * R), marks: [], counter: !!ct, stage: 0,   /* Music Play: no longer than the frame can follow (an upright phone), so the last of the line does not fall off-screen */
     upd(m) {
       if (m.t < 70) { if (!m.ci) { m.ci = 1; if (curMode().cine('inh')) cutIn('eyes', { face: dir, dur: 520 }); } setPose('deep', Infinity); G.dim = Math.max(G.dim, 0.25); P.ss = -0.14; P.ssV = 0; G.letterT = 1; return; }
@@ -2672,14 +2739,14 @@ function mvKaze(dir, o) {
       }
       if (m.stage === 0) {
         m.stage = 1; P.x = m.x1;
-        if (m.pm && (m.pm.dead || !m.marks.includes(m.pm))) { m.pm = null; m.vr = ''; m.camX = undefined; P.hide = false; G.karaLast = false; }   /* the man he meant to stand on is not in the line after all: the plain arrival */
+        if (m.pm && (m.pm.dead || !m.marks.includes(m.pm))) { m.pm = null; m.vr = ''; m.camX = undefined; P.hide = false; varDid('kaze', 'kara', false); }   /* the man he meant to stand on is not in the line after all: the plain arrival */
         const pm = m.pm;
         if (pm) {
           m.px = pm.x; m.ph = perchTop(pm); P.x = m.px; P.vx = 0; m.lift = m.ph; m.q = 0.07; P.hide = false;
           snapPose('perch'); P.ss = 0; P.ssV = 0; P.trail.length = 0;
           m.path = m.marks.slice().sort((a, b) => (a.x - b.x) * dir); m.pn = 0;   /* the men on his way, in the order he passed them */
           vanishFx(m.px, m.ph, dir); SFX.air(m.px);
-          callout((m.counter ? 'COUNTER · ' : '') + 'KARASU', 'Kazekiri · The Crow Alights', G.callout ? G.callout.c : COL.bone); (G.varN = G.varN || {}).kara = (G.varN.kara || 0) + 1;
+          { const C = called('kaze', 'kara', m.counter); callout(C.name, C.sub, G.callout ? G.callout.c : COL.bone); }
           hitstop(170);
         } else
         if (kg) { m.rv = T.real; arrive(dir, 220); }   /* he is shown once the frame has reached him (below) */
@@ -2747,9 +2814,9 @@ function mvMeteor(dir, o) {
   const tx = ct ? ct.x : thickest(dir, VIEW * 0.92, rad * 0.8), cx = tx === null ? P.x + dir * 150 * R : tx, gy = fmHillY(cx);   // gy: he falls onto a rise if there is one
   /* KURUMA - by chance he does not drop straight: he comes down turning over, twice, the blade out like the rim of a wheel.
      He appears, falls and lands exactly when and where Tsuiraku does; only the drawing differs. */
-  const kuru = G.mode === 'play' && !SET.reduce && varGo('kuru', G.kuruLast, o); G.kuruLast = kuru;
+  const kuru = varTake('meteor', 'kuru', o);
   return {
-    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, name: kuru ? (ct ? 'COUNTER · KURUMA' : 'KURUMA') : drawName('meteor', ct), sub: kuru ? 'Tsuiraku · Falling Wheel' : DRAWS.meteor.sub, t: 0, dur: DRAWS.meteor.dur, cancelAt: DRAWS.meteor.cancelAt, inv: true, hang: true,
+    id: 'meteor', vr: kuru ? 'kuru' : '', rot: 0, ...called('meteor', kuru ? 'kuru' : '', ct), t: 0, dur: DRAWS.meteor.dur, cancelAt: DRAWS.meteor.cancelAt, inv: true, hang: true,
     dir, x0, cx, counter: !!ct, stage: 0, camX: x0, hit: new Set(),
     upd(m) {
       if (m.stage === 0) {   // a breath, low
@@ -2819,9 +2886,9 @@ function mvKamaitachi(o) {
   const ct = chordCounter(160 * R), ANG = [0.5, 1.05, 0.3];
   /* MAIKAZE - by chance the draw is seen: he goes up on the spot and over backwards once, the blade drawing a hoop round him, and comes down on the knee
      Kamaitachi ends on. The click and the cuts come when and where Kamaitachi's do. */
-  const mk = G.mode === 'play' && !SET.reduce && varGo('mai', G.maiLast, o); G.maiLast = mk;
+  const mk = varTake('kama', 'mai', o);
   return {
-    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, name: mk ? (ct ? 'COUNTER · MAIKAZE' : 'MAIKAZE') : drawName('kama', ct), sub: mk ? 'Kamaitachi · Dancing Wind' : DRAWS.kama.sub, t: 0, dur: DRAWS.kama.dur, cancelAt: DRAWS.kama.cancelAt, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
+    id: 'kama', vr: mk ? 'mai' : '', rot: 0, lift: 0, ...called('kama', mk ? 'mai' : '', ct), t: 0, dur: DRAWS.kama.dur, cancelAt: DRAWS.kama.cancelAt, inv: true, counter: !!ct, stage: 0, ri: 0, once: new Set(),
     upd(m) {
       if (m.stage === 0) {   // gone: the draw is heard, not seen
         m.stage = 1; P.trail.length = 0; SFX.shing(P.x); dust0(P.x, 4);
@@ -2860,7 +2927,7 @@ function kasumiCuts(o) {   /* when each blade blooms: the draw's own times; in a
 function mvKasumi(o) {
   const ct = chordCounter(190 * R), times = kasumiCuts(o), lt = times[7] - DRAWS.kasumi.cuts[7];   /* Music Play: the blades bloom in thirty-seconds of the song */
   return {
-    id: 'kasumi', name: drawName('kasumi', ct), sub: DRAWS.kasumi.sub, t: 0, dur: DRAWS.kasumi.dur, cancelAt: DRAWS.kasumi.cancelAt, inv: false, counter: !!ct, ci: 0,
+    id: 'kasumi', ...called('kasumi', '', ct), t: 0, dur: DRAWS.kasumi.dur, cancelAt: DRAWS.kasumi.cancelAt, inv: false, counter: !!ct, ci: 0,
     upd(m) {
       if (m.t < 60) setPose('stance', Infinity);
       while (m.ci < times.length && m.t >= times[m.ci]) {
@@ -2889,7 +2956,7 @@ function mvSenba() {
   const S = DRAWS.senba, n = S.blades;
   SFX.ready(); G.letterT = 1;
   return {
-    id: 'senba', name: drawName('senba'), sub: DRAWS.senba.sub, t: 0, dur: DRAWS.senba.dur, cancelAt: DRAWS.senba.cancelAt, inv: true, counter: false, ci: 0, stage: 0,
+    id: 'senba', ...called('senba'), t: 0, dur: DRAWS.senba.dur, cancelAt: DRAWS.senba.cancelAt, inv: true, counter: false, ci: 0, stage: 0,
     upd(m) {
       G.dim = Math.max(G.dim, m.t < 1050 ? 0.5 : 0);
       if (m.t < 170) { setPose('deep', Infinity); return; }
@@ -2939,7 +3006,7 @@ function mvMugen(dir) {
   SFX.super(); G.flash = 1; G.flashC = '#fff8e8'; cutIn('page', { face: dir || P.face, dur: 1500, x: targets.length ? targets[0].x : P.x + (dir || P.face) * 120, y: 40 });   // MAX: Mugen opens as a page of four panels
   cam.tz = 1.08;
   return {
-    id: 'mugen', name: drawName('mugen'), sub: DRAWS.mugen.sub, t: 0, dur: 0, cancelAt: 0, inv: true,
+    id: 'mugen', ...called('mugen'), t: 0, dur: 0, cancelAt: 0, inv: true,
     dir, x0: P.x, targets, n, idx: -1, stage: 0,
     upd(m) {
       const tA = M.open + M.gap * m.n;
@@ -3518,7 +3585,7 @@ function stageReset(opening) {   // a clear stage for a new run. opening: how th
   const op = G.mode === 'title' && (P.poseT === 'smoke' || P.poseT === 'smokeLow') ? { pose: P.pose, t: P.poseT, x: cam.x, y: cam.y } : null;   /* from the title's close-up: the opening shot (see THE OPENING SHOT) */
   erupts = []; enemies = []; arrows = []; fx = []; parts = []; pieces = []; decals = []; afters = []; texts = []; lumps = [];
   Object.assign(G, { mode: 'play', modeT: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, kills: 0, counters: 0, heads: 0, meter: 0, superFreeze: false, dim: 0, invert: 0, over: 0, boss: null, hint: null, callout: null });
-  G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.varN = {}; G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.stopGap = undefined; G.fmRoll = {}; G.roll = null; G.stopT = -1e9; G.impLine = null; G.bm = null; G.moonT = -1e9; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.forms = []; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
+  G.hintsSeen = {}; G.lastStep = null; G.bestRank = 0; G.bestSwath = 0; G.bestFlow = 1; G.hintQ = []; G.swAvg = 0; G.swBeatT = -1e9; G.severQ = []; G.swShot = null; G.lately = latelyNew(); G.forceVar = null; G.fmImp = 0; G.braceBroke = 0; G.ts = null; G.fmRoll = {}; G.roll = null; G.impLine = null; G.bm = null; G.dolly = null; G.orbit = null; G.track = null; G.cap = null; G.finale = null; G.palIdx = 0; G.wipeT = undefined; G.deathT = 0; G.deathX = undefined; G.forms = []; G.letterT = 0; cam.tz = 1; duck(0.55, 50);
   resetPlayer(); cam.x = 0; cam.vx = 0; cam.roll = 0; cam.kz = 1; cam.fz = 1; cam.fx = 0; cam.fy = 0; cam.y = 0; rq = []; active = null; held.L = held.R = null;
   if (op) { P.pose = op.pose; P.poseT = op.t; P.tw = null; P.noto = null; P.at = null; cam.x = op.x; cam.y = op.y; pipeDrop(opening === 'plain'); P.act = mvPipeCut(); } else { PIPE.k = 0; PIPE.pc = null; PIPE.pc2 = null; }
 }
